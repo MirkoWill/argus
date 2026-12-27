@@ -350,7 +350,8 @@ function auskunft(nr) {
     strich("─"),
     "  ABGEFRAGT VON: " + benutzer,
     "  STAND DER ABFRAGE: " + new Date().toLocaleString("de-DE"),
-    ...(istIm() ? ["  " + (feld(s, "Quelle") ? "" : "ACHTUNG: OHNE QUELLE. ") + "Angabe aus dem eigenen Blatt IM, nicht amtlich bestätigt."] : []),
+    ...(istIm() ? ["  " + (feld(s, "Quelle") ? "" : "ACHTUNG: OHNE QUELLE. ") + "Angabe aus dem eigenen Blatt IM, nicht amtlich bestätigt.",
+      "  WICHTIG: Eine Registrierung beweist keine Spitzeltätigkeit. Manche wurden erfasst, ohne je mitzuarbeiten, oder hatten den Kontakt längst abgebrochen."] : []),
     "  HINWEIS: Namensgleichheit ist kein Identitätsnachweis. Bitte Geburtsdatum und weitere Angaben prüfen.",
     strich("═")
   ]);
@@ -1362,7 +1363,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 27.12.26, 20:30", "dim");
+  zeile("STAND 27.12.26, 20:43", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
