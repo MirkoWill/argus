@@ -95,8 +95,8 @@ function wahl(liste) {
 const wieWeiter = liste => { zeile(""); zeile("WIE WEITER?  ZAHL EINGEBEN ODER ANTIPPEN", "dim"); wahl(liste); };
 function menue() {
   const w = [["PERSONEN", [["PERSON SUCHEN", "PERSON SUCHEN"], ["IM SUCHEN", "PERSON SUCHEN IM"], ["MERKLISTE", "MERKLISTE"], ["ALLE NOTIZEN", "NOTIZEN"]]],
-    ["RECHERCHE", [["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN BEIDEN LISTEN?", "ABGLEICH"], ["ORTSPROFIL", "ORTSPROFIL"], ["RECHERCHE-MAPPEN", "MAPPEN"]]],
-    ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"]]],
+    ["RECHERCHE", [["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN BEIDEN LISTEN?", "ABGLEICH"], ["ORTSPROFIL", "ORTSPROFIL"], ["RECHERCHE-MAPPEN", "MAPPEN"], ["UNBESTÄTIGTE STERBEDATEN", "FUNDE"]]],
+    ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["GESCHICHTE DER EINHEITEN", "GESCHICHTE ALLE"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"]]],
     ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["CHRONIK DES MFS", "CHRONIK"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"], ["QUIZ", "QUIZ"]]],
     ["BEDIENUNG", [["ALLE BEFEHLE", "HILFE"]]]];
   w.forEach(([kopfzeile, liste]) => { zeile(""); zeile(kopfzeile, "dim"); wahl(liste); });
@@ -522,6 +522,13 @@ const SITZ = {"999911":"Berlin-Lichtenberg","9902":"Berlin-Lichtenberg","9951":"
 // Kreisdienststellen einer Bezirksverwaltung: Nummer BV 00 40, 41 ... Selbst ermittelt, nicht amtlich: Die Nummern folgen
 // dem Alphabet, und in fast jeder Dienststelle stammen die meisten Mitarbeiter aus eben diesem Kreis. Leer = nicht geklärt.
 const KREISSTELLEN = {"01":"Rostock|Bad Doberan|Greifswald|Grevesmühlen|Grimmen|Ribnitz-Damgarten|Rügen|Stralsund|Wismar|Wolgast|OD Kernkraftwerk Greifswald","02":"Schwerin|Bützow|Gadebusch|Güstrow|Hagenow|Ludwigslust|Lübz|Parchim|Perleberg|Sternberg","03":"Neubrandenburg|Altentreptow|Anklam|Demmin|Malchin|Neustrelitz|Pasewalk|Prenzlau|Röbel|Strasburg|Templin|Teterow|Ueckermünde|Waren","04":"Potsdam|Belzig|Brandenburg|Gransee|Jüterbog|Königs Wusterhausen|Kyritz|Luckenwalde|Nauen|Neuruppin|Oranienburg|Pritzwalk|Rathenow|Wittstock|Zossen","05":"Frankfurt (Oder)|Angermünde|Beeskow|Bernau|Eberswalde|Eisenhüttenstadt|Bad Freienwalde|Fürstenwalde|Seelow|Strausberg|Schwedt","06":"Cottbus|Calau|Finsterwalde|Forst|Guben|Herzberg|Hoyerswerda|Jessen|Bad Liebenwerda|Luckau|Lübben|Senftenberg|Spremberg|Weißwasser|OD Schwarze Pumpe","07":"Magdeburg|Burg|Gardelegen|Genthin|Halberstadt|Haldensleben|Havelberg||Klötze|Oschersleben|Osterburg|Salzwedel|Schönebeck|Staßfurt|Stendal||Wanzleben|Wernigerode|Wolmirstedt|Zerbst","08":"Halle|Artern|Aschersleben|Bernburg|Bitterfeld|Dessau|Eisleben|Gräfenhainichen|Hettstedt|Hohenmölsen|Köthen|Merseburg|Naumburg|Nebra|Quedlinburg|Querfurt|Roßlau|Sangerhausen|Weißenfels|Wittenberg|Zeitz","09":"Erfurt|Apolda|Arnstadt|Eisenach|Gotha|Heiligenstadt|Langensalza|Mühlhausen|Nordhausen|Sömmerda|Sondershausen|Weimar|Worbis","10":"Gera|Eisenberg|Greiz|Jena|Lobenstein|Pößneck|Rudolstadt|Saalfeld|Schleiz|Stadtroda|Zeulenroda|OD Carl Zeiss Jena","11":"Suhl|Hildburghausen|Ilmenau|Meiningen|Neuhaus|Bad Salzungen|Schmalkalden|Sonneberg","12":"Dresden|Dresden|Bautzen|Bischofswerda|Dippoldiswalde|Freital|Großenhain|Görlitz|Kamenz|Löbau|Meißen|Niesky|Pirna|Riesa|Sebnitz|Zittau","13":"Leipzig|Leipzig|Altenburg|Borna|Delitzsch|Döbeln|Eilenburg|Geithain|Grimma|Oschatz|Schmölln|Torgau|Wurzen","14":"Karl-Marx-Stadt|Karl-Marx-Stadt|Annaberg|Aue|Auerbach|Brand-Erbisdorf|Flöha|Freiberg|Glauchau|Hainichen|Hohenstein-Ernstthal|Klingenthal|Marienberg|Oelsnitz|Plauen|Reichenbach|Schwarzenberg|Rochlitz|Stollberg|Werdau|Zschopau|Zwickau","15":"Berlin-Friedrichshain|Berlin-Hellersdorf|Berlin-Hohenschönhausen|Berlin-Köpenick|Berlin-Lichtenberg|Berlin-Marzahn|Berlin-Mitte|Berlin-Pankow|Berlin-Prenzlauer Berg|Berlin-Treptow|Berlin-Weißensee"};
+/* Geschichte der Einheiten: Nummer -> [gebildet, woraus, Personalstärke am Jahresende (1989: Herbst), Leitung].
+   Quellen: MfS-Handbuch, Wiedmann, Die Diensteinheiten des MfS 1950-1989; Gieseke, Die hauptamtlichen Mitarbeiter, Statistischer Anhang. */
+const WERDEN = {"999911":[1971,"Büro der Leitung","1971:8 1980:17 1989:7",""],"9902":[1953,"Abteilung II (Spionage) und Abteilung IV","1954:156 1960:164 1970:216 1980:906 1989:1433","Josef Kiefel 1953-1960|Werner Grünert 1961-1976|Günter Kratsch 1976-1989"],"9951":[1950,"","1954:128 1960:119 1970:146 1980:246 1989:516","Otto Lorenz 1950-1954|Willi Schläwicke 1954-1957|Karl Heine 1957-1965|Rudi Strobel 1965-1989"],"9909":[1953,"Abteilung IX","1954:64 1960:121 1970:264 1980:419 1989:486","Alfred Scholz 1953-1956|Kurt Richter 1956-1964|Walter Heinitz 1964-1973|Rolf Fister 1973-1989"],"9910":[1956,"","1956:9 1960:10 1970:21 1980:32 1989:46","Willi Damm 1956-1989"],"9914":[1952,"Wachmannschaften der Abteilung IX","1954:110 1960:112 1970:159 1980:220 1989:255","Paul Rumpelt 1952-1958|Hans Bialas 1958-1962|Siegfried Rataizick 1962-1989"],"9926":[1960,"Abteilung O","1960:71 1970:144 1980:346 1989:435","Günter Schmidt 1960-1963|Gerhard Böhme 1963-1980|Olaf Leben 1981-1989"],"9560":[1960,"","1961:8 1970:34 1980:48 1989:692","Alfred Scholz 1960-1975|Otto Geisler 1980-1987|Erich Rümmler 1987-1989"],"18":[1951,"","1963:4617 1970:7924 1980:10082 1989:11426","Heinz Engelbrecht 1951-1955|Werner Barth 1954-1958|Günter Wolf 1959-1962|Heinz Gronau 1962-1972|Bernhard Elsner 1972-1987|Manfred Döring 1987-1989"],"9978":[1950,"Teile der Abteilung Intendantur","1954:21 1960:24 1970:61 1980:160 1989:178","Willi Schläwicke 1950-1953|Richard Brode 1953-1973|Werner Hennig 1973-1989"],"9955":[1956,"Abteilung Allgemeines","1956:79 1960:196 1970:332 1980:770 1989:326","Richard Bein 1956-1958|Erich Bär 1958-1959|Gerhard Krozewski 1959-1960|Egon Ludwig 1960-1989"],"9949":[1953,"","",""],"9940":[1953,"Hauptabteilung Personal","1954:68 1960:124 1970:318 1980:1297 1989:1047","Erich Wichert 1953-1957|Robert Mühlpforte 1957-1972|Walter Otto 1972-1982|Günter Möller 1982-1989"],"17":[1951,"","1954:132 1960:202 1970:352 1980:642 1989:726","Willy Pösel 1959-1986|Willi Opitz 1986-1989"],"9977":[1974,"Abteilung Medizinischer Dienst","1974:364 1980:971 1989:1143","Günter Kempe 1974-1985|Klaus-Wolfgang Klein 1986-1989"],"9943":[1951,"Abteilung Personenschutz","1954:379 1960:975 1970:1770 1980:3087 1989:3783","Franz Gold 1951-1973|Günter Wolf 1974-1989"],"9953":[1965,"Zentrale Informationsgruppe","1965:13 1970:58 1980:155 1985:326 1989:421","Werner Irmler 1965-1989"],"9912":[1951,"Abteilung Erfassung und Statistik","1954:46 1960:91 1970:175 1980:280 1989:345","Paul Karoos 1951-1964|Reinhold Knoppe 1964-1968|Roland Leipold 1968-1980|Heinz Roth 1980-1989"],"9913":[1972,"Arbeitsgruppe XIII","1972:223 1980:396 1989:448","Kurt Opitz 1972-1976|Gunnar Hartling 1976-1989"],"9944":[1969,"Referat 5 im Büro der Leitung","1969:5 1970:11 1980:12 1989:12","Hans-Georg Filin 1969-1981|Udo Lemme 1981-1989"],"9818":[1964,"HA III (nur umbenannt)","1964:203 1970:270 1980:558 1989:645","Rudi Mittig 1964-1974|Alfred Kleine 1974-1989"],"9819":[1964,"HA XIII (nur umbenannt)","1964:70 1970:86 1980:164 1989:252","Rudolf Swatek 1964-1966|Werner Ullrich 1966-1979|Helmut Griebner 1979-1982|Edgar Braun 1982-1989"],"9820":[1964,"HA V (nur umbenannt)","1964:167 1970:218 1980:353 1989:458","Paul Kienberg 1964-1989"],"9827":[1983,"HA XVIII, Abteilung 7 (Außenhandel)","1983:4 1989:119","Wolfram Meinel 1983-1989|Karl-Heinz Herbrich 1989"],"9863":[1964,"Referat E der HA V und Teile der operativen Technik","1964:3 1970:25 1980:5 1989:6","Helmut Reinhardt 1964-1979|Hermann Petrich 1980-1989"],"9880":[1974,"","1974:2310 1980:3153 1989:3288","Richard Brode 1974-1977|Günter Müller 1977-1988|Manfred Weihmann 1989"],"9854":[1968,"Arbeitsgruppe Sicherung von Staatsgeheimnissen","1968:7 1970:15 1980:35 1989:57","Kurt Richter 1968-1975|Werner Schröder 1975-1989"],"9850":[1970,"Teile des Operativstabs beim 1. Stellvertreter des Ministers","1971:17 1980:63 1989:65","Gerhard Grünberg 1970-1985|Manfred Sommer 1985-1989"],"9701":[1951,"Abteilung I (Information)","1954:565 1960:653 1970:1441 1980:2285 1989:2321","Heinz Gronau 1951-1953|Ottomar Pech 1953-1955|Karl Kleinjung 1955-1981|Manfred Dietze 1981-1989"],"9706":[1970,"HA Passkontrolle und Fahndung, AG Sicherung des Reiseverkehrs, Zollabwehr der HA VII","1970:1299 1980:2176 1989:2024","Heinz Fiedler 1970-1989"],"9707":[1959,"Abteilung VII","1960:58 1970:113 1980:262 1989:357","Erich Jamin 1959-1965|Erich Kistowski 1965-1970|Jochen Büchner 1970-1989"],"9708":[1958,"Abteilung VIII","1958:163 1960:197 1970:581 1980:1096 1989:1619","Albert Schubert 1958-1984|Karli Coburger 1984-1989"],"9717":[1972,"Einsatzstäbe für Passierscheine und Besuche seit 1964","1972:126 1980:290 1989:322","Horst Janßen 1972-1989"],"9722":[1989,"Abteilung XXII und Abteilung XXIII","1980:139 1988:871 1989:878","Horst Franz 1989"],"9729":[1975,"","1976:20 1980:96 1989:187","Willy Woythe 1975-1983|Gerhard Niebling 1983-1989"],"9403":[1983,"Abteilung III (Funkaufklärung) und Abteilung F (Funkabwehr)","1983:2979 1989:2353","Horst Männchen 1983-1989"],"9411":[1950,"","1954:24 1960:89 1970:159 1980:460 1989:492","Erich Schürrmann 1950-1974|Wolfgang Birke 1974-1989"],"9464":[1972,"Abteilung Waffen und Geräte","1972:58 1980:141 1989:175","Heinz Michael 1972-1975|Kurt Voigt 1975-1988|Erich Schwager 1988-1989"],"9465":[1960,"Abteilung Nachrichtenverbindungen und Waffen","1960:67 1970:359 1980:928 1989:1520","Karl-Friedrich Köpke 1960-1964|Karl Zukunft 1964-1989"],"9430":[1960,"Arbeitsgruppe Operativ-technischer Sektor","1963:22 1970:449 1980:817 1989:1086","Herbert Hentschke 1960-1970|Günter Schmidt 1970-1989"],"9615":[1951,"Außenpolitischer Nachrichtendienst, getarnt als Wirtschaftsinstitut","1958:481 1960:518 1970:985 1980:2159 1989:3829",""],"994100":[1953,"Bezirksparteiorganisation","1954:25 1960:38 1970:61 1980:99 1989:157","Isolde Sobeck 1952-1953|Hermann Steudner 1953-1956|Alfred Schönherr 1956-1957|Gerhard Heidenreich 1957-1979|Horst Felber 1979-1989"],"01":[1952,"einer der fünf Länderverwaltungen","1954:536 1960:818 1970:1930 1980:3072 1989:3827",""],"02":[1952,"einer der fünf Länderverwaltungen","1954:441 1960:600 1970:1074 1980:1709 1989:2268",""],"03":[1952,"einer der fünf Länderverwaltungen","1954:446 1960:571 1970:894 1980:1620 1989:1926",""],"04":[1952,"einer der fünf Länderverwaltungen","1954:635 1960:714 1970:1708 1980:2753 1989:3926",""],"05":[1952,"einer der fünf Länderverwaltungen","1954:391 1960:522 1970:1065 1980:1943 1989:2362",""],"06":[1952,"einer der fünf Länderverwaltungen","1954:490 1960:713 1970:1030 1980:1764 1989:2286",""],"07":[1952,"einer der fünf Länderverwaltungen","1954:749 1960:971 1970:2131 1980:3060 1989:3684",""],"08":[1952,"einer der fünf Länderverwaltungen","1954:861 1960:1063 1970:1487 1980:2340 1989:3152",""],"09":[1952,"einer der fünf Länderverwaltungen","1954:698 1960:846 1970:1414 1980:2367 1989:2988",""],"10":[1952,"einer der fünf Länderverwaltungen","1954:467 1960:600 1970:1253 1980:1953 1989:2383",""],"11":[1952,"einer der fünf Länderverwaltungen","1954:390 1960:497 1970:751 1980:1319 1989:1739",""],"12":[1952,"einer der fünf Länderverwaltungen","1954:869 1960:1071 1970:1742 1980:2611 1989:3591",""],"13":[1952,"einer der fünf Länderverwaltungen","1954:660 1960:885 1970:1231 1980:1828 1989:2440",""],"14":[1952,"einer der fünf Länderverwaltungen","1954:846 1960:1067 1970:1884 1980:2811 1989:3821",""],"15":[1950,"","1954:558 1960:684 1970:972 1980:1646 1989:2775",""]};
+const kundeZu = nummer => { const nr = String(nummer).replace(/\D/g, ""), k = Object.keys(WERDEN).filter(x => nr.startsWith(x)).sort((a, b) => b.length - a.length)[0]; return k ? { nr: k, ab: WERDEN[k][0], aus: WERDEN[k][1], zahlen: WERDEN[k][2].split(" ").filter(Boolean).map(z => z.split(":").map(Number)), leiter: WERDEN[k][3].split("|").filter(Boolean) } : null; };
+const ENDE_1990 = { "9706": "MfS aufgelöst. Viele Passkontrolleure kamen zunächst zu den Grenztruppen.", "9615": "MfS aufgelöst. Die Auslandsspionage wickelte sich bis Juni selbst ab.", "9701": "Militärabwehr im Januar aufgelöst." };
+const endeText = nr => ENDE_1990[(kundeZu(nr) || {}).nr] || "MfS aufgelöst, bis Ende März fast alle entlassen.";
+const SCHULEN = { "9708": "Schule der HA VIII (1954 bis 1989): Beobachtung und Ermittlung", "9706": "Schule der HA VI: Passkontrolle", "9615": "Schule der HV A in Belzig, ab 1986 in Gosen: Auslandsspionage", "9403": "Schule der HA III: Funkausbildung", "9943": "Schule der HA PS: Personenschutz", "9902": "Schule der HA II/20: Sicherung von Botschaften" };
 /** Diensteinheit-Nr. -> { name, ort, wie }; ort ist leer, wenn der Sitz nicht bekannt ist. */
 function dienststelle(nummer) {
   const nr = String(nummer).replace(/\D/g, ""), name = einheitName(nr), kd = nr.length === 6 && nr.slice(2, 4) === "00" && KREISSTELLEN[nr.slice(0, 2)];
@@ -594,6 +601,15 @@ function laufbahn(n) {
     if (offizier) zeilen.push(strich("─"), "  FALLS EIN STUDIUM IN POTSDAM DAZUKAM", ...(direkt ? ["  - Hochschule, Direktstudium: " + direkt] : []), ...(fern ? ["  - Hochschule, Fernstudium: " + fern] : []), ...(fach ? ["  - Fachschule, Fernstudium: " + fach] : []),
       "  Das sind nur die möglichen Jahre nach den Regeln von 1989 (Höchstalter 25 und 35 Jahre). Ob jemand dort war, steht in keiner der Listen, sondern in der Kaderakte.");
   }
+  const nr = feld(s, "Diensteinheit-Nr."), werden = kundeZu(nr);
+  if (l) zeilen.push(strich("─"), "  SO KAM MAN DAMALS ZUM MFS", ...(l.bis < 1970 ? ["  Geworben wurde vor allem in FDJ, Volkspolizei und Armee, 1955 mit einer eigenen Kampagne. Ab 1959 wurden Kandidaten auch erst als IM erprobt und dann eingestellt."]
+    : l.bis < 1981 ? ["  Von 1968 bis 1982 wuchs das MfS auf mehr als das Doppelte. Von allen Mitarbeitern des Jahres 1975 waren vorher 32 % Zeitsoldat beim MfS, 21,5 % bei Armee oder Grenztruppen und 2,5 % bei der Volkspolizei."]
+      : ["  Ab 1981 suchte das MfS Bewerber schon in der 7. Klasse aus. Von allen Mitarbeitern des Jahres 1988 waren vorher 39,6 % Zeitsoldat beim MfS, 20,7 % bei Armee oder Grenztruppen und 2,7 % bei der Volkspolizei."]),
+    "  ZUM VERGLEICH: 1988 hatten " + { 20: "18,7 % mehr als 20", 15: "14,0 % 16 bis 20", 10: "17,1 % 11 bis 15", 5: "18,5 % 6 bis 10" }[l.dienst >= 20 ? 20 : l.dienst >= 15 ? 15 : l.dienst >= 10 ? 10 : 5].replace(/$/, " Dienstjahre."));
+  if (werden) zeilen.push(strich("─"), "  DIE EINHEIT: " + (einheitName(werden.nr) || punkte(werden.nr)).replace(" *", ""), "  Gebildet " + werden.ab + (werden.aus ? " aus: " + werden.aus : "") + ".",
+    ...werden.leiter.filter(t => !l || Number(t.slice(-4)) >= l.von).map(t => "  - Leitung: " + t.replace(/(\d{4})-(\d{4})$/, "$1 bis $2")), "  Alles dazu mit GESCHICHTE.");
+  const schule = werden && SCHULEN[werden.nr];
+  zeilen.push(strich("─"), "  SCHULEN, DIE INFRAGE KOMMEN", ...(schule ? ["  - " + schule] : []), "  - Schule Gransee (1958 bis 1989): Grundlehrgänge", "  - Potsdam-Eiche: Hochschule und ab 1970 Fachschule");
   zeilen.push(strich("─"), "  Selbst errechnet, nicht amtlich. Quelle der Vergütung und der Studienregeln: MfS-Handbuch (Gieseke, Die hauptamtlichen Mitarbeiter; Förster, Die Juristische Hochschule).", strich("═"));
   blatt(zeilen);
   const name = [feld(s, "Vorname"), feld(s, "Name")].filter(Boolean).join(" "), pdf = "https://www.bundesarchiv.de/assets/bundesarchiv/de/Publikationen/";
@@ -604,7 +620,7 @@ function laufbahn(n) {
     .concat([["DOKTORARBEITEN DER HOCHSCHULE (PDF)", pdf + "Reihe_A_02_1994_Foerster_Dissertationen_JHS_barrierefrei.pdf"], ["DIE HOCHSCHULE POTSDAM (PDF)", pdf + "MfS-HB_05_JHS_Inhalt_Faksimilierter_Nachdruck_2023.pdf"],
       ["GEHALT UND DIENSTGRADE (PDF)", pdf + "MfS-HB_02_Gieseke_Hauptamtliche_barrierearm.pdf"]]));
   if (!ausIm(s)) zeile("Bei 1 geht der Name erst beim Antippen an Startpage.", "dim");
-  wieWeiter([["AUSKUNFT ZU DIESER PERSON", "AUSKUNFT"], ["DRUCKEN", "DRUCKEN"]]);
+  wieWeiter([["AUSKUNFT ZU DIESER PERSON", "AUSKUNFT"], ...(werden ? [["GESCHICHTE DER EINHEIT", "GESCHICHTE " + punkte(werden.nr)]] : []), ["DRUCKEN", "DRUCKEN"]]);
 }
 // Links nach außen mit Nummer, geöffnet erst beim Antippen
 function linkKnoepfe(liste) {
@@ -620,6 +636,38 @@ function linkKnoepfe(liste) {
   });
 }
 /** Zeilen für Auskunft, Akte und Bericht. */
+/** Wie eine Diensteinheit entstand, wuchs und wer sie leitete. wort: Nummer oder Kurzname; leer = Einheit der letzten Person. */
+function geschichte(wort) {
+  const eng = t => glatt(t).replace(/ /g, ""), alle = Object.keys(WERDEN), kurz = nr => (einheitName(nr) || punkte(nr)).replace(" *", "");
+  const person = !wort && letzte && treffer[letzte - 1] && !istIm() ? kundeZu(feld(treffer[letzte - 1], "Diensteinheit-Nr.")) : null;
+  const ziffern = /^[\d ]+$/.test(wort || "") ? kundeZu(wort) : null;
+  const passt = wort && !ziffern ? alle.filter(nr => eng(kurz(nr).replace(/ \(.*/, "")) === eng(wort)) : [];
+  const weit = wort && !ziffern && !passt.length && eng(wort).length > 2 ? alle.filter(nr => eng(kurz(nr)).includes(eng(wort))) : passt;
+  const k = person || ziffern || (weit.length === 1 ? kundeZu(weit[0]) : null);
+  vermerken("GESCHICHTE", k ? kurz(k.nr) : wort || "");
+  linie();
+  if (!k) {
+    zeile("GESCHICHTE DER DIENSTEINHEITEN", "invers");
+    if (wort && wort !== "?" && !weit.length) zeile("NICHT GEFUNDEN: " + wort.toUpperCase() + ". HIER SIND ALLE:");
+    return wahl((weit.length ? weit : alle).sort((a, b) => kurz(a).localeCompare(kurz(b), "de", { numeric: true })).map(nr => [kurz(nr), "GESCHICHTE " + punkte(nr)]));
+  }
+  const bv = k.nr.length === 2 && Number(k.nr) <= 15, zeilen = [strich("═"), "  GESCHICHTE: " + kurz(k.nr), strich("═"), "  " + k.ab + "  gebildet" + (k.aus ? " aus: " + k.aus : "") + "."];
+  if (k.nr === "14") zeilen.push("  1982  die Objektverwaltung Wismut kommt dazu.");
+  zeilen.push("  1990  " + endeText(k.nr));
+  if (k.zahlen.length) {
+    const max = Math.max(...k.zahlen.map(z => z[1]));
+    zeilen.push(strich("─"), "  MITARBEITER" + (bv ? " (MIT KREISDIENSTSTELLEN)" : ""));
+    k.zahlen.forEach(([j, n]) => zeilen.push("  " + j + n.toLocaleString("de-DE").padStart(8) + "  " + "█".repeat(Math.max(1, Math.round(n / max * 20)))));
+  }
+  if (k.leiter.length) zeilen.push(strich("─"), "  LEITUNG", ...k.leiter.map(t => { const m = t.match(/^(.*) (\d{4})(?:-(\d{4}))?$/); return "  " + m[2] + "  bis " + (m[3] || m[2]) + ": " + m[1]; }));
+  if (SCHULEN[k.nr]) zeilen.push(strich("─"), "  EIGENE SCHULE", "  " + SCHULEN[k.nr]);
+  zeilen.push(strich("─"), "  Quelle: MfS-Handbuch (Wiedmann, Die Diensteinheiten des MfS; Gieseke, Die hauptamtlichen Mitarbeiter). Leitung ohne kurze Vertretungen.", strich("═"));
+  blatt(zeilen);
+  zeile("");
+  auswahl = [];
+  linkKnoepfe([["ALLE EINHEITEN 1950-1989 (PDF)", "https://www.bundesarchiv.de/assets/bundesarchiv/de/Publikationen/MfS-HB_27_Wiedmann_Diachrone-1950-1989_barrierefrei.pdf"]]);
+  wieWeiter([["WER DORT ARBEITETE", "EINHEIT " + punkte(k.nr)], ...(person ? [["LAUFBAHN DIESER PERSON", "LAUFBAHN"]] : []), ["ANDERE EINHEIT", "GESCHICHTE ALLE"], ["DRUCKEN", "DRUCKEN"]]);
+}
 function lebensweg(s) {
   const tag = String(feld(s, "Geburtsdatum")), kreis = feld(s, "Wohnkreis um 1970"), nr = feld(s, "Diensteinheit-Nr."), d = dienststelle(nr);
   const jahr = /^\d\d\.\d\d\.\d{4}$/.test(tag) ? Number(tag.slice(-4)) : 0, wo = kreis && (/^Bezirk/.test(kreis) ? "im " + kreis : /^Berlin/.test(kreis) ? "in " + kreis : "im Kreis " + kreis);
@@ -629,7 +677,9 @@ function lebensweg(s) {
   if (wo && !(jahr >= 1970)) zeilen.push("  1970  gemeldet " + wo + (jahr ? ", " + (jahr > 1968 ? "als Kleinkind" : "mit etwa " + alterIm(1969, tag) + " Jahren") : "") + ". Aus der PKZ.");
   const l = laufbahnRechnen(s);
   if (l) zeilen.splice(l.dienst === 20 && zeilen.length > 2 && jahr < 1970 ? zeilen.length - (wo ? 1 : 0) : zeilen.length, 0, "  " + l.bis + "  Dienstbeginn " + beginnText(l) + ", aus dem Betrag errechnet.");
-  if (nr) zeilen.push("  1989  " + (jahr ? "mit etwa " + alterIm(1989, tag) + " Jahren " : "") + "beim MfS: " + d.name + ". " + (d.ort ? "Sitz: " + d.ort + "." : "Der Sitz ist nicht bekannt.") + (d.wie === "kd" ? " Aus der Nummer der Einheit erschlossen." : ""));
+  const werden = kundeZu(nr);
+  if (l && werden && werden.ab > l.bis) zeilen.push("  " + werden.ab + "  " + (werden.aus ? "Einheit gebildet aus: " + werden.aus + "." : "Einheit neu gebildet.") + " Der Dienst begann also woanders.");
+  if (nr) zeilen.push("  1989  " + (jahr ? "mit etwa " + alterIm(1989, tag) + " Jahren " : "") + "beim MfS: " + d.name + ". " + (d.ort ? "Sitz: " + d.ort + "." : "Der Sitz ist nicht bekannt.") + (d.wie === "kd" ? " Aus der Nummer der Einheit erschlossen." : ""), "  1990  " + endeText(nr));
   if (l && l.grade.length && l.grade.length < 4) zeilen.push("  DIENSTGRAD, RECHNERISCH MÖGLICH: " + l.grade.map(g => g[0]).join(", ") + ". Mehr mit LAUFBAHN.");
   if (ohneBezirk && d.ort) {
     const gleich = glatt(ohneBezirk).split(" ")[0] === glatt(d.ort).split(/[ -]/)[0] || glatt(ohneBezirk) === glatt(d.ort);
@@ -1033,7 +1083,7 @@ const stationJahr = text => Number((text.match(/^(?:\d\d\.\d\d\.)?(\d{4}): /) ||
 function stationZeile(s, text) {
   const tag = (text.match(/^(\d\d)\.(\d\d)\.(\d{4}): gestorben/) || []).slice(1).reverse().join(""), geb = String(feld(s, "Geburtsdatum")).split(".").reverse().join("");
   const alter = tag && /^\d{8}$/.test(geb) ? ", mit " + Math.floor((tag - geb) / 10000) + " Jahren" : "";
-  return "  " + stationJahr(text) + "  " + text.replace(/\s+/g, " ").replace(/^\d{4}: /, "").replace(/: gestorben/, "$&" + alter) + " (eigene Angabe)";
+  return "  " + stationJahr(text) + "  " + text.replace(/\s+/g, " ").replace(/^\d{4}: /, "").replace(/: gestorben/, "$&" + alter) + (/UNBESTÄTIGT/.test(text) ? "" : " (eigene Angabe)");
 }
 /** Stationen nach Jahr einsortieren. zeilen: Texte des Lebenswegs. */
 function mitStationen(s, zeilen, notizen) {
@@ -1192,9 +1242,10 @@ function merkliste(art) {
     treffer = r.personen;
     letzte = 0;
     linie();
-    const notizen = art === "NOTIZEN";
-    zeile((notizen ? "ALLE NOTIZEN" : "MERKLISTE") + "  -  " + treffer.length + (treffer.length === 1 ? " PERSON" : " PERSONEN"), "invers");
-    if (!treffer.length) return zeile(notizen ? "NOCH KEINE NOTIZ. SCHREIBEN MIT:  NOTIZ <NUMMER> <TEXT>" : "NOCH LEER. AUFNEHMEN MIT:  MERKEN <NUMMER>", "dim");
+    const funde = art === "FUNDE", notizen = funde || art === "NOTIZEN";
+    zeile((funde ? "UNBESTÄTIGTE FUNDE" : notizen ? "ALLE NOTIZEN" : "MERKLISTE") + "  -  " + treffer.length + (treffer.length === 1 ? " PERSON" : " PERSONEN"), "invers");
+    if (funde) zeile("Aus veröffentlichten Quellen, nur bei gleichem Namen und gleichem Geburtsdatum. Falsches bitte im Blatt Funde löschen.", "dim");
+    if (!treffer.length) return zeile(funde ? "NOCH KEINE FUNDE." : notizen ? "NOCH KEINE NOTIZ. SCHREIBEN MIT:  NOTIZ <NUMMER> <TEXT>" : "NOCH LEER. AUFNEHMEN MIT:  MERKEN <NUMMER>", "dim");
     zeile("EINZELHEITEN: ZAHL EINGEBEN ODER ANTIPPEN.", "dim");
     treffer.forEach((s, i) => {
       wahl([[titel(s), "AUSKUNFT " + (i + 1)]]);
@@ -1843,7 +1894,9 @@ function hilfe() {
     ["ABGLEICH", "Wer steht in der Mitarbeiterliste und im Blatt IM?"],
     ["UMFELD <NAME>", "Kollegen, Namensvettern, Gleichaltrige; nach einer Auskunft genügt UMFELD"],
     ["ORTSPROFIL <STADT>", "Zahlen zu allen Mitarbeitern aus einer Stadt"],
+    ["FUNDE", "Personen mit unbestätigtem Sterbedatum aus veröffentlichten Quellen"],
     ["LEBENSDATEN <NUMMER>", "Sterbedatum, Beruf oder Wohnort selbst ergänzen, Traueranzeige suchen"],
+    ["GESCHICHTE <EINHEIT>", "Wie eine Einheit entstand, wuchs und wer sie leitete, z. B. HA VI"],
     ["LAUFBAHN <NUMMER>", "Dienstbeginn und Dienstgrad aus dem Betrag errechnen, mögliche Studienjahre"],
     ["ARCHIVE <NUMMER>", "Person in Archivportal, Digitaler Bibliothek und Stasi-Archiv suchen"],
     ["MAPPEN", "Personen und Fundstellen zu einem Thema sammeln, Bericht drucken"],
@@ -1906,7 +1959,9 @@ const befehle = [
   [/^umfeld(?:\s+(?:von\s+)?(.+))?$/i, m => umfeld(m[1])],
   [/^ortsprofil(?:\s+(.+))?$/i, m => ortsprofil(m[1])],
   [/^archive?(?:\s+(\d+))?$/i, m => archive(m[1])],
+  [/^(?:funde|sterbedaten)$/i, () => merkliste("FUNDE")],
   [/^lebensdaten(?:\s+(\d+))?$/i, m => lebensdaten(m[1])],
+  [/^(?:geschichte|werdegang)(?:\s+(.+))?$/i, m => geschichte(/^alle$/i.test(m[1] || "") ? "?" : m[1])],
   [/^laufbahn(?:\s+(\d+))?$/i, m => laufbahn(m[1])],
   [/^(?:mappen|mappe)$/i, () => mappen()],
   [/^mappe\s+(.+)$/i, m => mappe(m[1])],
@@ -1999,7 +2054,7 @@ const WOERTER = ["organisation", "diensteinheit", "einheiten", "einheit", "ausku
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
   "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "akteneinsicht",
   "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "dienstgrade", "quiz", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
-  "merkmale", "namensliste", "abgleich", "umfeld", "ortsprofil", "archive", "laufbahn", "lebensdaten", "mappe", "mappen", "ablegen"];
+  "merkmale", "namensliste", "abgleich", "umfeld", "ortsprofil", "archive", "laufbahn", "geschichte", "lebensdaten", "funde", "sterbedaten", "mappe", "mappen", "ablegen"];
 function abstand(a, b) {
   const d = [];
   for (let i = 0; i <= a.length; i++) {
@@ -2130,7 +2185,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 27.12.26, 22:38", "dim");
+  zeile("STAND 27.12.26, 23:06", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
