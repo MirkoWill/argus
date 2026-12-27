@@ -117,6 +117,8 @@ const strich = zeichen => zeichen.repeat(schmal() ? 48 : 60);
 const fuellen = (text, breit, eng) => (text + " ").padEnd(schmal() ? eng : breit, ".") + " ";
 // Umgebrochene Zeilen rücken unter ihren Textanfang ein (auch hinter "- " und "NAME ..... ").
 function einzug(d, text) {
+  // Trennlinien brechen nie um: Manche Handys zeichnen diese Zeichen breiter als Buchstaben.
+  if (/^[─═]+$/.test(text)) { d.style.whiteSpace = "pre"; d.style.overflow = "hidden"; return; }
   const n = text.match(/^(?:[^.]*\.{2,} | *(?:[-·] )?)/)[0].length;
   if (!n || text.includes("\n")) return;
   d.style.paddingLeft = n + "ch";
@@ -1415,7 +1417,6 @@ function umfeldSuche(name) {
   const holen = ab => aufruf("webSuche", [sitzung, name, ab]);
   server("webSuche", [sitzung, name, 0], r => {
     if (!klappt(r)) return;
-    linie();
     if (!r.gesamt) {
       zeile("KEINE PERSON GEFUNDEN: " + name.toUpperCase());
       return wieWeiter([["ANDEREN NAMEN EINGEBEN", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }]]);
@@ -1429,6 +1430,7 @@ function umfeldSuche(name) {
     treffer = [];
     treffer.ziel = "UMFELD ";
     auswahl = [];
+    linie();
     zeile("WESSEN UMFELD?  " + r.gesamt + (r.gesamt === 1 ? " TREFFER" : " TREFFER ZUR AUSWAHL"), "invers");
     zeile("ZAHL EINGEBEN ODER ANTIPPEN.", "dim");
     namensliste(r.gruppen, r.zahlen, ["GENAUE TREFFER", "TEIL DES NAMENS", "ÄHNLICHE NAMEN"], holen);
@@ -1447,6 +1449,7 @@ function umfeldVon(s) {
     if (weg.length > 1) zeile("WEG: " + weg.map(t => t.split("   ")[0]).join(" > "), "dim");
     zeile("  " + fuellen("WOHNKREIS UM 1970", 22, 20) + (r.kreis || "nicht bekannt"));
     zeile("  " + fuellen("DIENSTEINHEIT", 22, 20) + (r.einheit ? (punkte(r.einheit) + " " + einheitName(r.einheit)).trim() : "nicht bekannt"));
+    if (r.kreis) zeile("Wohnkreis: aus der PKZ abgelesen, Zuordnung selbst ermittelt und nicht amtlich.", "dim");
     const zahl = Object.fromEntries(r.zahlen), a = r.alter, mit = a.aelter + a.gleich + a.juenger;
     if (r.einheit) zeile("  " + fuellen("KOLLEGEN DORT", 22, 20) + zahl.EINHEIT.toLocaleString("de-DE"));
     if (mit) {
@@ -1905,7 +1908,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 27.12.26, 22:10", "dim");
+  zeile("STAND 27.12.26, 22:20", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
