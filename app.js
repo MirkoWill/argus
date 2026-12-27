@@ -65,6 +65,8 @@ function leiste() {
   if (!sitzung) return;
   $("ja").hidden = $("nein").hidden = !dialog;
   $("zurueck").hidden = !seiten.length;
+  $("filter").hidden = !gefunden() || !!dialog;
+  $("zurueck").textContent = schmal() && !$("filter").hidden ? "◄" : "◄ ZURÜCK";
   const l = lage(), mehr = $("mehr");
   mehr.hidden = l.von < 2;
   const offen = offeneListe();
@@ -381,9 +383,53 @@ function namensliste(gruppen, zahlen, titelzeilen, holen) {
 // Angaben aus dem Blatt IM haben andere Spalten als die Mitarbeiterliste.
 const istIm = () => kopf.includes("Deckname");
 function imAbfrage(name) { abfrage(name, "webIm"); }
-function abfrage(name, funktion = "webSuche") {
+// Die letzte Namenssuche, solange ihre Trefferliste gilt. grenzen: { ort, genau, von, bis }
+let suchlauf = null;
+const gefunden = () => (suchlauf && suchlauf.treffer === treffer ? suchlauf : null);
+const grenzenText = g => [g.ort ? "ORT " + g.ort.toUpperCase() : "", g.von ? "JAHRGANG " + g.von + (g.bis > g.von ? " BIS " + g.bis : "") : ""].filter(Boolean).join(", ");
+function eingrenzen(neu) {
+  const l = gefunden();
+  if (!l) return zeile("ZUERST EINE PERSON SUCHEN, DANN EINGRENZEN.");
+  if (neu) return abfrage(l.name, l.funktion, neu);
+  zeile("SUCHE: " + l.name.toUpperCase() + "   " + l.gesamt + " TREFFER");
+  if (grenzenText(l.grenzen)) zeile("EINGEGRENZT: " + grenzenText(l.grenzen), "invers");
+  wahl([["NACH STADT ODER KREIS", "ORT"], ["NACH ALTER", "ALTER"]].concat(grenzenText(l.grenzen) ? [["EINGRENZUNG AUFHEBEN", "FILTER AUS"]] : []));
+}
+function nachOrt(ort) {
+  const l = gefunden();
+  if (!l) return eingrenzen();
+  if (ort) return eingrenzen({ ...l.grenzen, ort: ort, genau: false });
+  server(l.funktion, [sitzung, l.name, 0, { ...l.grenzen, liste: "ort" }], r => {
+    if (!r.ok) return r.abgemeldet ? abmelden(r.grund.toUpperCase()) : zeile(r.grund.toUpperCase());
+    zeile("WO WOHNTE DIE PERSON?", "invers");
+    zeile(l.funktion === "webIm" ? "Ort laut Liste." : "Wohnkreis um 1970, aus der PKZ abgelesen. Spätere Umzüge fehlen, der Dienstort kann ein anderer sein.", "dim");
+    zeile("ANTIPPEN ODER EINGEBEN, Z. B.  ORT HALLE", "dim");
+    r.werte.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "de"));
+    wahl(r.werte.map(([ort, n]) => [ort.toUpperCase() + " (" + n + ")", () => { neueSeite(); eingrenzen({ ...l.grenzen, ort: ort, genau: true }); }]));
+  });
+}
+// Alter gerechnet auf 1989, das letzte Jahr des MfS.
+function nachAlter(a, b) {
+  const l = gefunden();
+  if (!l) return eingrenzen();
+  if (a) {
+    const jahre = [a, b || a].map(z => (Number(z) < 150 ? 1989 - z : Number(z))).sort((x, y) => x - y);
+    return eingrenzen({ ...l.grenzen, von: jahre[0], bis: jahre[1] });
+  }
+  server(l.funktion, [sitzung, l.name, 0, { ...l.grenzen, liste: "jahr" }], r => {
+    if (!r.ok) return r.abgemeldet ? abmelden(r.grund.toUpperCase()) : zeile(r.grund.toUpperCase());
+    zeile("WIE ALT WAR DIE PERSON 1989?", "invers");
+    zeile("ANTIPPEN ODER EINGEBEN, Z. B.  ALTER 35-45  ODER  JAHRGANG 1950-1955", "dim");
+    wahl(r.werte.filter(w => Number(w[0])).sort((x, y) => y[0] - x[0]).map(([j, n]) => {
+      const von = Number(j), alt = 1989 - von;
+      return [(alt < 10 ? "BIS " + alt : alt - 9 + " BIS " + alt) + " JAHRE, * " + von + "-" + (von + 9) + " (" + n + ")",
+        () => { neueSeite(); eingrenzen({ ...l.grenzen, von: von, bis: von + 9 }); }];
+    }));
+  });
+}
+function abfrage(name, funktion = "webSuche", grenzen = {}) {
   const im = funktion === "webIm";
-  server(funktion, [sitzung, name], r => {
+  server(funktion, [sitzung, name, 0, grenzen], r => {
     if (!r.ok) return r.abgemeldet ? abmelden(r.grund.toUpperCase()) : zeile(r.grund.toUpperCase());
     if (r.leer) {
       zeile("DAS BLATT 'IM' IST NOCH LEER.", "invers");
@@ -391,12 +437,19 @@ function abfrage(name, funktion = "webSuche") {
     }
     kopf = r.kopf;
     treffer = [];
+    suchlauf = { name, funktion, grenzen, treffer, gesamt: r.gesamt };
     letzte = 0;
     linie();
     zeile((im ? "IM-ABFRAGE: " : "ABFRAGE: ") + name.toUpperCase() + "   " + new Date().toLocaleString("de-DE"));
+    if (grenzenText(grenzen)) zeile("EINGEGRENZT: " + grenzenText(grenzen) + "   " + r.gesamt + " TREFFER", "invers");
     if (r.lueckenhaft) {
       zeile('ACHTUNG: KEIN NAME IN DER MITARBEITERLISTE BEGINNT MIT "' + r.lueckenhaft + '".', "invers");
       zeile("Der Datenbestand ist an dieser Stelle vermutlich unvollständig.");
+    }
+    if (!r.gesamt && grenzenText(grenzen)) {
+      zeile("KEIN TREFFER MIT DIESER EINGRENZUNG.");
+      if (grenzen.ort && funktion === "webSuche") zeile("Bekannt ist nur der Kreis, nicht jede Gemeinde. Alle Kreise dieser Suche zeigt:  ORT", "dim");
+      return wahl([["ANDERER ORT", "ORT"], ["ANDERES ALTER", "ALTER"], ["EINGRENZUNG AUFHEBEN", "FILTER AUS"]]);
     }
     if (!r.gesamt) {
       zeile("KEIN EINTRAG IM DATENBESTAND.", "invers");
@@ -406,8 +459,9 @@ function abfrage(name, funktion = "webSuche") {
     }
     auswahl = [];
     zeile("EINZELHEITEN: ZAHL EINGEBEN ODER ANTIPPEN.", "dim");
+    if (r.gesamt > 5) zeile("ZU VIELE? MIT  FILTER  NACH ORT UND ALTER EINGRENZEN.", "dim");
     namensliste(r.gruppen, r.zahlen, ["EXAKTE NAMENSTREFFER", "TEILTREFFER", "ÄHNLICHE SCHREIBWEISEN"],
-      ab => aufruf(funktion, [sitzung, name, ab]));
+      ab => aufruf(funktion, [sitzung, name, ab, grenzen]));
     zumEnde();
   });
 }
@@ -430,6 +484,7 @@ function auskunft(nr) {
     ...(istIm() ? ["  " + (feld(s, "Quelle") ? "" : "ACHTUNG: OHNE QUELLE. ") + "Angabe aus dem eigenen Blatt IM, nicht amtlich bestätigt.",
       "  WICHTIG: Eine Registrierung beweist keine Spitzeltätigkeit. Manche wurden erfasst, ohne je mitzuarbeiten, oder hatten den Kontakt längst abgebrochen."] : []),
     "  HINWEIS: Namensgleichheit ist kein Identitätsnachweis. Bitte Geburtsdatum und weitere Angaben prüfen.",
+    ...(feld(s, "Wohnkreis um 1970") ? ["  WOHNKREIS: aus der PKZ abgelesen, Zuordnung selbst ermittelt und nicht amtlich."] : []),
     strich("═")
   ]);
   notizenZeigen(s, block);
@@ -830,7 +885,7 @@ function pkz(eingabeText) {
   zeile("");
   teil("STELLE 1-6", p.slice(0, 6), "geboren am " + tag + (echt ? "" : "  (UNGÜLTIGES DATUM)"));
   teil("STELLE 7", p[6], g ? g[0] + ", geboren " + g[1] + "xx" : "UNBEKANNTER WERT");
-  teil("STELLE 8-10", p.slice(7, 10), "Schlüssel der Meldestelle (vor 1970 Geborene: Wohnort bei Einführung)");
+  teil("STELLE 8-10", p.slice(7, 10), "Schlüssel der Meldestelle (vor 1970 Geborene: Wohnort bei Einführung)" + (s && feld(s, "Wohnkreis um 1970") ? ": " + feld(s, "Wohnkreis um 1970") : ""));
   teil("STELLE 11", p[10], "laufende Nummer");
   teil("STELLE 12", p[11], "Prüfziffer");
   zeile("");
@@ -1173,6 +1228,9 @@ function hilfe() {
     ["PERSON SUCHEN <NAME>", "Person suchen, z. B. PERSON SUCHEN MEIER, HANS (auch: NAME SUCHEN)"],
     ["NAME SUCHEN <NAME> <JAHR>", "eingrenzen, auch mit 12.03.1950"],
     ["PERSON SUCHEN IM <NAME>", "im Blatt IM suchen, auch nach Deckname (auch: IM SUCHEN)"],
+    ["FILTER", "Treffer nach Ort und Alter eingrenzen (aufheben: FILTER AUS)"],
+    ["ORT <STADT>", "nur Treffer aus diesem Kreis, z. B. ORT HALLE oder ORT BEZIRK GERA"],
+    ["ALTER 35-45", "nur Treffer, die 1989 so alt waren (auch: JAHRGANG 1950-1955)"],
     ["AUSKUNFT <NUMMER>", "Auskunft zu einem Treffer, z. B. AUSKUNFT 2"],
     ["AKTE <NUMMER>", "Person und Einheit auf einem Blatt"],
     ["DRUCKEN <NUMMER>", "Auskunft drucken (ohne Nummer: die letzte)"],
@@ -1224,6 +1282,10 @@ const befehle = [
   [/^(?:person|name)\s+suchen\s+im(?:\s+(.+))?$/i, m => imSuchen(m[1])],
   [/^im(?:\s+suchen)?(?:\s+(.+))?$/i, m => imSuchen(m[1])],
   [/^(?:person|name)\s+suchen(?:\s+(.+))?$/i, m => suchen(m[1])],
+  [/^(?:filter|eingrenzen)$/i, () => eingrenzen()],
+  [/^(?:filter|eingrenzen|eingrenzung)\s+(?:aus|aufheben)$/i, () => eingrenzen({})],
+  [/^(?:ort|stadt)(?:\s+(.+))?$/i, m => nachOrt(m[1])],
+  [/^(?:alter|jahrgang)(?:\s+(\d{2,4})(?:\s*(?:-|bis)\s*(\d{2,4}))?)?$/i, m => nachAlter(m[1], m[2])],
   [/^merken(?:\s+(\d+))?$/i, m => merkenPerson(m[1], true)],
   [/^vergessen(?:\s+(\d+))?$/i, m => merkenPerson(m[1], false)],
   [/^merkliste$/i, () => merkliste("MERKLISTE")],
@@ -1296,6 +1358,7 @@ function antworten(ja) {
 $("ja").onclick = () => antworten(true);
 $("nein").onclick = () => antworten(false);
 $("zurueck").onclick = () => { if (!wartet) zurueck(); };
+$("filter").onclick = () => { if (!wartet) befehl("FILTER"); };
 $("menue").onclick = () => { if (!wartet) befehl("MENÜ"); };
 $("mehr").onclick = blaettern;
 addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet && seiten.length) zurueck(); });
@@ -1304,7 +1367,7 @@ addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet 
 const WOERTER = ["organisation", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
   "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "akteneinsicht",
-  "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "dienstgrade", "quiz", "gerät"];
+  "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "dienstgrade", "quiz", "gerät", "filter", "eingrenzen", "jahrgang", "stadt", "alter"];
 function abstand(a, b) {
   const d = [];
   for (let i = 0; i <= a.length; i++) {
@@ -1434,7 +1497,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 27.12.26, 20:53", "dim");
+  zeile("STAND 27.12.26, 21:11", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
