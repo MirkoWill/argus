@@ -689,12 +689,12 @@ function auskunft(nr) {
 }
 // Die sinnvollen nächsten Schritte zu einer Person
 function naechste(s, nr, mit) {
-  if (istIm()) return wieWeiter([["IN DER MITARBEITERLISTE SUCHEN", "PERSON SUCHEN " + [feld(s, "Name"), feld(s, "Vorname")].join(" ").trim()], ["DRUCKEN", "DRUCKEN"], ["IN EINE MAPPE LEGEN", "ABLEGEN " + nr]]);
+  if (istIm()) return wieWeiter([["IN DER MITARBEITERLISTE SUCHEN", "PERSON SUCHEN " + [feld(s, "Name"), feld(s, "Vorname")].join(" ").trim()], ["DRUCKEN", "DRUCKEN"], ["IN EINE MAPPE LEGEN", "ABLEGEN " + nr], ["NOTIZEN ANSEHEN UND ÄNDERN", "NOTIZ " + nr]]);
   const einheitNr = String(feld(s, "Diensteinheit-Nr.")).replace(/\D/g, "");
   wieWeiter([mit === "AKTE" ? ["AKTE: PERSON UND DIENSTEINHEIT", "AKTE " + nr] : ["AUSKUNFT ZUR PERSON", "AUSKUNFT " + nr],
     ["PERSONENKENNZAHL PRÜFEN", "PKZ " + nr],
     ["NOTIZ SCHREIBEN", () => { neueSeite(); anker = zeile("NOTIZ ZU " + titel(s).toUpperCase()); notizFragen(nr); }],
-    ["AUF DIE MERKLISTE SETZEN", "MERKEN " + nr],
+    ["AUF DIE MERKLISTE SETZEN", "MERKEN " + nr], ["NOTIZEN ANSEHEN UND ÄNDERN", "NOTIZ " + nr], ["LEBENSDATEN ERGÄNZEN (STERBEDATUM, BERUF ...)", "LEBENSDATEN " + nr],
     ...(ausIm(s) ? [] : [["IM NETZ SUCHEN", "WEBSUCHE " + nr]]),
     ["DRUCKEN", "DRUCKEN"], ["LAUFBAHN: DIENSTBEGINN UND DIENSTGRAD", "LAUFBAHN " + nr], ["UMFELD: KOLLEGEN UND NAMENSVETTERN", "UMFELD " + nr], ...(ausIm(s) ? [] : [["IN ARCHIVEN SUCHEN", "ARCHIVE " + nr]]), ["IN EINE MAPPE LEGEN", "ABLEGEN " + nr]].concat(einheitNr.length > 1 ? [["DIENSTEINHEIT " + punkte(einheitNr), "ORGANISATION " + punkte(einheitNr)]] : []));
 }
@@ -1028,19 +1028,101 @@ const treffernummer = n => treffer[(n ? Number(n) : letzte) - 1] ||
   void zeile(n ? "KEIN TREFFER MIT DIESER NUMMER." : "ZUERST EINE AUSKUNFT AUFRUFEN.");
 const person = s => ["Name", "Vorname", "Geburtsdatum", "PKZ"].map(k => String(feld(s, k)));
 const notizZeilen = liste => liste.map(([tag, text]) => "  - " + tag + "  " + text.replace(/\s+/g, " "));
-// Notizen kommen nach und werden vor dem unteren Rand der Auskunft eingesetzt.
+// Eine Notiz, die mit Datum oder Jahr und Doppelpunkt beginnt ("25.01.2023: gestorben"), ist eine Station im Lebensweg.
+const stationJahr = text => Number((text.match(/^(?:\d\d\.\d\d\.)?(\d{4}): /) || [0, 0])[1]);
+function stationZeile(s, text) {
+  const tag = (text.match(/^(\d\d)\.(\d\d)\.(\d{4}): gestorben/) || []).slice(1).reverse().join(""), geb = String(feld(s, "Geburtsdatum")).split(".").reverse().join("");
+  const alter = tag && /^\d{8}$/.test(geb) ? ", mit " + Math.floor((tag - geb) / 10000) + " Jahren" : "";
+  return "  " + stationJahr(text) + "  " + text.replace(/\s+/g, " ").replace(/^\d{4}: /, "").replace(/: gestorben/, "$&" + alter) + " (eigene Angabe)";
+}
+/** Stationen nach Jahr einsortieren. zeilen: Texte des Lebenswegs. */
+function mitStationen(s, zeilen, notizen) {
+  const alle = zeilen.slice();
+  if (alle.length) notizen.filter(n => stationJahr(n[1])).sort((a, b) => stationJahr(a[1]) - stationJahr(b[1])).forEach(n => {
+    let hinter = 0;
+    alle.forEach((t, i) => { if (/^  \d{4}  /.test(t) && Number(t.slice(2, 6)) <= stationJahr(n[1])) hinter = i; });
+    alle.splice(hinter + 1, 0, stationZeile(s, n[1]));
+  });
+  return { zeilen: alle, rest: alle.length ? notizen.filter(n => !stationJahr(n[1])) : notizen };
+}
+// Notizen kommen nach: Stationen in den Lebensweg, der Rest vor den unteren Rand der Auskunft.
 function notizenZeigen(s, block) {
   aufruf("webNotiz", [sitzung, person(s), ""]).then(r => {
     if (!r.ok || !r.notizen.length) return;
-    const vor = [...block.children].filter(e => /^─+$/.test(e.textContent)).pop().nextSibling;
-    ["  EIGENE NOTIZEN:", ...notizZeilen(r.notizen), strich("─")].forEach(text => {
-      const d = document.createElement("div");
-      d.textContent = text;
-      einzug(d, text);
-      block.insertBefore(d, vor);
-    });
+    const neu = text => { const d = document.createElement("div"); d.textContent = text; einzug(d, text); return d; };
+    const kinder = [...block.children], kopfzeile = kinder.findIndex(e => e.textContent === "  LEBENSWEG");
+    const weg = kopfzeile < 0 ? [] : kinder.slice(kopfzeile, kinder.findIndex((e, i) => i > kopfzeile && !/^  \d{4}  /.test(e.textContent)));
+    const m = mitStationen(s, weg.map(e => e.textContent), r.notizen);
+    if (weg.length) { const danach = weg[weg.length - 1].nextSibling; weg.forEach(e => e.remove()); m.zeilen.forEach(t => block.insertBefore(neu(t), danach)); }
+    if (m.rest.length) {
+      const vor = [...block.children].filter(e => /^─+$/.test(e.textContent)).pop().nextSibling;
+      ["  EIGENE NOTIZEN:", ...notizZeilen(m.rest), strich("─")].forEach(t => block.insertBefore(neu(t), vor));
+    }
     zumEnde();
   }, () => {});
+}
+/** Mehrzeiliges Feld mit Knopf, vorbelegt mit dem alten Text. */
+function textFeld(vorgabe, beschriftung, dann) {
+  const t = document.createElement("textarea"), knopf = document.createElement("button");
+  t.setAttribute("aria-label", beschriftung);
+  t.value = vorgabe;
+  t.maxLength = 500;
+  t.className = "kurz";
+  knopf.type = "button";
+  knopf.textContent = beschriftung;
+  schirm.append(t, knopf);
+  knopf.onclick = () => { if (!wartet) dann(t.value.trim()); };
+}
+function notizAendern(s, nr, n) {
+  neueSeite();
+  zeile("NOTIZ ÄNDERN  -  " + titel(s).toUpperCase(), "invers");
+  zeile("VOM " + n[0] + (stationJahr(n[1]) ? ". Beginnt der Text mit Datum oder Jahr und Doppelpunkt, steht er im Lebensweg." : ""), "dim");
+  const speichern = text => server("webNotiz", [sitzung, person(s), text, { zeile: n[2], alt: n[1] }], r => {
+    if (!klappt(r)) return;
+    neueSeite();
+    zeile(text ? "GEÄNDERT." : "GELÖSCHT.", "invers");
+    notizenListe(s, nr, r.notizen);
+  });
+  textFeld(n[1], "SPEICHERN", text => (text ? speichern(text) : zeile("DER TEXT IST LEER. ZUM ENTFERNEN BITTE LÖSCHEN WÄHLEN.")));
+  wahl([["NOTIZ LÖSCHEN", () => frageJN("DIESE NOTIZ LÖSCHEN", () => speichern(""), () => zeile("NICHTS GELÖSCHT."))]]);
+}
+function notizenListe(s, nr, notizen) {
+  zeile("NOTIZEN ZU " + titel(s).toUpperCase());
+  if (!notizen.length) zeile("NOCH KEINE NOTIZ VORHANDEN.");
+  else zeile("ZUM ÄNDERN ODER LÖSCHEN ANTIPPEN ODER ZAHL EINGEBEN.", "dim");
+  notizen.forEach(n => (n[2] ? wahl([[n[0] + "  " + n[1].replace(/\s+/g, " "), () => notizAendern(s, nr, n)]]) : zeile(notizZeilen([n])[0])));
+  wieWeiter([["NEUE NOTIZ SCHREIBEN", () => notizFragen(nr)], ["LEBENSDATEN ERGÄNZEN", "LEBENSDATEN " + nr], ["AUSKUNFT ZUR PERSON", "AUSKUNFT " + nr]]);
+}
+/* Lebensdaten: Sterbedatum, Beruf und Wohnort nach 1990. Gespeichert als Notiz, gezeigt im Lebensweg. */
+function lebensdaten(n) {
+  const s = treffernummer(n);
+  if (!s) return;
+  const nr = treffer.indexOf(s) + 1, geboren = Number(String(feld(s, "Geburtsdatum")).slice(-4)) || 0;
+  letzte = nr;
+  vermerken("LEBENSDATEN", titel(s));
+  linie();
+  zeile("LEBENSDATEN ERGÄNZEN  -  " + titel(s).toUpperCase(), "invers");
+  zeile("Eigene Funde, etwa aus einer Traueranzeige. Sie stehen dann im Lebensweg. Namen von Angehörigen bitte weglassen.", "dim");
+  const speichern = (wann, text) => fragen("QUELLE (ENTER = OHNE):", quelle => {
+    server("webNotiz", [sitzung, person(s), (wann + ": " + text + "." + (quelle ? " Quelle: " + quelle : "")).slice(0, 500)], r => { if (klappt(r)) befehl("AUSKUNFT " + nr); });
+  }, true);
+  const datum = (frageText, nurTag, dann) => fragen(frageText, t => {
+    const m = t.match(/^(?:(\d{1,2})\.\s*(\d{1,2})\.\s*)?(\d{4})$/), tag = m && m[1] ? m[1].padStart(2, "0") + "." + m[2].padStart(2, "0") + "." : "";
+    const echt = m && (!tag || new Date(m[3], m[2] - 1, m[1]).getDate() === Number(m[1]) && m[2] >= 1 && m[2] <= 12);
+    if (!echt || m[3] < Math.max(1900, geboren) || m[3] > new Date().getFullYear()) {
+      zeile("DAS PASST NICHT: " + t.toUpperCase() + ". BEISPIEL: " + (nurTag ? "25.01.2023 ODER 2023" : "1992"));
+      return datum(frageText, nurTag, dann);
+    }
+    dann(tag + m[3]);
+  });
+  const station = (frageText, vorn) => () => { neueSeite(); datum("AB WANN (JAHR ODER DATUM):", false, wann => fragen(frageText, t => speichern(wann, vorn + t))); };
+  wahl([["STERBEDATUM", () => { neueSeite(); datum("GESTORBEN AM:", true, wann => speichern(wann, "gestorben")); }],
+    ["BERUF NACH 1990", station("BERUF ODER ARBEITGEBER:", "Beruf: ")], ["WOHNORT", station("WOHNORT:", "Wohnort: ")], ["ANDERE STATION", station("WAS WAR DA:", "")],
+    ["EINTRÄGE ÄNDERN ODER LÖSCHEN", "NOTIZ " + nr]]);
+  if (ausIm(s)) return;
+  zeile("");
+  linkKnoepfe([["TRAUERANZEIGE IM NETZ SUCHEN", "https://www.startpage.com/sp/search?query=" + encodeURIComponent('"' + [feld(s, "Vorname"), feld(s, "Name")].filter(Boolean).join(" ") + '" Traueranzeige' + (geboren ? " " + geboren : ""))]]);
+  zeile("Der Name geht erst beim Antippen an Startpage. Bitte das Geburtsdatum vergleichen.", "dim");
 }
 const notizFragen = n => fragen("NOTIZ:", t => notiz(n, t));
 function notiz(n, text) {
@@ -1051,12 +1133,8 @@ function notiz(n, text) {
   server("webNotiz", [sitzung, person(s), text || ""], r => {
     if (!r.ok) return r.abgemeldet ? abmelden(r.grund.toUpperCase()) : zeile(r.grund.toUpperCase());
     linie();
-    zeile("NOTIZEN ZU " + titel(s).toUpperCase());
     if (text) zeile("GESPEICHERT.", "invers");
-    if (!r.notizen.length) zeile("NOCH KEINE NOTIZ VORHANDEN.");
-    notizZeilen(r.notizen).forEach(t => zeile(t));
-    zeile("Ändern oder löschen: in der Tabelle, Blatt Notizen.", "dim");
-    wieWeiter([["NEUE NOTIZ SCHREIBEN", () => notizFragen(n || letzte)], ["AUSKUNFT ZUR PERSON", "AUSKUNFT " + (n || letzte)]]);
+    notizenListe(s, treffer.indexOf(s) + 1, r.notizen);
   });
 }
 // Aufbau: TTMMJJ, Ziffer für Geschlecht und Jahrhundert, Meldestelle (3), laufende Nummer, Prüfziffer.
@@ -1401,8 +1479,8 @@ function akteneinsicht() {
 }
 
 /* ---------- Befehle und Eingabe ---------- */
-function fragen(text, dann) {
-  erwartet = { text, dann };
+function fragen(text, dann, leerErlaubt) {
+  erwartet = { text, dann, leerErlaubt };
   frage(text);
   fokus();
 }
@@ -1740,7 +1818,7 @@ function mappeBericht(r) {
   const teile = [];
   r.personen.forEach((s, i) => teile.push("  " + (i + 1) + ". " + titel(s).toUpperCase(), angaben(s, [], "  "),
     ...(einheitName(feld(s, "Diensteinheit-Nr.")) ? ["  " + fuellen("EINHEIT (SCHLÜSSEL)", 26, 22) + einheitName(feld(s, "Diensteinheit-Nr."))] : []),
-    ...lebensweg(s), ...(r.notizen[i].length ? ["  NOTIZEN:", ...notizZeilen(r.notizen[i])] : []), strich("─")));
+    ...(m => [...m.zeilen, ...(m.rest.length ? ["  NOTIZEN:", ...notizZeilen(m.rest)] : [])])(mitStationen(s, lebensweg(s), r.notizen[i])), strich("─")));
   blatt([strich("═"), "  B E R I C H T   –   " + r.mappe.toUpperCase(), strich("═"),
     "  PERSONEN: " + r.personen.length + ", TEXTE UND FUNDSTELLEN: " + r.texte.length, strich("─"), ...teile,
     ...(r.texte.length ? ["  TEXTE UND FUNDSTELLEN", ...notizZeilen(r.texte), strich("─")] : []),
@@ -1765,6 +1843,7 @@ function hilfe() {
     ["ABGLEICH", "Wer steht in der Mitarbeiterliste und im Blatt IM?"],
     ["UMFELD <NAME>", "Kollegen, Namensvettern, Gleichaltrige; nach einer Auskunft genügt UMFELD"],
     ["ORTSPROFIL <STADT>", "Zahlen zu allen Mitarbeitern aus einer Stadt"],
+    ["LEBENSDATEN <NUMMER>", "Sterbedatum, Beruf oder Wohnort selbst ergänzen, Traueranzeige suchen"],
     ["LAUFBAHN <NUMMER>", "Dienstbeginn und Dienstgrad aus dem Betrag errechnen, mögliche Studienjahre"],
     ["ARCHIVE <NUMMER>", "Person in Archivportal, Digitaler Bibliothek und Stasi-Archiv suchen"],
     ["MAPPEN", "Personen und Fundstellen zu einem Thema sammeln, Bericht drucken"],
@@ -1784,7 +1863,7 @@ function hilfe() {
     ["MERKLISTE", "alle gemerkten Personen"],
     ["NOTIZEN", "alle Personen mit Notiz"],
     ["STATISTIK", "Namen, Alter und Beträge im ganzen Bestand"],
-    ["NOTIZ <NUMMER> <TEXT>", "eigene Notiz zur Person speichern (ohne Text: Notizen zeigen)"],
+    ["NOTIZ <NUMMER> <TEXT>", "eigene Notiz zur Person speichern (ohne Text: Notizen zeigen, ändern, löschen)"],
     ["PKZ <NUMMER>", "Personenkennzahl eines Treffers erklären und prüfen"],
     ["LEXIKON <WORT>", "Begriffe und Abkürzungen, z. B. LEXIKON OIBE"],
     ["BIOGRAFIE <NAME>", "Lebensläufe der MfS-Führung, z. B. BIOGRAFIE MIELKE"],
@@ -1827,6 +1906,7 @@ const befehle = [
   [/^umfeld(?:\s+(?:von\s+)?(.+))?$/i, m => umfeld(m[1])],
   [/^ortsprofil(?:\s+(.+))?$/i, m => ortsprofil(m[1])],
   [/^archive?(?:\s+(\d+))?$/i, m => archive(m[1])],
+  [/^lebensdaten(?:\s+(\d+))?$/i, m => lebensdaten(m[1])],
   [/^laufbahn(?:\s+(\d+))?$/i, m => laufbahn(m[1])],
   [/^(?:mappen|mappe)$/i, () => mappen()],
   [/^mappe\s+(.+)$/i, m => mappe(m[1])],
@@ -1919,7 +1999,7 @@ const WOERTER = ["organisation", "diensteinheit", "einheiten", "einheit", "ausku
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
   "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "akteneinsicht",
   "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "dienstgrade", "quiz", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
-  "merkmale", "namensliste", "abgleich", "umfeld", "ortsprofil", "archive", "laufbahn", "mappe", "mappen", "ablegen"];
+  "merkmale", "namensliste", "abgleich", "umfeld", "ortsprofil", "archive", "laufbahn", "lebensdaten", "mappe", "mappen", "ablegen"];
 function abstand(a, b) {
   const d = [];
   for (let i = 0; i <= a.length; i++) {
@@ -1976,7 +2056,7 @@ $("eingabezeile").addEventListener("submit", e => {
     const e = erwartet;
     erwartet = null;
     frage("BEFEHL:");
-    if (!t) return zeile("ABGEBROCHEN.");
+    if (!t && !e.leerErlaubt) return zeile("ABGEBROCHEN.");
     if (handy) eingabe.blur();
     ankern(zeile(e.text + " " + t.toUpperCase(), "dim"));
     return e.dann(t);
@@ -2050,7 +2130,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 27.12.26, 22:35", "dim");
+  zeile("STAND 27.12.26, 22:38", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
