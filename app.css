@@ -27,7 +27,7 @@
   @keyframes blinken { 50% { background:transparent; color:var(--fg); box-shadow:none; } }
   button { font:inherit; color:var(--fg); background:transparent; border:1px solid var(--dim); padding:0 10px; cursor:pointer; text-shadow:inherit; }
   button:focus-visible, button:active { background:var(--fg); color:var(--bg); text-shadow:none; }
-  .treffer { display:block; width:100%; text-align:left; border:0; padding:0; white-space:pre-wrap; }
+  .treffer { display:block; width:100%; text-align:left; border:0; padding:0 0 0 6ch; text-indent:-6ch; white-space:pre-wrap; }
   .wahl { padding-left:6ch; text-indent:-6ch; } /* lange Texte brechen eingerückt um */
   .dim { color:var(--dim); }
   .invers { background:var(--fg); color:var(--bg); text-shadow:none; }

@@ -353,7 +353,7 @@ function namensliste(gruppen, zahlen, titelzeilen, holen) {
         const b = document.createElement("button"), i = liste.length;
         b.type = "button";
         b.className = "treffer";
-        b.textContent = String(i).padStart(4) + "  " + titel(s);
+        b.textContent = String(i).padStart(4) + "  " + titel(s).replace("* ", "*\u00a0"); // Datum bleibt beisammen
         b.onclick = () => { if (!wartet) befehl("AUSKUNFT " + i); };
         knoepfe.push(b);
         platz.before(b);
@@ -460,7 +460,7 @@ function abfrage(name, funktion = "webSuche", grenzen = {}) {
     auswahl = [];
     zeile("EINZELHEITEN: ZAHL EINGEBEN ODER ANTIPPEN.", "dim");
     if (r.gesamt > 5) zeile("ZU VIELE? MIT  FILTER  NACH ORT UND ALTER EINGRENZEN.", "dim");
-    namensliste(r.gruppen, r.zahlen, ["EXAKTE NAMENSTREFFER", "TEILTREFFER", "ÄHNLICHE SCHREIBWEISEN"],
+    namensliste(r.gruppen, r.zahlen, ["EXAKTE NAMENSTREFFER", "TEILTREFFER", "ÄHNLICHE SCHREIBWEISEN", "TREFFER ÜBER DEN DECKNAMEN"],
       ab => aufruf(funktion, [sitzung, name, ab, grenzen]));
     zumEnde();
   });
@@ -1497,7 +1497,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 27.12.26, 21:11", "dim");
+  zeile("STAND 27.12.26, 21:18", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
