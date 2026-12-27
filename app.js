@@ -7,7 +7,13 @@ const schirm = $("schirm"), eingabe = $("eingabe");
 let letzte = 0, sitzung = "", benutzer = "", treffer = [], kopf = [], wartet = false, nameErwartet = false, vorgang = "";
 
 // Immer ganz ans Ende rollen: sofort, nach dem Umbruch und bei jeder Größenänderung.
-const runter = () => window.scrollTo(0, document.documentElement.scrollHeight);
+// Gerollt wird nur so weit, bis die Eingabezeile über der Fußzeile steht. Passt alles auf den Schirm, bleibt es oben.
+const runter = () => {
+  const zeile = $("eingabezeile");
+  const ende = wartet ? schirm.getBoundingClientRect().bottom : zeile.getBoundingClientRect().bottom;
+  const platz = window.innerHeight - document.querySelector("footer").offsetHeight;
+  window.scrollTo(0, Math.max(0, Math.ceil(window.scrollY + ende - platz)));
+};
 const zumEnde = () => { runter(); requestAnimationFrame(runter); setTimeout(runter, 150); };
 if (window.ResizeObserver) new ResizeObserver(runter).observe(schirm);
 addEventListener("resize", runter);
@@ -749,6 +755,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
+  zeile("STAND 27.12.26, 19:36", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
