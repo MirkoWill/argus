@@ -51,11 +51,14 @@ function zurueck() {
 // Blättern um eine Bildschirmhöhe; zwei Zeilen bleiben zur Orientierung stehen.
 const lage = () => {
   const r = rand(), sicht = Math.max(100, r.unten - r.oben), schritt = sicht - 48;
-  const rest = schirm.getBoundingClientRect().bottom - r.unten;
+  const amEnde = scrollY + innerHeight >= document.documentElement.scrollHeight - 3;
+  const rest = amEnde ? 0 : schirm.getBoundingClientRect().bottom - r.unten;
   const von = Math.max(1, Math.ceil((rest + scrollY) / schritt - 0.02) + 1);
   return { schritt, von, ende: rest < 5, seite: rest < 5 ? von : Math.min(Math.max(1, von - 1), Math.floor(scrollY / schritt + 0.05) + 1) };
 };
-const blaettern = () => { const l = lage(); if (!l.ende) scrollBy(0, l.schritt); leiste(); };
+const blaettern = () => { const l = lage(); if (!l.ende) scrollBy(0, l.schritt); else if (offeneListe()) offeneListe().laden(); leiste(); };
+// Lange Namenslisten: Der Rest wird nachgeladen, sobald das Ende näher kommt.
+const offeneListe = () => [...schirm.querySelectorAll(".nachladen")].pop();
 function leiste() {
   document.documentElement.style.setProperty("--fuss", document.querySelector("footer").offsetHeight + "px");
   $("leiste").hidden = !sitzung;
@@ -64,8 +67,10 @@ function leiste() {
   $("zurueck").hidden = !seiten.length;
   const l = lage(), mehr = $("mehr");
   mehr.hidden = l.von < 2;
-  mehr.disabled = l.ende;
-  mehr.textContent = (l.ende ? "ENDE " : "WEITER ▼ ") + l.seite + "/" + l.von;
+  const offen = offeneListe();
+  mehr.disabled = l.ende && !offen;
+  mehr.textContent = (l.ende && !offen ? "ENDE " : "WEITER ▼ ") + l.seite + "/" + l.von + (offen ? "+" : "");
+  if (offen && !offen.fehler && offen.getBoundingClientRect().top < 2 * innerHeight) offen.laden();
 }
 addEventListener("scroll", () => leiste(), { passive: true });
 // Am Handy verdeckt die Tastatur den halben Text. Nach der Anmeldung öffnet sie sich nur beim Tippen auf die Eingabezeile.
@@ -248,11 +253,59 @@ function titel(s) {
 const angaben = (s, ohne, rand) => kopf
   .map((k, i) => s[i] && !ohne.includes(k) ? rand + fuellen(k.toUpperCase(), 26, 22) + s[i] : "")
   .filter(Boolean).join("\n");
+// Gruppen von Treffern als Knöpfe. holen(ab, weiter) fragt den Rechner nach den nächsten.
+// Alles hängt an diesen Variablen, damit es auch stimmt, wenn inzwischen eine andere Seite offen ist.
+function namensliste(gruppen, zahlen, titelzeilen, holen) {
+  const liste = treffer, knoepfe = auswahl, gesamt = zahlen.reduce((a, b) => a + b, 0), begonnen = {};
+  const platz = document.createElement("button");
+  platz.type = "button";
+  platz.className = "treffer nachladen";
+  schirm.appendChild(platz);
+  const anfuegen = teile => {
+    teile.forEach((personen, g) => {
+      if (personen.length && titelzeilen[g] && !begonnen[g]) {
+        begonnen[g] = true;
+        const d = document.createElement("div");
+        d.textContent = titelzeilen[g] + " (" + zahlen[g] + ")";
+        platz.before(d);
+      }
+      personen.forEach(s => {
+        liste.push(s);
+        const b = document.createElement("button"), i = liste.length;
+        b.type = "button";
+        b.className = "treffer";
+        b.textContent = String(i).padStart(4) + "  " + titel(s);
+        b.onclick = () => { if (!wartet) befehl("AUSKUNFT " + i); };
+        knoepfe.push(b);
+        platz.before(b);
+      });
+    });
+    platz.textContent = "... " + (gesamt - liste.length) + " WEITERE";
+    if (liste.length >= gesamt || !teile.some(t => t.length)) platz.remove();
+  };
+  let laeuft = false;
+  platz.laden = () => {
+    if (laeuft) return;
+    laeuft = true;
+    platz.fehler = false;
+    platz.textContent = "... LADE WEITERE. " + liste.length + " VON " + gesamt;
+    const fertig = () => { laeuft = false; if (sitzung) leiste(); };
+    const fehler = () => { platz.fehler = true; platz.textContent = "... LADEN FEHLGESCHLAGEN. HIER ANTIPPEN"; fertig(); };
+    holen(liste.length).then(r => {
+      if (r.abgemeldet) { if (sitzung) abmelden(r.grund.toUpperCase()); return; }
+      if (!r.ok) return fehler();
+      anfuegen(r.gruppen && r.zahlen ? r.gruppen : [r.personen]);
+      fertig();
+    }).catch(fehler);
+  };
+  platz.onclick = platz.laden;
+  anfuegen(gruppen);
+}
 function abfrage(name) {
   server("webSuche", [sitzung, name], r => {
     if (!r.ok) return r.abgemeldet ? abmelden(r.grund.toUpperCase()) : zeile(r.grund.toUpperCase());
     kopf = r.kopf;
-    treffer = [].concat(...r.gruppen);
+    treffer = [];
     letzte = 0;
     linie();
     zeile("ABFRAGE: " + name.toUpperCase() + "   " + new Date().toLocaleString("de-DE"));
@@ -260,29 +313,15 @@ function abfrage(name) {
       zeile('ACHTUNG: KEIN NAME IN DER MITARBEITERLISTE BEGINNT MIT "' + r.lueckenhaft + '".', "invers");
       zeile("Der Datenbestand ist an dieser Stelle vermutlich unvollständig.");
     }
-    if (!treffer.length) {
+    if (!r.gesamt) {
       zeile("KEIN EINTRAG IM DATENBESTAND.", "invers");
       zeile("Das ist kein Nachweis, dass die Person nicht für das MfS tätig war.", "dim");
       return;
     }
-    let nr = 0;
     auswahl = [];
-    ["EXAKTE NAMENSTREFFER", "TEILTREFFER", "ÄHNLICHE SCHREIBWEISEN"].forEach((ueberschrift, g) => {
-      if (!r.gruppen[g].length) return;
-      zeile(ueberschrift + " (" + r.gruppen[g].length + ")");
-      r.gruppen[g].forEach(s => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "treffer";
-        const i = ++nr;
-        b.textContent = String(i).padStart(4) + "  " + titel(s);
-        b.onclick = () => befehl("AUSKUNFT " + i);
-        auswahl.push(b);
-        schirm.appendChild(b);
-      });
-    });
-    if (r.gesamt > treffer.length) zeile("... " + (r.gesamt - treffer.length) + " WEITERE. BITTE ANFRAGE EINGRENZEN.");
     zeile("EINZELHEITEN: ZAHL EINGEBEN ODER ANTIPPEN.", "dim");
+    namensliste(r.gruppen, r.zahlen, ["EXAKTE NAMENSTREFFER", "TEILTREFFER", "ÄHNLICHE SCHREIBWEISEN"],
+      ab => aufruf("webSuche", [sitzung, name, ab]));
     zumEnde();
   });
 }
@@ -560,22 +599,13 @@ function mitglieder(nr) {
   server("webEinheit", [sitzung, nr, true], r => {
     if (!r.ok) return r.abgemeldet ? abmelden(r.grund.toUpperCase()) : zeile(r.grund.toUpperCase());
     kopf = r.kopf;
-    treffer = r.personen;
+    treffer = [];
     letzte = 0;
     auswahl = [];
     linie();
     zeile("DIENSTEINHEIT " + punkte(r.nr) + "  -  " + r.gesamt + " EINTRÄGE", "invers");
-    treffer.forEach((s, i) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "treffer";
-      b.textContent = String(i + 1).padStart(4) + "  " + titel(s);
-      b.onclick = () => befehl("AUSKUNFT " + (i + 1));
-      auswahl.push(b);
-      schirm.appendChild(b);
-    });
-    if (r.gesamt > treffer.length) zeile("... ANGEZEIGT WERDEN DIE ERSTEN " + treffer.length + ".");
-    if (treffer.length) zeile("EINZELHEITEN: ZAHL EINGEBEN ODER ANTIPPEN.", "dim");
+    if (r.gesamt) zeile("EINZELHEITEN: ZAHL EINGEBEN ODER ANTIPPEN.", "dim");
+    namensliste([r.personen], [r.gesamt], [], ab => aufruf("webEinheit", [sitzung, nr, true, ab]));
     zumEnde();
   });
 }
@@ -1118,7 +1148,7 @@ $("eingabezeile").addEventListener("submit", e => {
       codeFrage(r.vorgang);
     });
   }
-  if (/^\d{1,3}$/.test(t) && auswahl[t - 1]) return auswahl[t - 1].click();
+  if (/^\d{1,5}$/.test(t) && auswahl[t - 1]) return auswahl[t - 1].click();
   befehl(t);
 });
 addEventListener("click", e => { if (!String(getSelection()) && !(handy && e.target.closest("button, a"))) fokus(); });
@@ -1148,7 +1178,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 27.12.26, 19:59", "dim");
+  zeile("STAND 27.12.26, 20:13", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
