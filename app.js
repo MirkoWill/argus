@@ -533,6 +533,92 @@ function dienststelle(nummer) {
   return { name: name || (nr ? "Einheit " + punkte(nr) : ""), ort: s ? SITZ[s] : "", wie: s ? "zentral" : "" };
 }
 const alterIm = (jahr, tag) => jahr - tag.slice(-4);
+
+/* Laufbahn aus dem Betrag der Liste. Quelle: Gieseke, Die hauptamtlichen Mitarbeiter (MfS-Handbuch), Tabellen 13 bis 15:
+   (Dienstgrad + Dienststellung + Zulagen) x Zuschlag nach Dienstjahren, zwölf Monate, Besoldungsordnung 1987.
+   Probe an allen Beträgen: Wer 15 Dienstjahre haben müsste, ist fast immer 1955 oder früher geboren. */
+const DIENSTJAHRE = [[3, 108, 1985, 1986], [5, 110, 1980, 1984], [10, 115, 1975, 1979], [15, 120, 1970, 1974], [20, 125, 0, 1969]]; // Jahre, Prozent, Beginn von, bis
+const STUFEN = [[600, 500], [650, 550], [700, 600], [750, 650], [800, 700], [850, 750], [900, 800], [950, 850], [1000, 900], [1050, 950], [1100, 1000], [1150, 1050], [1200, 1100],
+  [1250, 1150], [1300, 1200], [1400, 1300], [1550, 1450], [1700, 1600], [1850, 1750], [2000, 1900], [2150, 2050], [2300, 2200], [2450, 2350], [3350, 0]]; // Berlin, andere Bezirke
+// Dienstgrad, Mark im Monat, übliche Vergütungsstufen (eigene Eingrenzung nach den Beispielen im Handbuch)
+const SOLD = [["Oberfeldwebel", 375, 1, 9], ["Stabsfeldwebel", 0, 1, 9], ["Fähnrich", 450, 5, 10], ["Oberfähnrich", 500, 5, 10], ["Stabsfähnrich", 550, 7, 11], ["Unterleutnant", 400, 3, 11], ["Leutnant", 450, 4, 12],
+  ["Oberleutnant", 500, 6, 13], ["Hauptmann", 550, 9, 15], ["Major", 600, 11, 17], ["Oberstleutnant", 650, 14, 20], ["Oberst", 800, 17, 23], ["Generalmajor", 1000, 21, 23], ["Generalleutnant", 1200, 22, 24], ["Generaloberst", 1400, 24, 24]];
+const STUFE_TEXT = { 7: "Facharbeiter im technischen Dienst", 8: "Facharbeiter im technischen Dienst", 9: "Facharbeiter mit Spezialkenntnissen", 10: "Mitarbeiter im Haftvollzug", 11: "Karteimitarbeiter", 12: "Beobachter",
+  13: "Mitarbeiter, der IM führt", 14: "Mitarbeiter, der IM führt", 15: "Mitarbeiter bei Schwerpunktaufgaben", 16: "Referatsleiter", 17: "Leiter eines selbständigen Referats", 18: "stellvertretender Abteilungsleiter",
+  19: "Abteilungsleiter, Leiter einer Kreisdienststelle", 20: "Bereichsleiter", 21: "stellvertretender Leiter einer Hauptabteilung", 22: "erster Stellvertreter in einer Hauptabteilung", 23: "Leiter einer Hauptabteilung oder Bezirksverwaltung", 24: "stellvertretender Minister" };
+/** Betrag als Zahl in Pfennig, 0 wenn unlesbar. */
+function pfennig(text) {
+  const t = String(text).replace(/[^\d.,]/g, "");
+  const zahl = /,\d{1,2}$/.test(t) ? t.replace(/\./g, "").replace(",", ".") : /\.\d{1,2}$/.test(t) ? t.replace(/,/g, "") : t.replace(/[.,]/g, "");
+  return Math.round(Number(zahl) * 100) || 0;
+}
+/** null oder { dienst, prozent, von, bis, monat, wechsel, grade: [[Dienstgrad, Stufe, Zulage]] } */
+function laufbahnRechnen(s) {
+  const c = pfennig(feld(s, "Betrag (laut Liste)")), tag = String(feld(s, "Geburtsdatum")), geboren = /\d{4}$/.test(tag) ? Number(tag.slice(-4)) : 0;
+  if (c < 1300000 || !geboren) return null;
+  // Der Betrag muss sich durch den Zuschlag glatt teilen lassen, und die Person muss beim Dienstbeginn alt genug gewesen sein.
+  const passt = DIENSTJAHRE.filter(([, p, , bis]) => c * 100 % (p * 5000) === 0 && bis - geboren >= 17);
+  if (passt.length !== 1) return null;
+  const [dienst, prozent, von, bis] = passt[0], monat = c / prozent / 12, glattweg = Math.abs(monat / 25 - Math.round(monat / 25)) < 1e-9;
+  const grund = glattweg ? [Math.round(monat)] : [Math.floor(monat / 50) * 50, Math.ceil(monat / 50) * 50];
+  const ort = /^(0[1-9]|1[0-4])/.test(String(feld(s, "Diensteinheit-Nr.")).replace(/\D/g, "")) ? 1 : 0, grade = [];
+  SOLD.forEach(([name, geld, ab, ende]) => STUFEN.forEach((stufe, i) => [0, 150].forEach(zulage => {
+    const sold = name === "Stabsfeldwebel" ? (dienst >= 10 ? 400 + (dienst - 5) * 5 : 400) : geld;
+    if (i + 1 < ab || i + 1 > ende || !stufe[ort] || (zulage && (i < 10 || i > 18)) || !grund.includes(sold + stufe[ort] + zulage)) return;
+    const da = grade.find(g => g[0] === name); // ohne Zulage geht vor
+    if (!da) grade.push([name, i + 1, zulage]);
+    else if (da[2] && !zulage) { da[1] = i + 1; da[2] = 0; }
+  })));
+  return { dienst, prozent, von: Math.max(von, geboren + 18 > bis ? geboren + 17 : geboren + 18), bis, monat, wechsel: !glattweg, grade };
+}
+const beginnText = l => (l.dienst === 20 ? "spätestens 1969" : l.von === l.bis ? "etwa " + l.bis : "etwa " + l.von + " bis " + l.bis);
+function laufbahn(n) {
+  const s = treffernummer(n);
+  if (!s) return;
+  if (istIm()) return zeile(NUR_LISTE);
+  const l = laufbahnRechnen(s), betrag = feld(s, "Betrag (laut Liste)"), mark = x => x.toLocaleString("de-DE", { maximumFractionDigits: 2 }), geboren = Number(String(feld(s, "Geburtsdatum")).slice(-4));
+  letzte = treffer.indexOf(s) + 1;
+  vermerken("LAUFBAHN", titel(s));
+  const zeilen = [strich("═"), "  L A U F B A H N   –   " + titel(s).toUpperCase().replace("* ", "*\u00a0"), strich("═")];
+  if (!l) zeilen.push("  BETRAG LAUT LISTE: " + (betrag || "nicht angegeben"), "  Aus diesem Betrag lässt sich nichts Eindeutiges errechnen. Das kommt oft vor, etwa wenn sich das Gehalt im Lauf des Jahres geändert hat oder der Dienst erst kurz war.");
+  else {
+    zeilen.push("  DIENSTBEGINN: " + beginnText(l), "  Enthalten sind " + (l.prozent - 100) + " % Zuschlag. Den gab es nach " + l.dienst + " Dienstjahren" + (l.dienst < 20 ? ", aber noch nicht den nächsthöheren" : "") + ". Zeiten bei Armee oder Polizei zählten mit.",
+      strich("─"), "  DIENSTGRAD, RECHNERISCH MÖGLICH");
+    l.grade.forEach(([g, stufe, zulage]) => zeilen.push("  - " + g + (STUFE_TEXT[stufe] ? ", etwa als " + STUFE_TEXT[stufe] : "") + (zulage ? " mit 150 Mark Zulage" : "")));
+    if (!l.grade.length) zeilen.push("  Kein Dienstgrad passt genau, vermutlich wegen einer Zulage.");
+    else if (l.grade.length > 1) zeilen.push("  Mehrere passen, weil verschiedene Dienstgrade mit verschiedenen Posten dieselbe Summe ergeben.");
+    zeilen.push(strich("─"), "  SO GERECHNET", "  " + fuellen("BETRAG IM JAHR", 26, 22) + mark(pfennig(betrag) / 100), "  " + fuellen("OHNE DIENSTZUSCHLAG", 26, 22) + mark(l.monat * 12), "  " + fuellen("DAVON IM MONAT", 26, 22) + mark(l.monat),
+      ...(l.wechsel ? ["  Die Monatssumme ist nicht glatt. 1989 hat sich das Gehalt also wohl geändert, zum Beispiel durch eine Beförderung."] : []));
+    const ab = l.dienst === 20 ? geboren + 18 : l.von, spanne = (von, bis, dauer) => (von > bis ? "" : "Beginn " + von + " bis " + bis + ", Abschluss " + (von + dauer) + " bis " + Math.min(1989, bis + dauer));
+    const offizier = l.grade.some(g => /leutnant|Hauptmann|Major|Oberst|General/.test(g[0])), direkt = spanne(Math.max(ab + 1, 1965), Math.min(geboren + 25, 1985), 4), fern = spanne(Math.max(ab + 3, 1965), Math.min(geboren + 35, 1985), 4), fach = spanne(Math.max(ab + 1, 1971), 1986, 3);
+    if (offizier) zeilen.push(strich("─"), "  FALLS EIN STUDIUM IN POTSDAM DAZUKAM", ...(direkt ? ["  - Hochschule, Direktstudium: " + direkt] : []), ...(fern ? ["  - Hochschule, Fernstudium: " + fern] : []), ...(fach ? ["  - Fachschule, Fernstudium: " + fach] : []),
+      "  Das sind nur die möglichen Jahre nach den Regeln von 1989 (Höchstalter 25 und 35 Jahre). Ob jemand dort war, steht in keiner der Listen, sondern in der Kaderakte.");
+  }
+  zeilen.push(strich("─"), "  Selbst errechnet, nicht amtlich. Quelle der Vergütung und der Studienregeln: MfS-Handbuch (Gieseke, Die hauptamtlichen Mitarbeiter; Förster, Die Juristische Hochschule).", strich("═"));
+  blatt(zeilen);
+  const name = [feld(s, "Vorname"), feld(s, "Name")].filter(Boolean).join(" "), pdf = "https://www.bundesarchiv.de/assets/bundesarchiv/de/Publikationen/";
+  zeile("");
+  zeile("ZUM NACHLESEN UND WEITERSUCHEN", "dim");
+  auswahl = [];
+  linkKnoepfe((ausIm(s) ? [] : [["DIPLOMARBEIT IM NETZ SUCHEN", "https://www.startpage.com/sp/search?query=" + encodeURIComponent('"' + name + '" Diplomarbeit "Juristische Hochschule" MfS')]])
+    .concat([["DOKTORARBEITEN DER HOCHSCHULE (PDF)", pdf + "Reihe_A_02_1994_Foerster_Dissertationen_JHS_barrierefrei.pdf"], ["DIE HOCHSCHULE POTSDAM (PDF)", pdf + "MfS-HB_05_JHS_Inhalt_Faksimilierter_Nachdruck_2023.pdf"],
+      ["GEHALT UND DIENSTGRADE (PDF)", pdf + "MfS-HB_02_Gieseke_Hauptamtliche_barrierearm.pdf"]]));
+  if (!ausIm(s)) zeile("Bei 1 geht der Name erst beim Antippen an Startpage.", "dim");
+  wieWeiter([["AUSKUNFT ZU DIESER PERSON", "AUSKUNFT"], ["DRUCKEN", "DRUCKEN"]]);
+}
+// Links nach außen mit Nummer, geöffnet erst beim Antippen
+function linkKnoepfe(liste) {
+  liste.forEach(([text, adresse]) => {
+    const a = document.createElement("a"), d = zeile("  " + (auswahl.length + 1) + "  ");
+    a.className = "netz";
+    a.href = adresse;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.textContent = "[ " + text + " ]";
+    d.appendChild(alsFenster(a));
+    auswahl.push(a);
+  });
+}
 /** Zeilen für Auskunft, Akte und Bericht. */
 function lebensweg(s) {
   const tag = String(feld(s, "Geburtsdatum")), kreis = feld(s, "Wohnkreis um 1970"), nr = feld(s, "Diensteinheit-Nr."), d = dienststelle(nr);
@@ -541,7 +627,10 @@ function lebensweg(s) {
   const zeilen = ["  LEBENSWEG"], ohneBezirk = kreis && !/^Bezirk/.test(kreis) ? kreis : "";
   if (jahr) zeilen.push("  " + jahr + "  geboren am " + tag + (jahr >= 1970 && wo ? ", gemeldet " + wo : "") + ". Den Geburtsort nennt keine Liste.");
   if (wo && !(jahr >= 1970)) zeilen.push("  1970  gemeldet " + wo + (jahr ? ", " + (jahr > 1968 ? "als Kleinkind" : "mit etwa " + alterIm(1969, tag) + " Jahren") : "") + ". Aus der PKZ.");
+  const l = laufbahnRechnen(s);
+  if (l) zeilen.splice(l.dienst === 20 && zeilen.length > 2 && jahr < 1970 ? zeilen.length - (wo ? 1 : 0) : zeilen.length, 0, "  " + l.bis + "  Dienstbeginn " + beginnText(l) + ", aus dem Betrag errechnet.");
   if (nr) zeilen.push("  1989  " + (jahr ? "mit etwa " + alterIm(1989, tag) + " Jahren " : "") + "beim MfS: " + d.name + ". " + (d.ort ? "Sitz: " + d.ort + "." : "Der Sitz ist nicht bekannt.") + (d.wie === "kd" ? " Aus der Nummer der Einheit erschlossen." : ""));
+  if (l && l.grade.length && l.grade.length < 4) zeilen.push("  DIENSTGRAD, RECHNERISCH MÖGLICH: " + l.grade.map(g => g[0]).join(", ") + ". Mehr mit LAUFBAHN.");
   if (ohneBezirk && d.ort) {
     const gleich = glatt(ohneBezirk).split(" ")[0] === glatt(d.ort).split(/[ -]/)[0] || glatt(ohneBezirk) === glatt(d.ort);
     zeilen.push("  WEG: " + (gleich ? ohneBezirk + ", KEIN ORTSWECHSEL ERKENNBAR" : ohneBezirk + " > " + d.ort));
@@ -607,7 +696,7 @@ function naechste(s, nr, mit) {
     ["NOTIZ SCHREIBEN", () => { neueSeite(); anker = zeile("NOTIZ ZU " + titel(s).toUpperCase()); notizFragen(nr); }],
     ["AUF DIE MERKLISTE SETZEN", "MERKEN " + nr],
     ...(ausIm(s) ? [] : [["IM NETZ SUCHEN", "WEBSUCHE " + nr]]),
-    ["DRUCKEN", "DRUCKEN"], ["UMFELD: KOLLEGEN UND NAMENSVETTERN", "UMFELD " + nr], ...(ausIm(s) ? [] : [["IN ARCHIVEN SUCHEN", "ARCHIVE " + nr]]), ["IN EINE MAPPE LEGEN", "ABLEGEN " + nr]].concat(einheitNr.length > 1 ? [["DIENSTEINHEIT " + punkte(einheitNr), "ORGANISATION " + punkte(einheitNr)]] : []));
+    ["DRUCKEN", "DRUCKEN"], ["LAUFBAHN: DIENSTBEGINN UND DIENSTGRAD", "LAUFBAHN " + nr], ["UMFELD: KOLLEGEN UND NAMENSVETTERN", "UMFELD " + nr], ...(ausIm(s) ? [] : [["IN ARCHIVEN SUCHEN", "ARCHIVE " + nr]]), ["IN EINE MAPPE LEGEN", "ABLEGEN " + nr]].concat(einheitNr.length > 1 ? [["DIENSTEINHEIT " + punkte(einheitNr), "ORGANISATION " + punkte(einheitNr)]] : []));
 }
 
 /* ---------- Akte: Person und Diensteinheit auf einem Blatt ---------- */
@@ -1574,17 +1663,9 @@ function archive(n) {
   linie();
   zeile("ARCHIVE ZU " + name.toUpperCase());
   zeile("Erst beim Antippen geht der Name an die Seite. 3 und 4 suchen über Startpage.", "dim");
-  auswahl = [["ARCHIVPORTAL-D", "https://www.archivportal-d.de/objekte?query=" + q], ["DEUTSCHE DIGITALE BIBLIOTHEK", "https://www.deutsche-digitale-bibliothek.de/searchresults?query=" + q],
-    ["STASI-MEDIATHEK", beiStartpage("stasi-mediathek.de")], ["STASI-UNTERLAGEN-ARCHIV", beiStartpage("stasi-unterlagen-archiv.de")]].map(([text, adresse], i) => {
-    const a = document.createElement("a"), d = zeile("  " + (i + 1) + "  ");
-    a.className = "netz";
-    a.href = adresse;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    a.textContent = "[ " + text + " ]";
-    d.appendChild(alsFenster(a));
-    return a;
-  });
+  auswahl = [];
+  linkKnoepfe([["ARCHIVPORTAL-D", "https://www.archivportal-d.de/objekte?query=" + q], ["DEUTSCHE DIGITALE BIBLIOTHEK", "https://www.deutsche-digitale-bibliothek.de/searchresults?query=" + q],
+    ["STASI-MEDIATHEK", beiStartpage("stasi-mediathek.de")], ["STASI-UNTERLAGEN-ARCHIV", beiStartpage("stasi-unterlagen-archiv.de")]]);
   zeile("ZAHL EINGEBEN ODER ANTIPPEN. FUNDSTELLE AUFHEBEN:  MAPPEN", "dim");
   zumEnde();
 }
@@ -1684,6 +1765,7 @@ function hilfe() {
     ["ABGLEICH", "Wer steht in der Mitarbeiterliste und im Blatt IM?"],
     ["UMFELD <NAME>", "Kollegen, Namensvettern, Gleichaltrige; nach einer Auskunft genügt UMFELD"],
     ["ORTSPROFIL <STADT>", "Zahlen zu allen Mitarbeitern aus einer Stadt"],
+    ["LAUFBAHN <NUMMER>", "Dienstbeginn und Dienstgrad aus dem Betrag errechnen, mögliche Studienjahre"],
     ["ARCHIVE <NUMMER>", "Person in Archivportal, Digitaler Bibliothek und Stasi-Archiv suchen"],
     ["MAPPEN", "Personen und Fundstellen zu einem Thema sammeln, Bericht drucken"],
     ["ABLEGEN <NUMMER>", "Person in eine Mappe legen (öffnen: MAPPE <NAME>)"],
@@ -1745,6 +1827,7 @@ const befehle = [
   [/^umfeld(?:\s+(?:von\s+)?(.+))?$/i, m => umfeld(m[1])],
   [/^ortsprofil(?:\s+(.+))?$/i, m => ortsprofil(m[1])],
   [/^archive?(?:\s+(\d+))?$/i, m => archive(m[1])],
+  [/^laufbahn(?:\s+(\d+))?$/i, m => laufbahn(m[1])],
   [/^(?:mappen|mappe)$/i, () => mappen()],
   [/^mappe\s+(.+)$/i, m => mappe(m[1])],
   [/^ablegen(?:\s+(\d+))?$/i, m => ablegen(m[1])],
@@ -1836,7 +1919,7 @@ const WOERTER = ["organisation", "diensteinheit", "einheiten", "einheit", "ausku
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
   "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "akteneinsicht",
   "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "dienstgrade", "quiz", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
-  "merkmale", "namensliste", "abgleich", "umfeld", "ortsprofil", "archive", "mappe", "mappen", "ablegen"];
+  "merkmale", "namensliste", "abgleich", "umfeld", "ortsprofil", "archive", "laufbahn", "mappe", "mappen", "ablegen"];
 function abstand(a, b) {
   const d = [];
   for (let i = 0; i <= a.length; i++) {
@@ -1967,7 +2050,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 27.12.26, 22:30", "dim");
+  zeile("STAND 27.12.26, 22:35", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
