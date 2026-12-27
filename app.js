@@ -34,6 +34,7 @@ function neueSeite() {
   erwartet = null;
   auswahl = [];
   frage("BEFEHL:");
+  anker = schirm; // ohne eigene Überschrift: von oben lesen
   scrollTo(0, 0);
 }
 function zurueck() {
@@ -94,12 +95,13 @@ function wahl(liste) {
 const wieWeiter = liste => { zeile(""); zeile("WIE WEITER?  ZAHL EINGEBEN ODER ANTIPPEN", "dim"); wahl(liste); };
 function menue() {
   const w = [["PERSONEN", [["PERSON SUCHEN", "PERSON SUCHEN"], ["IM SUCHEN", "PERSON SUCHEN IM"], ["MERKLISTE", "MERKLISTE"], ["ALLE NOTIZEN", "NOTIZEN"]]],
+    ["RECHERCHE", [["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN BEIDEN LISTEN?", "ABGLEICH"], ["ORTSPROFIL", "ORTSPROFIL"], ["RECHERCHE-MAPPEN", "MAPPEN"]]],
     ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"]]],
     ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["CHRONIK DES MFS", "CHRONIK"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"], ["QUIZ", "QUIZ"]]],
     ["BEDIENUNG", [["ALLE BEFEHLE", "HILFE"]]]];
   w.forEach(([kopfzeile, liste]) => { zeile(""); zeile(kopfzeile, "dim"); wahl(liste); });
   zeile("");
-  zeile("ZAHL EINGEBEN ODER ANTIPPEN. ENTER BLÄTTERT WEITER.", "dim");
+  zeile("ZAHL EINGEBEN ODER ANTIPPEN.", "dim");
 }
 if (window.ResizeObserver) new ResizeObserver(runter).observe(schirm);
 // Nur wenn die Tastatur aufgeht oder das Handy gedreht wird. Die Browserleiste löst beim Lesen auch "resize" aus.
@@ -149,7 +151,7 @@ const linie = () => zeile(strich("─"), "dim");
 function server(funktion, args, weiter) {
   wartet = true;
   $("eingabezeile").classList.add("wartet");
-  const text = ["webSuche", "webEinheit", "webOrganigramm", "webDossier", "webIm", "webMerkliste", "webStatistik"].includes(funktion) ? "SUCHE IM DATENBESTAND" : "SYSTEM ARBEITET";
+  const text = ["webSuche", "webEinheit", "webOrganigramm", "webDossier", "webIm", "webMerkliste", "webStatistik", "webMerkmale", "webNamensliste", "webAbgleich", "webUmfeld", "webOrtsprofil"].includes(funktion) ? "SUCHE IM DATENBESTAND" : "SYSTEM ARBEITET";
   const anzeige = zeile("");
   const start = Date.now();
   let schritt = 0;
@@ -537,14 +539,14 @@ function auskunft(nr) {
 }
 // Die sinnvollen nächsten Schritte zu einer Person
 function naechste(s, nr, mit) {
-  if (istIm()) return wieWeiter([["IN DER MITARBEITERLISTE SUCHEN", "PERSON SUCHEN " + [feld(s, "Name"), feld(s, "Vorname")].join(" ").trim()], ["DRUCKEN", "DRUCKEN"]]);
+  if (istIm()) return wieWeiter([["IN DER MITARBEITERLISTE SUCHEN", "PERSON SUCHEN " + [feld(s, "Name"), feld(s, "Vorname")].join(" ").trim()], ["DRUCKEN", "DRUCKEN"], ["IN EINE MAPPE LEGEN", "ABLEGEN " + nr]]);
   const einheitNr = String(feld(s, "Diensteinheit-Nr.")).replace(/\D/g, "");
   wieWeiter([mit === "AKTE" ? ["AKTE: PERSON UND DIENSTEINHEIT", "AKTE " + nr] : ["AUSKUNFT ZUR PERSON", "AUSKUNFT " + nr],
     ["PERSONENKENNZAHL PRÜFEN", "PKZ " + nr],
     ["NOTIZ SCHREIBEN", () => { neueSeite(); anker = zeile("NOTIZ ZU " + titel(s).toUpperCase()); notizFragen(nr); }],
     ["AUF DIE MERKLISTE SETZEN", "MERKEN " + nr],
-    ["IM NETZ SUCHEN", "WEBSUCHE " + nr],
-    ["DRUCKEN", "DRUCKEN"]].concat(einheitNr.length > 1 ? [["DIENSTEINHEIT " + punkte(einheitNr), "ORGANISATION " + punkte(einheitNr)]] : []));
+    ...(ausIm(s) ? [] : [["IM NETZ SUCHEN", "WEBSUCHE " + nr]]),
+    ["DRUCKEN", "DRUCKEN"], ["UMFELD: KOLLEGEN UND NAMENSVETTERN", "UMFELD " + nr], ...(ausIm(s) ? [] : [["IN ARCHIVEN SUCHEN", "ARCHIVE " + nr]]), ["IN EINE MAPPE LEGEN", "ABLEGEN " + nr]].concat(einheitNr.length > 1 ? [["DIENSTEINHEIT " + punkte(einheitNr), "ORGANISATION " + punkte(einheitNr)]] : []));
 }
 
 /* ---------- Akte: Person und Diensteinheit auf einem Blatt ---------- */
@@ -1264,6 +1266,277 @@ function imSuchen(name) {
   zeile("NAME ODER DECKNAME. GESUCHT WIRD IM BLATT 'IM' IHRER TABELLE.", "dim");
   fragen("NAME DES IM:", imAbfrage);
 }
+/* ---------- Recherche ---------- */
+// Wer aus dem Blatt IM stammt, wird nicht zur Suche im Netz angeboten.
+const ausIm = s => istIm() || !!feld(s, "Abgleich") || !!feld(s, "Angaben aus dem Blatt IM");
+const klappt = r => r.ok || (r.abgemeldet ? abmelden(r.grund.toUpperCase()) : zeile(r.grund.toUpperCase()), false);
+function personenZeigen(r, gruppenTitel, holen) {
+  kopf = r.kopf;
+  treffer = [];
+  letzte = 0;
+  auswahl = [];
+  if (r.gesamt) zeile("EINZELHEITEN: ZAHL EINGEBEN ODER ANTIPPEN.", "dim");
+  namensliste(r.gruppen, r.zahlen, gruppenTitel, holen);
+  zumEnde();
+}
+
+let merkmale = {};
+const merkmaleText = m => [m.ort && "STADT " + m.ort.toUpperCase(), jahreText(m) && "JAHRGANG " + jahreText(m), m.einheit && "EINHEIT " + punkte(m.einheit),
+  m.geschlecht && m.geschlecht.toUpperCase(), m.vorname && "VORNAME " + m.vorname.toUpperCase()].filter(Boolean).join(", ");
+function merkmaleSuche() {
+  const m = merkmale, zurueckZurMaske = () => { neueSeite(); merkmaleSuche(); };
+  const frageNach = (text, hinweis, setzen) => () => {
+    neueSeite();
+    zeile("SUCHE OHNE NAMEN", "invers");
+    const stellen = () => {
+      zeile(hinweis + "  WEGLASSEN MIT:  -", "dim");
+      fragen(text, t => {
+        if (setzen(t === "-" ? "" : t) !== false) return zurueckZurMaske();
+        zeile("DAS PASST NICHT: " + t.toUpperCase());
+        stellen();
+      });
+    };
+    stellen();
+  };
+  zeile("SUCHE OHNE NAMEN", "invers");
+  zeile("MERKMALE EINTRAGEN, DANN SUCHEN. ALLE GELTEN ZUSAMMEN.", "dim");
+  wahl([["STADT: " + (m.ort || "EGAL").toUpperCase(), frageNach("STADT:", "WOHNKREIS UM 1970, Z. B. ZITTAU.", t => { m.ort = t; })],
+    ["JAHRGANG: " + (jahreText(m) || "EGAL"), frageNach("JAHRGANG:", "Z. B. 1950 ODER 1950-1960.", t => {
+      const j = t ? jahre(t) : { von: 0, bis: 0 };
+      if (!j) return false;
+      Object.assign(m, j);
+    })],
+    ["DIENSTEINHEIT: " + (m.einheit ? punkte(m.einheit) : "EGAL"), frageNach("NUMMER DER EINHEIT:", "Z. B. 97 01 ODER 08 FÜR DIE BV HALLE.", t => {
+      const nr = t.replace(/\s/g, "");
+      if (!/^(?:\d\d){0,3}$/.test(nr)) return false;
+      m.einheit = nr;
+    })],
+    ["GESCHLECHT: " + (m.geschlecht || "EGAL").toUpperCase(), frageNach("MANN ODER FRAU:", "M ODER F.", t => {
+      const g = /^m/i.test(t) ? "männlich" : /^[fw]/i.test(t) ? "weiblich" : "";
+      if (t && !g) return false;
+      m.geschlecht = g;
+    })],
+    ["VORNAME: " + (m.vorname || "EGAL").toUpperCase(), frageNach("VORNAME:", "ANFANG GENÜGT, Z. B. HANS.", t => { m.vorname = t; })],
+    ["SUCHEN", () => { neueSeite(); merkmaleFinden(); }]].concat(merkmaleText(m) ? [["ALLES LEEREN", () => { merkmale = {}; zurueckZurMaske(); }]] : []));
+}
+function merkmaleFinden() {
+  const m = { ...merkmale };
+  server("webMerkmale", [sitzung, m, 0], r => {
+    if (!klappt(r)) return;
+    linie();
+    zeile("SUCHE OHNE NAMEN: " + r.gesamt.toLocaleString("de-DE") + " TREFFER", "invers");
+    zeile(merkmaleText(m));
+    zeile("ÄNDERN MIT:  MERKMALE", "dim");
+    if (!r.gesamt) return zeile("NIEMAND MIT DIESEN MERKMALEN GEFUNDEN.");
+    personenZeigen(r, [], ab => aufruf("webMerkmale", [sitzung, m, ab]));
+  });
+}
+
+function namenslistePruefen() {
+  zeile("NAMENSLISTE PRÜFEN", "invers");
+  zeile("JE ZEILE EIN NAME, Z. B.  MEIER, HANS 1950", "dim");
+  zeile("Das Geburtsjahr ist freiwillig, macht das Ergebnis aber viel sicherer. Die Liste wird nicht gespeichert.", "dim");
+  const feldchen = document.createElement("textarea"), knopf = document.createElement("button");
+  feldchen.setAttribute("aria-label", "Namen, je Zeile einer");
+  feldchen.spellcheck = false;
+  knopf.type = "button";
+  knopf.textContent = "LISTE PRÜFEN";
+  schirm.append(feldchen, knopf);
+  knopf.onclick = () => {
+    if (wartet) return;
+    const namen = [...new Set(feldchen.value.split(/[\n;]+/).map(t => t.replace(/^\s*(?:\d{1,3}[.)]\s+|[-*•]\s*)/, "").replace(/\s+/g, " ").trim().slice(0, 80)).filter(t => glatt(t).replace(/[^a-z]/g, "").length > 1))];
+    if (!namen.length) return zeile("BITTE ZUERST NAMEN EINTRAGEN.");
+    if (namen.length > 500) return zeile("HÖCHSTENS 500 NAMEN AUF EINMAL. ES SIND " + namen.length + ".");
+    neueSeite();
+    const zahlen = [];
+    // In Portionen, damit eine Anfrage klein bleibt.
+    const weiter = () => {
+      const teil = [];
+      for (const n of namen.slice(zahlen.length, zahlen.length + 60)) if (!teil.length || JSON.stringify(teil).length + n.length < 2500) teil.push(n); else break;
+      server("webNamensliste", [sitzung, teil], r => {
+        if (!klappt(r)) return;
+        zahlen.push(...r.zahlen);
+        zahlen.length < namen.length ? weiter() : namenslisteZeigen(namen, zahlen);
+      });
+    };
+    weiter();
+  };
+}
+function namenslisteZeigen(namen, zahlen) {
+  const mit = art => namen.map((n, i) => [n, zahlen[i][art]]).filter(x => x[1]);
+  const ohne = namen.filter((n, i) => !zahlen[i][0] && !zahlen[i][1]);
+  zeile(namen.length + (namen.length === 1 ? " NAME" : " NAMEN") + " GEPRÜFT, " + (namen.length - ohne.length) + " MIT TREFFER", "invers");
+  zeile("Ein Treffer heißt nur: Der Name kommt vor. Es kann eine andere Person sein.", "dim");
+  [["MITARBEITERLISTE", mit(0), "PERSON SUCHEN "], ["BLATT IM", mit(1), "PERSON SUCHEN IM "]].forEach(([ueber, liste, befehlText]) => {
+    if (!liste.length) return;
+    zeile("");
+    zeile(ueber + " (" + liste.length + ")");
+    wahl(liste.map(([n, zahl]) => [n.toUpperCase() + " (" + zahl + ")", befehlText + n]));
+  });
+  if (!ohne.length) return;
+  zeile("");
+  zeile("OHNE GENAUEN TREFFER (" + ohne.length + ")");
+  ohne.forEach(n => zeile("  " + n, "dim"));
+  zeile("Andere Schreibweisen zeigt die einzelne Suche.", "dim");
+}
+
+function abgleichen() {
+  server("webAbgleich", [sitzung, 0], r => {
+    if (!klappt(r)) return;
+    if (r.leer) return zeile("DAS BLATT 'IM' IST NOCH LEER.", "invers");
+    linie();
+    zeile("IN BEIDEN LISTEN: " + r.gesamt + (r.gesamt === 1 ? " PERSON" : " PERSONEN"), "invers");
+    zeile("Was dahintersteckt, zeigt nur die Akte. Das Blatt IM deckt nur einen Teil des Landes ab.", "dim");
+    if (r.gesamt) personenZeigen(r, ["GLEICHE PKZ, ALSO DIESELBE PERSON", "NUR NAME UND GEBURTSDATUM GLEICH"], ab => aufruf("webAbgleich", [sitzung, ab]));
+  });
+}
+
+function umfeld(n) {
+  const s = treffernummer(n);
+  if (!s) return;
+  if (istIm()) return zeile(NUR_LISTE);
+  const wer = person(s), name = titel(s);
+  server("webUmfeld", [sitzung, wer, 0], r => {
+    if (!klappt(r)) return;
+    linie();
+    zeile("UMFELD VON " + name.toUpperCase(), "invers");
+    zeile("  " + fuellen("WOHNKREIS UM 1970", 22, 20) + (r.kreis || "nicht bekannt"));
+    zeile("  " + fuellen("DIENSTEINHEIT", 22, 20) + (r.einheit ? punkte(r.einheit) + " " + einheitName(r.einheit) : "nicht bekannt"));
+    zeile("Gleicher Name und gleicher Kreis sind nur ein Hinweis, kein Beleg für Verwandtschaft. Gleiche Einheit heißt nicht, dass man sich kannte.", "dim");
+    if (!r.gesamt) return zeile("NIEMAND GEFUNDEN.");
+    personenZeigen(r, ["GLEICHER NACHNAME, GLEICHER KREIS", "GLEICHE EINHEIT, GLEICHER KREIS", "GLEICHE EINHEIT, HÖCHSTENS 2 JAHRE ÄLTER ODER JÜNGER"], ab => aufruf("webUmfeld", [sitzung, wer, ab]));
+  });
+}
+
+function ortsprofil(ort) {
+  if (!ort) {
+    zeile("ZAHLEN ZU ALLEN MITARBEITERN AUS EINER STADT. BEISPIEL:  GOTHA  ODER  BEZIRK GERA", "dim");
+    return fragen("STADT:", ortsprofil);
+  }
+  server("webOrtsprofil", [sitzung, ort], r => {
+    if (!klappt(r)) return;
+    linie();
+    zeile("ORTSPROFIL " + ort.toUpperCase(), "invers");
+    if (!r.gesamt && !r.im) {
+      zeile("ZU DIESEM ORT GIBT ES KEINE ANGABEN.");
+      return zeile("Bekannt ist nur der Kreis. Bitte die Kreisstadt eingeben.", "dim");
+    }
+    zeile("  " + fuellen("HAUPTAMTLICHE VON HIER", 28, 26) + r.gesamt.toLocaleString("de-DE"));
+    zeile("  " + fuellen("PERSONEN IM BLATT IM", 28, 26) + r.im.toLocaleString("de-DE"));
+    zeile("Gezählt ist, wer um 1970 hier wohnte (aus der PKZ), nicht wer hier Dienst tat.", "dim");
+    [["KREISE", r.orte.length > 1 ? r.orte : []], ["WO SIE DIENST TATEN", r.einheiten, k => punkte(k) + " " + einheitName(k)], ["GEBURTSJAHRZEHNT", r.jahrzehnte], ["GESCHLECHT", r.geschlecht], ["HÄUFIGSTE NACHNAMEN", r.namen]].forEach(([ueber, werte, name]) => {
+      if (!werte.length) return;
+      zeile("");
+      zeile(ueber);
+      balken(werte, r.gesamt, name || (k => k));
+    });
+    wieWeiter([["PERSONEN VON HIER SUCHEN", () => { merkmale = { ort: ort }; neueSeite(); merkmaleSuche(); }], ["DIENSTSTELLE VOR ORT", "KREIS " + ort]]);
+  });
+}
+
+function archive(n) {
+  const s = treffernummer(n);
+  if (!s) return;
+  if (ausIm(s)) return zeile("NAMEN AUS DEM BLATT IM GIBT ARGUS NICHT INS NETZ.");
+  const name = [feld(s, "Vorname"), feld(s, "Name")].filter(Boolean).join(" "), q = encodeURIComponent('"' + name + '"');
+  const beiStartpage = seite => "https://www.startpage.com/sp/search?query=" + encodeURIComponent('"' + name + '" site:' + seite);
+  vermerken("ARCHIVE", name);
+  linie();
+  zeile("ARCHIVE ZU " + name.toUpperCase());
+  zeile("Erst beim Antippen geht der Name an die Seite. 3 und 4 suchen über Startpage.", "dim");
+  auswahl = [["ARCHIVPORTAL-D", "https://www.archivportal-d.de/objekte?query=" + q], ["DEUTSCHE DIGITALE BIBLIOTHEK", "https://www.deutsche-digitale-bibliothek.de/searchresults?query=" + q],
+    ["STASI-MEDIATHEK", beiStartpage("stasi-mediathek.de")], ["STASI-UNTERLAGEN-ARCHIV", beiStartpage("stasi-unterlagen-archiv.de")]].map(([text, adresse], i) => {
+    const a = document.createElement("a"), d = zeile("  " + (i + 1) + "  ");
+    a.className = "netz";
+    a.href = adresse;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.textContent = "[ " + text + " ]";
+    d.appendChild(alsFenster(a));
+    return a;
+  });
+  zeile("ZAHL EINGEBEN ODER ANTIPPEN. FUNDSTELLE AUFHEBEN:  MAPPEN", "dim");
+  zumEnde();
+}
+
+/* Mappen: Personen und Fundstellen zu einem Thema, am Ende ein Bericht zum Drucken */
+const mappeOeffnen = name => { neueSeite(); mappe(name); };
+function mappeAnlegen(dann) {
+  zeile("BEISPIEL:  FALL ZITTAU", "dim");
+  fragen("NAME DER MAPPE:", name => server("webMappe", [sitzung, "NEU", name], r => { if (klappt(r)) dann(r.mappe); }));
+}
+function mappen(wohin) {
+  server("webMappe", [sitzung, "LISTE"], r => {
+    if (!klappt(r)) return;
+    zeile(wohin ? "IN WELCHE MAPPE?" : "RECHERCHE-MAPPEN", "invers");
+    if (!r.mappen.length) zeile("NOCH KEINE MAPPE VORHANDEN.");
+    wahl(r.mappen.map(([name, n]) => [name.toUpperCase() + " (" + n + ")", () => { if (!wohin) return mappeOeffnen(name); neueSeite(); wohin(name); }])
+      .concat([["NEUE MAPPE ANLEGEN", () => { neueSeite(); mappeAnlegen(wohin || mappeOeffnen); }]]));
+  });
+}
+function ablegen(n) {
+  const s = treffernummer(n);
+  if (!s) return;
+  const im = istIm() || !!feld(s, "Angaben aus dem Blatt IM");
+  const text = !im ? "" : feld(s, "Angaben aus dem Blatt IM") || ["Deckname", "Kategorie", "Diensteinheit", "Zeitraum", "Ort", "Quelle"].filter(k => feld(s, k)).map(k => k + ": " + feld(s, k)).join(", ").slice(0, 480);
+  const daten = { person: person(s), im: im, text: text }, name = titel(s);
+  mappen(ziel => server("webMappe", [sitzung, "PERSON", ziel, daten], r => {
+    if (!klappt(r)) return;
+    zeile(name.toUpperCase());
+    zeile(r.vorher ? "LIEGT SCHON IN DER MAPPE " + r.mappe.toUpperCase() + "." : "LIEGT JETZT IN DER MAPPE " + r.mappe.toUpperCase() + ".", "invers");
+    wieWeiter([["MAPPE ÖFFNEN", () => mappeOeffnen(r.mappe)]]);
+  }));
+}
+function mappe(name) {
+  server("webMappe", [sitzung, "ZEIGEN", name], r => {
+    if (!klappt(r)) return;
+    if (r.fehlt) {
+      zeile("DIESE MAPPE GIBT ES NICHT: " + name.toUpperCase());
+      return wieWeiter([["ALLE MAPPEN", "MAPPEN"]]);
+    }
+    kopf = r.kopf;
+    treffer = r.personen;
+    letzte = 0;
+    auswahl = [];
+    linie();
+    zeile("MAPPE " + r.mappe.toUpperCase(), "invers");
+    if (!treffer.length && !r.texte.length) zeile("NOCH LEER. PERSONEN KOMMEN AUS DER AUSKUNFT MIT:  ABLEGEN", "dim");
+    if (treffer.length) zeile("PERSONEN (" + treffer.length + ")");
+    treffer.forEach((s, i) => wahl([[titel(s) + (ausIm(s) ? "  [IM-LISTE]" : ""), "AUSKUNFT " + (i + 1)]]));
+    if (r.texte.length) { zeile(""); zeile("TEXTE UND FUNDSTELLEN (" + r.texte.length + ")"); }
+    r.texte.forEach(([tag, text], i) => zeile("  T" + (i + 1) + "  " + tag + "  " + text));
+    const leer = !treffer.length && !r.texte.length;
+    wieWeiter([["TEXT ODER FUNDSTELLE HINZUFÜGEN", () => { neueSeite(); mappeText(r.mappe); }],
+      ...(leer ? [] : [["BERICHT ZUM DRUCKEN", () => { neueSeite(); mappeBericht(r); }], ["EINTRAG ENTFERNEN", () => mappeWeg(r)]]),
+      ["MAPPE LÖSCHEN", () => frageJN("MAPPE " + r.mappe.toUpperCase() + " MIT ALLEN EINTRÄGEN LÖSCHEN", () => server("webMappe", [sitzung, "LOESCHEN", r.mappe], a => { if (klappt(a)) { zeile("GELÖSCHT.", "invers"); wieWeiter([["ALLE MAPPEN", "MAPPEN"]]); } }), () => zeile("NICHTS GELÖSCHT."))]]);
+  });
+}
+function mappeText(name) {
+  zeile("MAPPE " + name.toUpperCase());
+  zeile("NOTIZ, SIGNATUR ODER ADRESSE EINER FUNDSTELLE. HÖCHSTENS 500 ZEICHEN.", "dim");
+  fragen("TEXT:", t => server("webMappe", [sitzung, "TEXT", name, { text: t }], r => { if (klappt(r)) mappeOeffnen(name); }));
+}
+function mappeWeg(r) {
+  zeile("NUMMER DER PERSON ODER T1, T2 ... FÜR EINEN TEXT", "dim");
+  fragen("WELCHER EINTRAG:", t => {
+    const m = t.match(/^(t?)\s*(\d+)$/i), i = m && m[2] - 1, text = m && m[1];
+    const x = !m ? null : text ? r.texte[i] && { zeile: r.texte[i][2], probe: r.texte[i][1] } : r.personen[i] && { zeile: r.zeilen[i], probe: feld(r.personen[i], "Name") };
+    if (!x) return zeile("DIESEN EINTRAG GIBT ES NICHT: " + t.toUpperCase());
+    server("webMappe", [sitzung, "WEG", r.mappe, x], a => { if (klappt(a)) mappeOeffnen(r.mappe); });
+  });
+}
+function mappeBericht(r) {
+  const teile = [];
+  r.personen.forEach((s, i) => teile.push("  " + (i + 1) + ". " + titel(s).toUpperCase(), angaben(s, [], "  "),
+    ...(einheitName(feld(s, "Diensteinheit-Nr.")) ? ["  " + fuellen("EINHEIT (SCHLÜSSEL)", 26, 22) + einheitName(feld(s, "Diensteinheit-Nr."))] : []),
+    ...(r.notizen[i].length ? ["  NOTIZEN:", ...notizZeilen(r.notizen[i])] : []), strich("─")));
+  blatt([strich("═"), "  B E R I C H T   –   " + r.mappe.toUpperCase(), strich("═"),
+    "  PERSONEN: " + r.personen.length + ", TEXTE UND FUNDSTELLEN: " + r.texte.length, strich("─"), ...teile,
+    ...(r.texte.length ? ["  TEXTE UND FUNDSTELLEN", ...notizZeilen(r.texte), strich("─")] : []),
+    "  Namensgleichheit ist kein Identitätsnachweis. Eine Registrierung als IM beweist keine Spitzeltätigkeit.",
+    "  ERSTELLT VON: " + benutzer + "   " + new Date().toLocaleString("de-DE"), strich("═")]);
+  wieWeiter([["DRUCKEN", "DRUCKEN"], ["ZURÜCK ZUR MAPPE", () => mappeOeffnen(r.mappe)]]);
+}
 function hilfe() {
   linie();
   [["MENÜ", "Übersicht aller Themen zum Auswählen"],
@@ -1276,6 +1549,14 @@ function hilfe() {
     ["EINGRENZEN HALLE 1950-1960", "beides in einem Schritt, auch einzeln möglich"],
     ["FILTER", "alle Orte und Altersgruppen der Suche mit Trefferzahlen (aufheben: FILTER AUS)"],
     ["ORT HALLE", "wie FILTER, gleich mit Ort (ALTER 35-45: Alter im Jahr 1989)"],
+    ["MERKMALE", "Suche ohne Namen: Stadt, Jahrgang, Einheit, Geschlecht, Vorname"],
+    ["NAMENSLISTE", "viele Namen auf einmal prüfen"],
+    ["ABGLEICH", "Wer steht in der Mitarbeiterliste und im Blatt IM?"],
+    ["UMFELD <NUMMER>", "gleiche Einheit, gleicher Kreis, gleicher Nachname"],
+    ["ORTSPROFIL <STADT>", "Zahlen zu allen Mitarbeitern aus einer Stadt"],
+    ["ARCHIVE <NUMMER>", "Person in Archivportal, Digitaler Bibliothek und Stasi-Archiv suchen"],
+    ["MAPPEN", "Personen und Fundstellen zu einem Thema sammeln, Bericht drucken"],
+    ["ABLEGEN <NUMMER>", "Person in eine Mappe legen (öffnen: MAPPE <NAME>)"],
     ["AUSKUNFT <NUMMER>", "Auskunft zu einem Treffer, z. B. AUSKUNFT 2"],
     ["AKTE <NUMMER>", "Person und Einheit auf einem Blatt"],
     ["DRUCKEN <NUMMER>", "Auskunft drucken (ohne Nummer: die letzte)"],
@@ -1328,6 +1609,15 @@ const befehle = [
   [/^im(?:\s+suchen)?(?:\s+(.+))?$/i, m => imSuchen(m[1])],
   [/^(?:person|name)\s+suchen(?:\s+(.+))?$/i, m => suchen(m[1])],
   [/^(?:eingrenzen|eingrenzung|filter)\s+(?:aus|aufheben)$/i, () => (gefunden() ? enger() : eingrenzen())],
+  [/^(?:merkmale|suchen?\s+ohne\s+namen?)$/i, merkmaleSuche],
+  [/^namenslisten?$/i, namenslistePruefen],
+  [/^abgleich(?:en)?$/i, abgleichen],
+  [/^umfeld(?:\s+(\d+))?$/i, m => umfeld(m[1])],
+  [/^ortsprofil(?:\s+(.+))?$/i, m => ortsprofil(m[1])],
+  [/^archive?(?:\s+(\d+))?$/i, m => archive(m[1])],
+  [/^(?:mappen|mappe)$/i, () => mappen()],
+  [/^mappe\s+(.+)$/i, m => mappe(m[1])],
+  [/^ablegen(?:\s+(\d+))?$/i, m => ablegen(m[1])],
   [/^filter$/i, filtern],
   [/^ort(?:\s+(.+))?$/i, m => nachOrt(m[1])],
   [/^alter(?:\s+(\d{2,4})(?:\s*(?:-|bis)\s*(\d{2,4}))?)?$/i, m => nachAlter(m[1], m[2])],
@@ -1415,7 +1705,8 @@ addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet 
 const WOERTER = ["organisation", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
   "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "akteneinsicht",
-  "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "dienstgrade", "quiz", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter"];
+  "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "dienstgrade", "quiz", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
+  "merkmale", "namensliste", "abgleich", "umfeld", "ortsprofil", "archive", "mappe", "mappen", "ablegen"];
 function abstand(a, b) {
   const d = [];
   for (let i = 0; i <= a.length; i++) {
@@ -1515,7 +1806,7 @@ $("eingabezeile").addEventListener("submit", e => {
   if (/^\d{1,5}$/.test(t) && auswahl[t - 1]) return auswahl[t - 1].click();
   befehl(t);
 });
-addEventListener("click", e => { if (!String(getSelection()) && !(handy && e.target.closest("button, a"))) fokus(); });
+addEventListener("click", e => { if (!String(getSelection()) && !e.target.closest("textarea") && !(handy && e.target.closest("button, a"))) fokus(); });
 
 // Begrüßung nach der Anmeldung, Buchstabe für Buchstabe.
 function begruessen(name) {
@@ -1536,6 +1827,7 @@ function begruessen(name) {
     if (z < zeilen.length) return setTimeout(weiter, d ? 25 : 250);
     wartet = false;
     $("eingabezeile").classList.remove("wartet");
+    anker = schirm.firstChild; // das Menü ist länger als ein Bildschirm: von oben lesen
     menue();
     fokus();
     geraetFragen();
@@ -1545,7 +1837,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 27.12.26, 21:23", "dim");
+  zeile("STAND 27.12.26, 22:07", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
