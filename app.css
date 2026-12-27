@@ -28,6 +28,7 @@
   button { font:inherit; color:var(--fg); background:transparent; border:1px solid var(--dim); padding:0 10px; cursor:pointer; text-shadow:inherit; }
   button:hover, button:focus-visible { background:var(--fg); color:var(--bg); text-shadow:none; }
   .treffer { display:block; width:100%; text-align:left; border:0; padding:0; white-space:pre-wrap; }
+  .wahl { padding-left:6ch; text-indent:-6ch; } /* lange Texte brechen eingerückt um */
   .dim { color:var(--dim); }
   .invers { background:var(--fg); color:var(--bg); text-shadow:none; }
   body.zieht #schirm { outline:2px dashed var(--fg); outline-offset:-8px; }
@@ -41,9 +42,16 @@
   header { position:sticky; top:0; z-index:1; }
   footer { position:sticky; bottom:0; margin-top:auto; }
   #schirm { flex:none; overflow:visible; padding-bottom:0; }
-  #eingabezeile { border:0; padding-top:0; scroll-margin-bottom:48px; }
-  #eingabezeile.wartet { position:absolute; opacity:0; pointer-events:none; }
-  .netz { color:var(--fg); display:inline-block; border:1px solid var(--dim); padding:0 10px; margin:4px 0 4px 2ch; text-decoration:none; }
+  /* Die Eingabezeile folgt dem Text und bleibt bei langen Seiten über der Fußzeile stehen. */
+  #eingabezeile { border:0; padding-top:4px; flex-wrap:wrap; position:sticky; bottom:var(--fuss, 32px); background:var(--bg); z-index:1; }
+  #eingabezeile.wartet { opacity:0; pointer-events:none; }
+  #leiste { flex:0 0 100%; display:flex; flex-wrap:wrap; gap:4px 8px; border-top:1px solid var(--dim); padding-top:6px; }
+  #leiste button:disabled { color:var(--dim); background:transparent; cursor:default; }
+  #mehr { margin-left:auto; }
+  [hidden] { display:none !important; }
+  a.treffer { color:var(--fg); text-decoration:none; }
+  a.treffer:hover, a.treffer:focus-visible { background:var(--fg); color:var(--bg); text-shadow:none; }
+  .netz { text-indent:0; color:var(--fg); display:inline-block; border:1px solid var(--dim); padding:0 10px; margin:4px 0 4px 2ch; text-decoration:none; }
   .netz:hover, .netz:focus-visible { background:var(--fg); color:var(--bg); text-shadow:none; }
   @media print { .netz { display:none; } }
-  @media screen and (max-width:600px) { #schirm { font-size:min(13px, calc((100vw - 32px) / 29.3)); } header, footer { gap:0 16px; font-size:15px; } }
+  @media screen and (max-width:600px) { #schirm { font-size:min(13px, calc((100vw - 32px) / 29.3)); } header, footer { gap:0 16px; font-size:15px; } #leiste { font-size:15px; } #leiste button { padding:5px 10px; } .treffer { padding-top:3px; padding-bottom:3px; } }

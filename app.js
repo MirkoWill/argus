@@ -4,17 +4,96 @@ if (window.top !== window.self) { document.body.textContent = "ARGUS läuft nich
 
 const $ = id => document.getElementById(id);
 const schirm = $("schirm"), eingabe = $("eingabe");
-let letzte = 0, sitzung = "", benutzer = "", treffer = [], kopf = [], wartet = false, nameErwartet = false, vorgang = "";
+let letzte = 0, sitzung = "", benutzer = "", treffer = [], kopf = [], wartet = false, erwartet = null, vorgang = "";
 
-// Immer ganz ans Ende rollen: sofort, nach dem Umbruch und bei jeder Größenänderung.
-// Gerollt wird nur so weit, bis die Eingabezeile über der Fußzeile steht. Passt alles auf den Schirm, bleibt es oben.
+// Gelesen wird von oben: Gerollt wird nur nach unten und nur, bis der Anfang des neuen Textes (anker) unter der Kopfzeile steht.
+let anker = null;
+const rand = () => ({ oben: document.querySelector("header").offsetHeight,
+  unten: innerHeight - document.querySelector("footer").offsetHeight - $("eingabezeile").offsetHeight });
 const runter = () => {
-  const zeile = $("eingabezeile");
-  const ende = wartet ? schirm.getBoundingClientRect().bottom : zeile.getBoundingClientRect().bottom;
-  const platz = window.innerHeight - document.querySelector("footer").offsetHeight;
-  window.scrollTo(0, Math.max(0, Math.ceil(window.scrollY + ende - platz)));
+  const r = rand(), ende = schirm.getBoundingClientRect().bottom - r.unten;
+  const start = anker && anker.isConnected ? anker.getBoundingClientRect().top - r.oben - 12 : Infinity;
+  const weg = Math.ceil(Math.min(ende, start));
+  if (weg > 1) scrollBy(0, weg);
+  leiste();
 };
+// Neuer Anfang nur, wenn die Zeile schon weit unten steht. Sonst bleibt die Seite ruhig stehen.
+const ankern = d => { if (d.getBoundingClientRect().top > innerHeight / 2) anker = d; };
 const zumEnde = () => { runter(); requestAnimationFrame(runter); setTimeout(runter, 150); };
+
+/* ---------- Seiten: jeder Befehl beginnt eine neue, ZURÜCK holt die vorige ---------- */
+let seiten = [];
+function neueSeite() {
+  if (schirm.firstChild) {
+    const alt = document.createDocumentFragment(), y = scrollY;
+    alt.append(...schirm.childNodes);
+    seiten.push({ alt, y, auswahl, treffer, kopf, letzte, dialog });
+    if (seiten.length > 30) seiten.shift();
+  }
+  dialog = null;
+  erwartet = null;
+  auswahl = [];
+  frage("BEFEHL:");
+  scrollTo(0, 0);
+}
+function zurueck() {
+  const s = seiten.pop();
+  if (!s) return zeile("DAS IST DIE ERSTE SEITE.");
+  schirm.textContent = "";
+  schirm.append(s.alt);
+  ({ auswahl, treffer, kopf, letzte, dialog } = s);
+  erwartet = null;
+  frage(dialog ? dialog.text + " (J/N)?" : "BEFEHL:");
+  anker = schirm.firstChild;
+  scrollTo(0, s.y);
+  leiste();
+}
+// Blättern um eine Bildschirmhöhe; zwei Zeilen bleiben zur Orientierung stehen.
+const lage = () => {
+  const r = rand(), sicht = Math.max(100, r.unten - r.oben), schritt = sicht - 48;
+  const rest = schirm.getBoundingClientRect().bottom - r.unten;
+  const von = Math.max(1, Math.ceil((rest + scrollY) / schritt - 0.02) + 1);
+  return { schritt, von, ende: rest < 5, seite: rest < 5 ? von : Math.min(Math.max(1, von - 1), Math.floor(scrollY / schritt + 0.05) + 1) };
+};
+const blaettern = () => { const l = lage(); if (!l.ende) scrollBy(0, l.schritt); leiste(); };
+function leiste() {
+  document.documentElement.style.setProperty("--fuss", document.querySelector("footer").offsetHeight + "px");
+  $("leiste").hidden = !sitzung;
+  if (!sitzung) return;
+  $("ja").hidden = $("nein").hidden = !dialog;
+  $("zurueck").hidden = !seiten.length;
+  const l = lage(), mehr = $("mehr");
+  mehr.hidden = l.von < 2;
+  mehr.disabled = l.ende;
+  mehr.textContent = (l.ende ? "ENDE " : "WEITER ▼ ") + l.seite + "/" + l.von;
+}
+addEventListener("scroll", () => leiste(), { passive: true });
+// Am Handy verdeckt die Tastatur den halben Text. Nach der Anmeldung öffnet sie sich nur beim Tippen auf die Eingabezeile.
+const handy = matchMedia("(pointer:coarse)").matches;
+const fokus = () => { if (!handy || !sitzung || erwartet) eingabe.focus({ preventScroll: true }); };
+// Nummerierte Auswahl: Zahl eingeben oder antippen. Ziel ist ein Befehl oder eine Funktion.
+function wahl(liste) {
+  liste.forEach(([text, ziel]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "treffer wahl";
+    auswahl.push(b);
+    b.textContent = String(auswahl.length).padStart(4) + "  " + text;
+    b.onclick = () => { if (!wartet) typeof ziel === "function" ? ziel() : befehl(ziel); };
+    schirm.appendChild(b);
+  });
+  zumEnde();
+}
+const wieWeiter = liste => { zeile(""); zeile("WIE WEITER?  ZAHL EINGEBEN ODER ANTIPPEN", "dim"); wahl(liste); };
+function menue() {
+  const w = [["PERSONEN", [["PERSON SUCHEN", "PERSON SUCHEN"]]],
+    ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["KREISE UND BEZIRKE", "KREIS"]]],
+    ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["CHRONIK DES MFS", "CHRONIK"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"]]],
+    ["BEDIENUNG", [["ALLE BEFEHLE", "HILFE"]]]];
+  w.forEach(([kopfzeile, liste]) => { zeile(""); zeile(kopfzeile, "dim"); wahl(liste); });
+  zeile("");
+  zeile("ZAHL EINGEBEN ODER ANTIPPEN. ENTER BLÄTTERT WEITER.", "dim");
+}
 if (window.ResizeObserver) new ResizeObserver(runter).observe(schirm);
 // Nur wenn die Tastatur aufgeht oder das Handy gedreht wird. Die Browserleiste löst beim Lesen auch "resize" aus.
 let masse = [innerWidth, innerHeight];
@@ -34,7 +113,7 @@ function einzug(d, text) {
   d.style.paddingLeft = n + "ch";
   d.style.textIndent = -n + "ch";
 }
-function blatt(zeilen) {
+function blatt(zeilen) {   // gibt den druckbaren Block zurück
   schirm.querySelectorAll(".druckbar").forEach(e => e.classList.remove("druckbar"));
   const block = document.createElement("div");
   block.className = "druckbar";
@@ -45,6 +124,7 @@ function blatt(zeilen) {
     block.appendChild(d);
   });
   schirm.appendChild(block);
+  return block;
 }
 const frage = text => { $("frage").textContent = text; };
 function zeile(text, klasse) {
@@ -77,7 +157,7 @@ function server(funktion, args, weiter) {
     anzeige.remove();
     wartet = false;
     $("eingabezeile").classList.remove("wartet");
-    eingabe.focus({ preventScroll: true });
+    fokus();
     zumEnde();
   };
   aufruf(funktion, args).then(r => { fertig(); weiter(r); }, () => {
@@ -141,17 +221,17 @@ function anmeldung() {
   codeMerken("");
   eingabe.inputMode = "text";
   $("uhr").textContent = "NUR FÜR BERECHTIGTE NUTZER";
-  sitzung = ""; benutzer = ""; treffer = []; letzte = 0; nameErwartet = false;
+  sitzung = ""; benutzer = ""; treffer = []; letzte = 0; erwartet = null;
   eingabe.type = "text";
   eingabe.style.textTransform = "none";
   $("status").textContent = "NICHT ANGEMELDET";
   eingabe.disabled = sperreBis > Date.now();
   frage(eingabe.disabled ? "GESPERRT" : "BENUTZERNAME:");
   if (eingabe.disabled) return zeigeUhr();
-  eingabe.focus({ preventScroll: true });
+  fokus();
 }
 function abmelden(meldung) {
-  verlauf = []; stelle = 0; dialog = null; auswahl = [];
+  verlauf = []; stelle = 0; dialog = null; auswahl = []; seiten = []; anker = null;
   if (sitzung) aufruf("webAbmelden", [sitzung]).catch(() => {});
   merken("");
   schirm.textContent = "";
@@ -186,6 +266,7 @@ function abfrage(name) {
       return;
     }
     let nr = 0;
+    auswahl = [];
     ["EXAKTE NAMENSTREFFER", "TEILTREFFER", "ÄHNLICHE SCHREIBWEISEN"].forEach((ueberschrift, g) => {
       if (!r.gruppen[g].length) return;
       zeile(ueberschrift + " (" + r.gruppen[g].length + ")");
@@ -195,12 +276,13 @@ function abfrage(name) {
         b.className = "treffer";
         const i = ++nr;
         b.textContent = String(i).padStart(4) + "  " + titel(s);
-        b.onclick = () => auskunft(i);
+        b.onclick = () => befehl("AUSKUNFT " + i);
+        auswahl.push(b);
         schirm.appendChild(b);
       });
     });
     if (r.gesamt > treffer.length) zeile("... " + (r.gesamt - treffer.length) + " WEITERE. BITTE ANFRAGE EINGRENZEN.");
-    zeile("EINZELHEITEN MIT:  AUSKUNFT <NUMMER>", "dim");
+    zeile("EINZELHEITEN: ZAHL EINGEBEN ODER ANTIPPEN.", "dim");
     zumEnde();
   });
 }
@@ -211,21 +293,30 @@ function auskunft(nr) {
   const s = treffer[nr - 1];
   if (!s) return zeile("KEIN TREFFER MIT DIESER NUMMER.");
   vermerken("AUSKUNFT", titel(s));
-  blatt([
+  const block = blatt([
     strich("═"),
     "  A U S K U N F T   –   TREFFER " + nr,
     strich("═"),
     angaben(s, [], "  "),
-    ...(einheitName(feld(s, "Diensteinheit-Nr.")) ? ["  " + fuellen("EINHEIT LT. SCHLÜSSEL", 26, 22) + einheitName(feld(s, "Diensteinheit-Nr."))] : []),
+    ...(einheitName(feld(s, "Diensteinheit-Nr.")) ? ["  " + fuellen("EINHEIT (SCHLÜSSEL)", 26, 22) + einheitName(feld(s, "Diensteinheit-Nr."))] : []),
     strich("─"),
     "  ABGEFRAGT VON: " + benutzer,
     "  STAND DER ABFRAGE: " + new Date().toLocaleString("de-DE"),
     "  HINWEIS: Namensgleichheit ist kein Identitätsnachweis. Bitte Geburtsdatum und weitere Angaben prüfen.",
     strich("═")
   ]);
+  notizenZeigen(s, block);
   letzte = nr;
-  netzLink(s, "");
-  zumEnde();
+  naechste(s, nr, "AKTE");
+}
+// Die sinnvollen nächsten Schritte zu einer Person
+function naechste(s, nr, mit) {
+  const einheitNr = String(feld(s, "Diensteinheit-Nr.")).replace(/\D/g, "");
+  wieWeiter([mit === "AKTE" ? ["AKTE: PERSON UND DIENSTEINHEIT", "AKTE " + nr] : ["AUSKUNFT ZUR PERSON", "AUSKUNFT " + nr],
+    ["PERSONENKENNZAHL PRÜFEN", "PKZ " + nr],
+    ["NOTIZ SCHREIBEN", () => { neueSeite(); anker = zeile("NOTIZ ZU " + titel(s).toUpperCase()); notizFragen(nr); }],
+    ["IM NETZ SUCHEN", "WEBSUCHE " + nr],
+    ["DRUCKEN", "DRUCKEN"]].concat(einheitNr.length > 1 ? [["DIENSTEINHEIT " + punkte(einheitNr), "ORGANISATION " + punkte(einheitNr)]] : []));
 }
 
 /* ---------- Akte: Person und Diensteinheit auf einem Blatt ---------- */
@@ -244,7 +335,7 @@ function akte(n) {
       .concat(info.leitung.length ? ["", "  LEITUNG:"].concat(info.leitung.map(l => "  " + l)) : [])
       .concat(info.personal ? ["", "  PERSONALBESTAND: " + info.personal] : [])
       .concat(["", "  Quelle: MfS-Handbuch 1989 (BStU / Bundesarchiv), S. " + info.seite]);
-    blatt([
+    const block = blatt([
       strich("═"), "  A K T E   –   " + titel(s).toUpperCase(), strich("═"),
       "  ANGABEN ZUR PERSON", angaben(s, [], "  "),
       strich("─"),
@@ -255,13 +346,9 @@ function akte(n) {
       "  Namensgleichheit ist kein Identitätsnachweis.",
       "  ERSTELLT VON: " + benutzer + "   " + new Date().toLocaleString("de-DE"),
       strich("═")]));
+    notizenZeigen(s, block);
     letzte = nummer;
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = "[ AKTE DRUCKEN ]";
-    b.onclick = () => window.print();
-    schirm.appendChild(b);
-    zumEnde();
+    naechste(s, nummer, "AUSKUNFT");
   });
 }
 
@@ -337,7 +424,7 @@ function organigramm() {
         b.className = "treffer";
         b.textContent = (i === liste.length - 1 ? "╚═ " : "╟─ ") + kurz.padEnd(schmal() ? 10 : 12) + lang.padEnd(schmal() ? 28 : 29) +
           String(n).padStart(6) + (schmal() ? "" : "  " + "█".repeat(n ? Math.max(1, Math.round(n / max * 14)) : 0));
-        b.onclick = () => { if (wartet) return; zeile("BEFEHL: EINHEIT " + punkte(nr), "dim"); einheit(nr); };
+        b.onclick = () => { if (!wartet) befehl("EINHEIT " + punkte(nr)); };
         schirm.appendChild(b);
       });
     });
@@ -356,6 +443,7 @@ let dialog = null;   // wartet auf J oder N
 function frageJN(text, ja, nein) {
   dialog = { text: text, ja: ja, nein: nein };
   frage(text + " (J/N)?");
+  leiste();
   zumEnde();
 }
 // Zeilen nacheinander ausgeben, wie auf einem langsamen Bildschirm.
@@ -367,7 +455,7 @@ function stueckweise(zeilen, dann) {
     if (i < zeilen.length) { zeile(zeilen[i++]); return setTimeout(naechste, 90); }
     wartet = false;
     $("eingabezeile").classList.remove("wartet");
-    eingabe.focus({ preventScroll: true });
+    fokus();
     dann();
     zumEnde();
   };
@@ -452,7 +540,7 @@ function einheit(nr, dann) {
       zeile("");
       zeile("VERTEILUNG (ANKLICKEN ODER  EINHEIT <NUMMER>):");
       const oben = r.gruppen.slice(0, 20);
-      balken(oben, r.gesamt, k => (punkte(k) + "  " + einheitName(k)).trim(), k => { zeile("BEFEHL: EINHEIT " + punkte(k), "dim"); einheit(k); });
+      balken(oben, r.gesamt, k => (punkte(k) + "  " + einheitName(k)).trim(), k => befehl("EINHEIT " + punkte(k)));
       const rest = r.gruppen.slice(20);
       if (rest.length) zeile("  ... " + rest.length + " WEITERE MIT ZUSAMMEN " + rest.reduce((a, g) => a + g[1], 0) + " EINTRÄGEN");
     }
@@ -462,7 +550,8 @@ function einheit(nr, dann) {
     zeile("");
     zeile("GEBURTSJAHRZEHNT:");
     balken(r.jahrzehnte, r.gesamt, k => k);
-    if (r.nr.length === 6 && !dann) zeile("NAMEN DIESER EINHEIT:  MITGLIEDER " + punkte(r.nr), "dim");
+    if (r.nr && !dann) wieWeiter([["AUFGABEN, LEITUNG, GLIEDERUNG", "ORGANISATION " + punkte(r.nr)]]
+      .concat(r.nr.length === 6 ? [["NAMEN DIESER EINHEIT", "MITGLIEDER " + punkte(r.nr)]] : []));
     if (dann) dann();
     zumEnde();
   });
@@ -473,6 +562,7 @@ function mitglieder(nr) {
     kopf = r.kopf;
     treffer = r.personen;
     letzte = 0;
+    auswahl = [];
     linie();
     zeile("DIENSTEINHEIT " + punkte(r.nr) + "  -  " + r.gesamt + " EINTRÄGE", "invers");
     treffer.forEach((s, i) => {
@@ -480,11 +570,12 @@ function mitglieder(nr) {
       b.type = "button";
       b.className = "treffer";
       b.textContent = String(i + 1).padStart(4) + "  " + titel(s);
-      b.onclick = () => auskunft(i + 1);
+      b.onclick = () => befehl("AUSKUNFT " + (i + 1));
+      auswahl.push(b);
       schirm.appendChild(b);
     });
     if (r.gesamt > treffer.length) zeile("... ANGEZEIGT WERDEN DIE ERSTEN " + treffer.length + ".");
-    if (treffer.length) zeile("EINZELHEITEN MIT:  AUSKUNFT <NUMMER>", "dim");
+    if (treffer.length) zeile("EINZELHEITEN: ZAHL EINGEBEN ODER ANTIPPEN.", "dim");
     zumEnde();
   });
 }
@@ -560,15 +651,255 @@ function websuche(nr, zusatz) {
   zumEnde();
 }
 
+/* ---------- Notizen und Personenkennzahl ---------- */
+const treffernummer = n => treffer[(n ? Number(n) : letzte) - 1] ||
+  void zeile(n ? "KEIN TREFFER MIT DIESER NUMMER." : "ZUERST EINE AUSKUNFT AUFRUFEN.");
+const person = s => ["Name", "Vorname", "Geburtsdatum", "PKZ"].map(k => String(feld(s, k)));
+const notizZeilen = liste => liste.map(([tag, text]) => "  - " + tag + "  " + text.replace(/\s+/g, " "));
+// Notizen kommen nach und werden vor dem unteren Rand der Auskunft eingesetzt.
+function notizenZeigen(s, block) {
+  aufruf("webNotiz", [sitzung, person(s), ""]).then(r => {
+    if (!r.ok || !r.notizen.length) return;
+    const vor = [...block.children].filter(e => /^─+$/.test(e.textContent)).pop().nextSibling;
+    ["  EIGENE NOTIZEN:", ...notizZeilen(r.notizen), strich("─")].forEach(text => {
+      const d = document.createElement("div");
+      d.textContent = text;
+      einzug(d, text);
+      block.insertBefore(d, vor);
+    });
+    zumEnde();
+  }, () => {});
+}
+const notizFragen = n => fragen("NOTIZ:", t => notiz(n, t));
+function notiz(n, text) {
+  const s = treffernummer(n);
+  if (!s) return;
+  if (text && text.length > 500) return zeile("DIE NOTIZ IST ZU LANG. HÖCHSTENS 500 ZEICHEN.");
+  if (!text) vermerken("NOTIZ", titel(s));
+  server("webNotiz", [sitzung, person(s), text || ""], r => {
+    if (!r.ok) return r.abgemeldet ? abmelden(r.grund.toUpperCase()) : zeile(r.grund.toUpperCase());
+    linie();
+    zeile("NOTIZEN ZU " + titel(s).toUpperCase());
+    if (text) zeile("GESPEICHERT.", "invers");
+    if (!r.notizen.length) zeile("NOCH KEINE NOTIZ VORHANDEN.");
+    notizZeilen(r.notizen).forEach(t => zeile(t));
+    zeile("Ändern oder löschen: in der Tabelle, Blatt Notizen.", "dim");
+    wieWeiter([["NEUE NOTIZ SCHREIBEN", () => notizFragen(n || letzte)], ["AUSKUNFT ZUR PERSON", "AUSKUNFT " + (n || letzte)]]);
+  });
+}
+// Aufbau: TTMMJJ, Ziffer für Geschlecht und Jahrhundert, Meldestelle (3), laufende Nummer, Prüfziffer.
+const GEWICHTE = [4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2];
+function pkz(eingabeText) {
+  const nur = eingabeText.replace(/\s/g, "");
+  const s = nur.length === 12 ? null : treffernummer(nur);
+  if (nur.length !== 12 && !s) return;
+  const p = s ? String(feld(s, "PKZ")).replace(/\s/g, "") : nur;
+  vermerken("PKZ", s ? titel(s) : p);
+  linie();
+  zeile("PERSONENKENNZAHL" + (s ? "  " + titel(s).toUpperCase() : ""));
+  if (!p) return zeile("ZU DIESEM TREFFER STEHT KEINE PKZ IN DER LISTE.");
+  if (!/^\d{12}$/.test(p)) return zeile("DIE PKZ HAT NICHT GENAU 12 ZIFFERN: " + p, "invers");
+  const g = { 2: ["männlich", "18"], 3: ["weiblich", "18"], 4: ["männlich", "19"], 5: ["weiblich", "19"] }[p[6]];
+  const tag = p.slice(0, 2) + "." + p.slice(2, 4) + "." + (g ? g[1] : "??") + p.slice(4, 6);
+  const [t, m, j] = tag.split(".").map(Number), d = new Date(j, m - 1, t);
+  const echt = d.getDate() === t && d.getMonth() === m - 1;
+  const stimmt = GEWICHTE.reduce((summe, w, i) => summe + w * p[i], 0) % 11 === 10;
+  const teil = (stelle, wert, sinn) => zeile("  " + fuellen(stelle, 14, 14) + wert + "  " + sinn);
+  zeile("  " + [p.slice(0, 6), p[6], p.slice(7, 10), p[10], p[11]].join(" "));
+  zeile("");
+  teil("STELLE 1-6", p.slice(0, 6), "geboren am " + tag + (echt ? "" : "  (UNGÜLTIGES DATUM)"));
+  teil("STELLE 7", p[6], g ? g[0] + ", geboren " + g[1] + "xx" : "UNBEKANNTER WERT");
+  teil("STELLE 8-10", p.slice(7, 10), "Schlüssel der Meldestelle (vor 1970 Geborene: Wohnort bei Einführung)");
+  teil("STELLE 11", p[10], "laufende Nummer");
+  teil("STELLE 12", p[11], "Prüfziffer");
+  zeile("");
+  zeile("PRÜFZIFFER: " + (stimmt ? "RICHTIG. DIE NUMMER IST IN SICH SCHLÜSSIG." : "FALSCH. MINDESTENS EINE ZIFFER STIMMT NICHT."), stimmt ? "" : "invers");
+  if (!s) return;
+  const vergleich = (name, soll, gleich) => soll && zeile(name + " LAUT LISTE: " + soll + (gleich ? "  - STIMMT ÜBEREIN" : "  - WEICHT AB"), gleich ? "" : "invers");
+  vergleich("GEBURTSDATUM", feld(s, "Geburtsdatum"), feld(s, "Geburtsdatum") === tag);
+  vergleich("GESCHLECHT", feld(s, "Geschlecht"), g && feld(s, "Geschlecht") === g[0]);
+  zeile("Beide Angaben wurden für die Mitarbeiterliste aus der PKZ abgelesen. Übereinstimmung ist dort kein zusätzlicher Beleg.", "dim");
+}
+
+/* ---------- Nachschlagewerk ---------- */
+let wissen = null;   // kommt beim ersten Gebrauch vom Rechner und bleibt bis zum Neuladen
+const ARCHIV = "https://www.bundesarchiv.de/im-archiv-recherchieren/stasi-unterlagen-einsehen/";
+function mitWissen(aktion, anfrage, dann) {
+  vermerken(aktion, anfrage);
+  if (wissen) return dann(wissen);
+  server("webWissen", [sitzung], r => {
+    if (!r.ok) return r.abgemeldet ? abmelden(r.grund.toUpperCase()) : zeile(r.grund.toUpperCase());
+    wissen = r.wissen;
+    dann(wissen);
+  });
+}
+const glatt = t => String(t).toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+  .replace(/[^a-z0-9]+/g, " ").trim();
+const enthaelt = (text, wort) => (" " + glatt(text)).includes(" " + wort);
+const quelle = text => zeile("QUELLE: " + text, "dim");
+// Verweise zum Bundesarchiv: nummeriert, per Zahl oder Klick zu öffnen.
+function verweise(liste) {
+  liste.slice(0, 9).forEach(([text, pfad]) => {
+    const a = document.createElement("a");
+    a.className = "treffer wahl";
+    a.href = ARCHIV + pfad;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    auswahl.push(a);
+    a.textContent = String(auswahl.length).padStart(4) + "  ↗ " + text;
+    schirm.appendChild(a);
+  });
+  if (liste.length > 9) zeile("... " + (liste.length - 9) + " WEITERE. BITTE GENAUER ANFRAGEN.");
+  if (liste.length) zeile("ÖFFNEN BEIM BUNDESARCHIV: ZAHL EINGEBEN.", "dim");
+}
+const lexikonPfad = slug => "hinweise-zum-mfs/mfs-lexikon/detail/" + slug + "/";
+function lexikon(wort) {
+  mitWissen("LEXIKON", wort || "", w => {
+    linie();
+    if (!wort) {
+      zeile("LEXIKON: THEMEN");
+      wahl(w.themen.map(t => [t[0], "LEXIKON " + t[0]]));
+      zeile("Dazu " + Object.keys(w.kurz).length + " Abkürzungen und " + w.amtlich.length + " Verweise zum MfS-Lexikon.", "dim");
+      return zeile("ERKLÄRUNG MIT:  LEXIKON <WORT>", "dim");
+    }
+    const thema = w.themen.find(t => glatt(t[0]) === glatt(wort));
+    if (thema) {
+      zeile("LEXIKON: " + thema[0]);
+      return wahl(w.lexikon.slice(thema[1], thema[2]).map(e => [e[0] === e[1].toUpperCase() ? e[0] : e[0] + " = " + e[1], "LEXIKON " + e[0]]));
+    }
+    const q = glatt(wort), dicht = t => glatt(t).replace(/ /g, "");
+    zeile("LEXIKON: " + wort.toUpperCase());
+    const genau = w.lexikon.filter(e => dicht(e[0]) === dicht(wort) || glatt(e[1]) === q);
+    const eigene = genau.length ? genau : q.length > 2 ? w.lexikon.filter(e => enthaelt(e[1], q) || enthaelt(e[0], q)).slice(0, 5) : [];
+    eigene.forEach(e => { zeile(""); zeile(e[0] + " = " + e[1]); zeile("  " + e[2]); });
+    const kurz = Object.keys(w.kurz).filter(k => dicht(k) === dicht(wort) && !genau.length)
+      .concat(q.length > 3 && !genau.length ? Object.keys(w.kurz).filter(k => enthaelt(w.kurz[k], q)).slice(0, 8) : []);
+    if (kurz.length) { zeile(""); zeile("ABKÜRZUNGEN (MfS-Handbuch):"); [...new Set(kurz)].forEach(k => zeile("  - " + k + " = " + w.kurz[k])); }
+    const eigen = eigene.map(e => e[3]).filter(Boolean);
+    const amtlich = w.amtlich.filter(e => eigen.includes(e[1]))
+      .concat(q.length > 1 ? w.amtlich.filter(e => !eigen.includes(e[1]) && enthaelt(e[0], q)) : []);
+    if (!eigene.length && !kurz.length && !amtlich.length) return zeile("KEIN EINTRAG. 'LEXIKON' ZEIGT ALLE BEGRIFFE.");
+    zeile("");
+    verweise(amtlich.map(e => [e[0], lexikonPfad(e[1])]));
+    if (eigene.length) zeile("Erklärungen: eigene Kurzfassungen. Maßgeblich ist das Lexikon des Stasi-Unterlagen-Archivs.", "dim");
+  });
+}
+function biografie(name) {
+  mitWissen("BIOGRAFIE", name || "", w => {
+    linie();
+    if (!name) {
+      zeile("BIOGRAFIEN DER MFS-FÜHRUNG");
+      wahl(w.biografien.map(b => [b.name + ", " + b.kurz, "BIOGRAFIE " + b.name]));
+      zeile("Zu " + w.personen.length + " Personen gibt es Verweise zum Bundesarchiv.", "dim");
+      return zeile("LEBENSLAUF MIT:  BIOGRAFIE <NAME>", "dim");
+    }
+    // Ganze Wörter gehen vor: WOLF meint Markus Wolf, nicht Wolfgang Schwanitz.
+    const worte = glatt(name).split(" "), ganz = t => worte.every(x => (" " + glatt(t) + " ").includes(" " + x + " "));
+    const passt = w.personen.some(p => ganz(p[0])) ? ganz : t => worte.every(x => enthaelt(t, x));
+    const eigene = w.biografien.filter(b => passt(b.name)), amtlich = w.personen.filter(p => passt(p[0]));
+    if (!eigene.length && !amtlich.length) {
+      zeile("KEIN LEBENSLAUF ZU " + name.toUpperCase() + ".");
+      return zeile("Enthalten sind nur Führungskräfte. Andere Personen: PERSON SUCHEN <NAME>.", "dim");
+    }
+    if (eigene.length > 1) {
+      return wahl(eigene.map(b => [b.name + ", " + b.kurz, "BIOGRAFIE " + b.name]));
+    }
+    eigene.forEach(b => {
+      blatt([strich("═"), "  B I O G R A F I E   –   " + b.name.toUpperCase(), strich("═"),
+        "  " + fuellen("GEBOREN", 14, 14) + b.geboren, "  " + fuellen("GESTORBEN", 14, 14) + (b.gestorben || "nicht angegeben"),
+        "  " + fuellen("FUNKTION", 14, 14) + b.amt, strich("─")]
+        .concat(b.leben.map(([jahr, text]) => "  " + fuellen(jahr, 14, 14) + text),
+          [strich("─"), "  Quelle: MfS-Lexikon, Stasi-Unterlagen-Archiv im Bundesarchiv", strich("═")]));
+    });
+    if (!eigene.length) zeile("HIER NUR ALS VERWEIS VORHANDEN:");
+    verweise(amtlich.map(p => [p[0], lexikonPfad(p[1])]));
+  });
+}
+function kreis(ort) {
+  mitWissen("KREIS", ort || "", w => {
+    linie();
+    const bezirke = Object.keys(w.kreise);
+    const quellen = () => quelle("Liste der Einrichtungen der Staatssicherheit (Wikipedia). Adressen und Zahlen sind lückenhaft.");
+    if (!ort) {
+      zeile("KREIS- UND OBJEKTDIENSTSTELLEN NACH BEZIRKEN");
+      wahl(bezirke.map(b => [b + " (" + w.kreise[b].length + ")", "KREIS BEZIRK " + b]));
+      return quellen();
+    }
+    const nurBezirk = /^bezirk\s+/i.test(ort), q = glatt(ort.replace(/^bezirk\s+/i, ""));
+    const alle = [].concat(...bezirke.map(b => w.kreise[b].map(k => k.concat(b))));
+    const name = k => glatt(k[0].slice(3));
+    const genau = alle.filter(k => name(k) === q || glatt(k[0]) === q);
+    const funde = nurBezirk ? [] : genau.length ? genau : alle.filter(k => enthaelt(k[0], q) || enthaelt(k[1], q));
+    const bezirk = bezirke.filter(b => enthaelt(b, q));
+    if (funde.length > 3) {
+      zeile("MEHRERE DIENSTSTELLEN PASSEN:");
+      wahl(funde.map(k => [k[0] + " (" + k[4] + ")", "KREIS " + k[0]]));
+      return quellen();
+    }
+    funde.forEach(k => {
+      zeile("");
+      zeile(k[0].replace(/^KD/, "KREISDIENSTSTELLE").replace(/^OD/, "OBJEKTDIENSTSTELLE").toUpperCase(), "invers");
+      [["ADRESSE", k[1]], ["BEZIRK", k[4]], ["HAUPTAMTLICHE", k[2]], ["IM", k[3]]]
+        .forEach(([titelText, wert]) => zeile("  " + fuellen(titelText, 18, 16) + (wert || "nicht angegeben")));
+    });
+    if (nurBezirk) bezirk.forEach(b => {
+      const nr = EINTRAEGE.find(e => e[1] === "BV" && e[2].replace(" *", "") === b);
+      zeile("BEZIRKSVERWALTUNG " + b.toUpperCase() + (nr ? "  (SCHLÜSSEL " + nr[0] + (nr[2].includes("*") ? ", VERMUTET" : "") + ")" : ""));
+      wahl(w.kreise[b].map(k => [k[0], "KREIS " + k[0]]));
+    });
+    if (!funde.length && !(nurBezirk && bezirk.length)) {
+      zeile("KEINE DIENSTSTELLE MIT DIESEM NAMEN.");
+      return zeile("Bitte die Kreisstadt eingeben. 'KREIS' zeigt alle Bezirke.", "dim");
+    }
+    quellen();
+    if (funde.length) wieWeiter([...new Set(funde.map(k => k[4]))].map(b => ["ALLE DIENSTSTELLEN IM BEZIRK " + b.toUpperCase(), "KREIS BEZIRK " + b]));
+  });
+}
+function chronik(jahr) {
+  mitWissen("CHRONIK", jahr || "", w => {
+    linie();
+    const funde = w.chronik.filter(c => !jahr || c[0].slice(-4) === jahr);
+    zeile("CHRONIK DES MFS" + (jahr ? " " + jahr : ""));
+    if (!funde.length) {
+      const nah = [...new Set(w.chronik.map(c => c[0].slice(-4)))].sort((a, b) => Math.abs(a - jahr) - Math.abs(b - jahr)).slice(0, 2);
+      return zeile("KEIN EINTRAG ZU DIESEM JAHR. NÄCHSTE JAHRE: " + nah.sort().join(" UND ") + ".");
+    }
+    funde.forEach(c => zeile(fuellen(c[0], 13, 13) + c[1]));
+    quelle("MfS-Lexikon (Bundesarchiv), Wikipedia. Auswahl, nicht vollständig.");
+  });
+}
+function akteneinsicht() {
+  mitWissen("AKTENEINSICHT", "", w => {
+    linie();
+    zeile("AKTENEINSICHT BEIM STASI-UNTERLAGEN-ARCHIV", "invers");
+    w.akteneinsicht.forEach(([ueberschrift, punkte]) => {
+      zeile("");
+      zeile(ueberschrift.toUpperCase());
+      punkte.forEach(t => zeile("  - " + t));
+    });
+    zeile("");
+    verweise([["INFORMATIONEN UND PAPIERANTRAG (PDF)", "akteneinsicht-fuer-privatpersonen/"], ["ONLINE-ANTRAG", "akteneinsicht-fuer-privatpersonen/online-antrag/"]]);
+    zeile("STAND: 27.12.2026. Es gelten die Angaben des Bundesarchivs.", "dim");
+  });
+}
+
 /* ---------- Befehle und Eingabe ---------- */
+function fragen(text, dann) {
+  erwartet = { text, dann };
+  frage(text);
+  fokus();
+}
 function suchen(name) {
   if (name) return abfrage(name);
-  nameErwartet = true;
-  frage("NAME DER PERSON:");
+  zeile("NACHNAME ODER NACHNAME, VORNAME. ZUM EINGRENZEN AUCH DAS GEBURTSJAHR.", "dim");
+  fragen("NAME DER PERSON:", abfrage);
 }
 function hilfe() {
   linie();
-  [["PERSON SUCHEN <NAME>", "Person suchen, z. B. PERSON SUCHEN MEIER, HANS (auch: NAME SUCHEN)"],
+  [["MENÜ", "Übersicht aller Themen zum Auswählen"],
+    ["ENTER", "eine Bildschirmseite weiter (auch: WEITER)"],
+    ["ZURÜCK", "vorige Seite (auch: Z oder ESC)"],
+    ["PERSON SUCHEN <NAME>", "Person suchen, z. B. PERSON SUCHEN MEIER, HANS (auch: NAME SUCHEN)"],
     ["NAME SUCHEN <NAME> <JAHR>", "eingrenzen, auch mit 12.03.1950"],
     ["AUSKUNFT <NUMMER>", "Auskunft zu einem Treffer, z. B. AUSKUNFT 2"],
     ["AKTE <NUMMER>", "Person und Einheit auf einem Blatt"],
@@ -579,6 +910,13 @@ function hilfe() {
     ["EINHEITEN", "Grafik aller Diensteinheiten"],
     ["EINHEIT <NUMMER>", "Grafik einer Einheit, z. B. EINHEIT 97 01 00"],
     ["MITGLIEDER <NUMMER>", "Namen einer Einheit, z. B. MITGLIEDER 97 01 00"],
+    ["NOTIZ <NUMMER> <TEXT>", "eigene Notiz zur Person speichern (ohne Text: Notizen zeigen)"],
+    ["PKZ <NUMMER>", "Personenkennzahl eines Treffers erklären und prüfen"],
+    ["LEXIKON <WORT>", "Begriffe und Abkürzungen, z. B. LEXIKON OIBE"],
+    ["BIOGRAFIE <NAME>", "Lebensläufe der MfS-Führung, z. B. BIOGRAFIE MIELKE"],
+    ["KREIS <ORT>", "Kreisdienststelle und Bezirk, z. B. KREIS GOTHA"],
+    ["CHRONIK <JAHR>", "Geschichte des MfS (ohne Jahr: alles)"],
+    ["AKTENEINSICHT", "So beantragt man Einsicht in Stasi-Akten"],
     ["FARBE", "Zwischen Grün und Gelb wechseln"],
     ["PFEIL HOCH", "letzten Befehl wiederholen"],
     ["CLS", "Bildschirm löschen"],
@@ -613,6 +951,17 @@ const befehle = [
   [/^einheiten$/i, () => einheit("")],
   [/^einheit\s+([\d ]+)$/i, m => einheit(m[1])],
   [/^mitglieder\s+([\d ]+)$/i, m => mitglieder(m[1])],
+  [/^notiz(?:en)?(?:\s+(\d+))?(?:\s+([\s\S]+))?$/i, m => notiz(m[1], m[2])],
+  [/^pkz\s+([\d ]+)$/i, m => pkz(m[1])],
+  [/^pkz$/i, () => pkz("")],
+  [/^lexikon(?:\s+(.+))?$/i, m => lexikon(m[1])],
+  [/^(?:biografie|biographie)n?(?:\s+(.+))?$/i, m => biografie(m[1])],
+  [/^kreise?(?:\s+(.+))?$/i, m => kreis(m[1])],
+  [/^chronik(?:\s+(\d{4}))?$/i, m => chronik(m[1])],
+  [/^akteneinsicht$/i, akteneinsicht],
+  [/^(?:men(?:ü|ue|u)|m)$/i, menue],
+  [/^(?:zur(?:ü|ue)ck|z)$/i, zurueck],
+  [/^(?:weiter|w)$/i, blaettern],
   [/^farbe$/i, () => document.body.classList.toggle("gelb")],
   [/^cls$/i, () => { schirm.textContent = ""; }],
   [/^(?:hilfe|befehle|dir|help|\?)$/i, hilfe],
@@ -631,9 +980,38 @@ function ausfuehren(t) {
   zeile("UNBEKANNTER BEFEHL. 'HILFE' ZEIGT ALLE BEFEHLE.");
 }
 
+const OHNE_SEITE = /^(?:farbe|cls|drucken|zur(?:ü|ue)ck|z|weiter|w|abmelden|exit)$/i;
+function befehl(t) {
+  if (verlauf[verlauf.length - 1] !== t) verlauf.push(t);
+  stelle = verlauf.length;
+  if (!OHNE_SEITE.test(t)) {
+    neueSeite();
+    anker = zeile("BEFEHL: " + t.toUpperCase(), "dim");
+  }
+  ausfuehren(t);
+  leiste();
+}
+function antworten(ja) {
+  if (!dialog || wartet) return;
+  const d = dialog;
+  dialog = null;
+  frage("BEFEHL:");
+  ankern(zeile(d.text + " (J/N)? " + (ja ? "J" : "N"), "dim"));
+  ja ? d.ja() : d.nein();
+  zumEnde();
+}
+$("ja").onclick = () => antworten(true);
+$("nein").onclick = () => antworten(false);
+$("zurueck").onclick = () => { if (!wartet) zurueck(); };
+$("menue").onclick = () => { if (!wartet) befehl("MENÜ"); };
+$("mehr").onclick = blaettern;
+addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet && seiten.length) zurueck(); });
+
 // Bei Tippfehlern im ersten Wort nachfragen (vertauschte, fehlende, falsche Buchstaben).
 const WOERTER = ["organisation", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
-  "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden"];
+  "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
+  "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "akteneinsicht",
+  "menü", "zurück", "weiter"];
 function abstand(a, b) {
   const d = [];
   for (let i = 0; i <= a.length; i++) {
@@ -686,23 +1064,19 @@ $("eingabezeile").addEventListener("submit", e => {
   if (wartet) return;
   const roh = eingabe.value, t = roh.trim();
   eingabe.value = "";
-  if (sitzung && nameErwartet) {
-    nameErwartet = false;
+  if (sitzung && erwartet) {
+    const e = erwartet;
+    erwartet = null;
     frage("BEFEHL:");
-    zeile("NAME DER PERSON: " + t.toUpperCase(), "dim");
-    if (!t) return;
-    return abfrage(t);
+    if (!t) return zeile("ABGEBROCHEN.");
+    if (handy) eingabe.blur();
+    ankern(zeile(e.text + " " + t.toUpperCase(), "dim"));
+    return e.dann(t);
   }
-  if (dialog) {
-    const d = dialog, a = t.toUpperCase();
-    if (!a) return;
-    dialog = null;
-    frage("BEFEHL:");
-    zeile(d.text + " (J/N)? " + a, "dim");
-    if (a === "J" || a === "JA") return d.ja();
-    if (a === "N" || a === "NEIN") return d.nein();
-    // Alles andere beendet den Dialog und gilt als neuer Befehl.
-  }
+  if (sitzung && handy) eingabe.blur();
+  if (sitzung && !t) return blaettern();
+  // Alles außer J und N gilt als neuer Befehl; die Frage wartet dann auf der vorigen Seite.
+  if (dialog && /^(?:j|ja|n|nein)$/i.test(t)) return antworten(/^j/i.test(t));
   if (!t) return;
   if (!sitzung && vorgang) {
     if (/^abbruch$/i.test(t)) return abmelden("ANMELDUNG ABGEBROCHEN.");
@@ -744,14 +1118,10 @@ $("eingabezeile").addEventListener("submit", e => {
       codeFrage(r.vorgang);
     });
   }
-  zeile("BEFEHL: " + t.toUpperCase(), "dim");
-  if (/^\d$/.test(t) && auswahl[t - 1]) return auswahl[t - 1].click();
-  auswahl = [];
-  if (verlauf[verlauf.length - 1] !== t) verlauf.push(t);
-  stelle = verlauf.length;
-  ausfuehren(t);
+  if (/^\d{1,3}$/.test(t) && auswahl[t - 1]) return auswahl[t - 1].click();
+  befehl(t);
 });
-addEventListener("click", () => { if (!String(getSelection())) eingabe.focus({ preventScroll: true }); });
+addEventListener("click", e => { if (!String(getSelection()) && !(handy && e.target.closest("button, a"))) fokus(); });
 
 // Begrüßung nach der Anmeldung, Buchstabe für Buchstabe.
 function begruessen(name) {
@@ -770,15 +1140,15 @@ function begruessen(name) {
     if (z < zeilen.length) return setTimeout(weiter, d ? 25 : 250);
     wartet = false;
     $("eingabezeile").classList.remove("wartet");
-    eingabe.focus({ preventScroll: true });
-    zumEnde();
+    menue();
+    fokus();
   };
   weiter();
 }
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 27.12.26, 19:41", "dim");
+  zeile("STAND 27.12.26, 19:59", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
@@ -794,6 +1164,7 @@ if (gemerkt()) {
     $("status").textContent = "ANGEMELDET: " + benutzer.toUpperCase();
     uhrStarten(r.rest);
     zeile("SITZUNG FORTGESETZT, " + benutzer.toUpperCase() + ".");
+    menue();
   });
 } else if (codeGemerkt() && sperreBis <= Date.now()) {
   $("status").textContent = "NICHT ANGEMELDET";

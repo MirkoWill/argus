@@ -11,12 +11,16 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="app.css?v=7358cbf184">
+<link rel="stylesheet" href="app.css?v=403151b1b5">
 </head>
 <body>
 <header><span>KC2027 - SYSTEM ARGUS</span><span id="status">NICHT ANGEMELDET</span></header>
 <main id="schirm" aria-live="polite"></main>
 <form id="eingabezeile" autocomplete="off">
+  <div id="leiste" hidden>
+    <button type="button" id="ja" hidden>JA</button><button type="button" id="nein" hidden>NEIN</button>
+    <button type="button" id="zurueck" hidden>◄ ZURÜCK</button><button type="button" id="menue">MENÜ</button><button type="button" id="mehr" hidden></button>
+  </div>
   <label for="eingabe" id="frage">BENUTZERNAME:</label>
   <span id="feld">
     <input id="eingabe" type="text" spellcheck="false" autofocus aria-label="Eingabe">
@@ -24,6 +28,6 @@
   </span>
 </form>
 <footer><span>HILFE = ALLE BEFEHLE</span><span id="uhr">NUR FÜR BERECHTIGTE NUTZER</span></footer>
-<script src="app.js?v=7358cbf184"></script>
+<script src="app.js?v=403151b1b5"></script>
 </body>
 </html>
