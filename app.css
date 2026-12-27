@@ -46,4 +46,4 @@
   .netz { color:var(--fg); display:inline-block; border:1px solid var(--dim); padding:0 10px; margin:4px 0 4px 2ch; text-decoration:none; }
   .netz:hover, .netz:focus-visible { background:var(--fg); color:var(--bg); text-shadow:none; }
   @media print { .netz { display:none; } }
-  @media screen and (max-width:600px) { #schirm { font-size:13px; } header, footer { gap:0 16px; font-size:15px; } }
+  @media screen and (max-width:600px) { #schirm { font-size:min(13px, calc((100vw - 32px) / 29.3)); } header, footer { gap:0 16px; font-size:15px; } }

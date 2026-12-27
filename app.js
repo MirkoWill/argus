@@ -16,17 +16,47 @@ const runter = () => {
 };
 const zumEnde = () => { runter(); requestAnimationFrame(runter); setTimeout(runter, 150); };
 if (window.ResizeObserver) new ResizeObserver(runter).observe(schirm);
-addEventListener("resize", runter);
+// Nur wenn die Tastatur aufgeht oder das Handy gedreht wird. Die Browserleiste löst beim Lesen auch "resize" aus.
+let masse = [innerWidth, innerHeight];
+addEventListener("resize", () => {
+  const [b, h] = masse;
+  masse = [innerWidth, innerHeight];
+  if (innerWidth !== b || h - innerHeight > 120) zumEnde();
+});
+// Auf schmalen Schirmen (Handy) ist alles 48 statt 60 Zeichen breit; app.css passt die Schrift dazu an.
+const schmal = () => innerWidth <= 600;
+const strich = zeichen => zeichen.repeat(schmal() ? 48 : 60);
+const fuellen = (text, breit, eng) => (text + " ").padEnd(schmal() ? eng : breit, ".") + " ";
+// Umgebrochene Zeilen rücken unter ihren Textanfang ein (auch hinter "- " und "NAME ..... ").
+function einzug(d, text) {
+  const n = text.match(/^(?:[^.]*\.{2,} | *(?:[-·] )?)/)[0].length;
+  if (!n || text.includes("\n")) return;
+  d.style.paddingLeft = n + "ch";
+  d.style.textIndent = -n + "ch";
+}
+function blatt(zeilen) {
+  schirm.querySelectorAll(".druckbar").forEach(e => e.classList.remove("druckbar"));
+  const block = document.createElement("div");
+  block.className = "druckbar";
+  zeilen.join("\n").split("\n").forEach(text => {
+    const d = document.createElement("div");
+    d.textContent = text || " ";
+    einzug(d, text);
+    block.appendChild(d);
+  });
+  schirm.appendChild(block);
+}
 const frage = text => { $("frage").textContent = text; };
 function zeile(text, klasse) {
   const d = document.createElement("div");
   d.textContent = text || " ";
   if (klasse) d.className = klasse;
+  einzug(d, d.textContent);
   schirm.appendChild(d);
   zumEnde();
   return d;
 }
-const linie = () => zeile("─".repeat(60), "dim");
+const linie = () => zeile(strich("─"), "dim");
 
 // Solange der Rechner arbeitet, gibt es keine Eingabeaufforderung.
 function server(funktion, args, weiter) {
@@ -135,8 +165,8 @@ function titel(s) {
   const geb = feld(s, "Geburtsdatum");
   return [feld(s, "Name"), feld(s, "Vorname")].filter(Boolean).join(", ") + (geb ? "   * " + geb : "");
 }
-const angaben = (s, ohne, einzug) => kopf
-  .map((k, i) => s[i] && !ohne.includes(k) ? einzug + (k.toUpperCase() + " ").padEnd(26, ".") + " " + s[i] : "")
+const angaben = (s, ohne, rand) => kopf
+  .map((k, i) => s[i] && !ohne.includes(k) ? rand + fuellen(k.toUpperCase(), 26, 22) + s[i] : "")
   .filter(Boolean).join("\n");
 function abfrage(name) {
   server("webSuche", [sitzung, name], r => {
@@ -181,23 +211,18 @@ function auskunft(nr) {
   const s = treffer[nr - 1];
   if (!s) return zeile("KEIN TREFFER MIT DIESER NUMMER.");
   vermerken("AUSKUNFT", titel(s));
-  schirm.querySelectorAll(".druckbar").forEach(e => e.classList.remove("druckbar"));
-  const block = document.createElement("div");
-  block.className = "druckbar";
-  block.textContent = [
-    "═".repeat(60),
+  blatt([
+    strich("═"),
     "  A U S K U N F T   –   TREFFER " + nr,
-    "═".repeat(60),
+    strich("═"),
     angaben(s, [], "  "),
-    ...(einheitName(feld(s, "Diensteinheit-Nr.")) ? ["  " + "EINHEIT LT. SCHLÜSSEL ".padEnd(26, ".") + " " + einheitName(feld(s, "Diensteinheit-Nr."))] : []),
-    "─".repeat(60),
+    ...(einheitName(feld(s, "Diensteinheit-Nr.")) ? ["  " + fuellen("EINHEIT LT. SCHLÜSSEL", 26, 22) + einheitName(feld(s, "Diensteinheit-Nr."))] : []),
+    strich("─"),
     "  ABGEFRAGT VON: " + benutzer,
     "  STAND DER ABFRAGE: " + new Date().toLocaleString("de-DE"),
-    "  HINWEIS: Namensgleichheit ist kein Identitätsnachweis. Bitte",
-    "  Geburtsdatum und weitere Angaben prüfen.",
-    "═".repeat(60)
-  ].join("\n");
-  schirm.appendChild(block);
+    "  HINWEIS: Namensgleichheit ist kein Identitätsnachweis. Bitte Geburtsdatum und weitere Angaben prüfen.",
+    strich("═")
+  ]);
   letzte = nr;
   netzLink(s, "");
   zumEnde();
@@ -219,22 +244,17 @@ function akte(n) {
       .concat(info.leitung.length ? ["", "  LEITUNG:"].concat(info.leitung.map(l => "  " + l)) : [])
       .concat(info.personal ? ["", "  PERSONALBESTAND: " + info.personal] : [])
       .concat(["", "  Quelle: MfS-Handbuch 1989 (BStU / Bundesarchiv), S. " + info.seite]);
-    schirm.querySelectorAll(".druckbar").forEach(x => x.classList.remove("druckbar"));
-    const block = document.createElement("div");
-    block.className = "druckbar";
-    block.textContent = [
-      "═".repeat(60), "  A K T E   –   " + titel(s).toUpperCase(), "═".repeat(60),
+    blatt([
+      strich("═"), "  A K T E   –   " + titel(s).toUpperCase(), strich("═"),
       "  ANGABEN ZUR PERSON", angaben(s, [], "  "),
-      "─".repeat(60),
+      strich("─"),
       "  DIENSTEINHEIT " + (nr ? punkte(nr) + "  " + einheitName(nr) : "nicht angegeben"),
     ].concat(nr ? teil : [], [
-      "─".repeat(60),
-      "  Die Angaben zur Diensteinheit beschreiben die Einheit, nicht",
-      "  die Tätigkeit dieser Person.",
+      strich("─"),
+      "  Die Angaben zur Diensteinheit beschreiben die Einheit, nicht die Tätigkeit dieser Person.",
       "  Namensgleichheit ist kein Identitätsnachweis.",
       "  ERSTELLT VON: " + benutzer + "   " + new Date().toLocaleString("de-DE"),
-      "═".repeat(60)]).join("\n");
-    schirm.appendChild(block);
+      strich("═")]));
     letzte = nummer;
     const b = document.createElement("button");
     b.type = "button";
@@ -304,7 +324,8 @@ function organigramm() {
     const max = Math.max(1, ...EINTRAEGE.map(e => zaehlen(e[0])));
     let erfasst = 0;
     linie();
-    zeile("ORGANISATION DES MfS, STAND 1989     (ZAHL = EINTRÄGE IM DATENBESTAND)", "invers");
+    zeile("ORGANISATION DES MfS, STAND 1989", "invers");
+    zeile("Zahl = Einträge im Datenbestand", "dim");
     GLIEDERUNG.forEach(([kopfzeile, liste]) => {
       zeile("");
       zeile("╔ " + kopfzeile);
@@ -314,8 +335,8 @@ function organigramm() {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "treffer";
-        b.textContent = (i === liste.length - 1 ? "╚═ " : "╟─ ") + kurz.padEnd(12) + lang.padEnd(27) +
-          String(n).padStart(6) + "  " + "█".repeat(n ? Math.max(1, Math.round(n / max * 16)) : 0);
+        b.textContent = (i === liste.length - 1 ? "╚═ " : "╟─ ") + kurz.padEnd(schmal() ? 10 : 12) + lang.padEnd(schmal() ? 28 : 29) +
+          String(n).padStart(6) + (schmal() ? "" : "  " + "█".repeat(n ? Math.max(1, Math.round(n / max * 14)) : 0));
         b.onclick = () => { if (wartet) return; zeile("BEFEHL: EINHEIT " + punkte(nr), "dim"); einheit(nr); };
         schirm.appendChild(b);
       });
@@ -391,9 +412,9 @@ function dossier(eingegeben) {
     linie();
     const kopfzeilen = ["DIENSTEINHEIT " + punkte(r.nr) + "  " + einheitName(r.nr), ""];
     if (e && e[1] !== "BV" && e[0] !== r.nr.slice(0, e[0].length)) kopfzeilen.pop();
-    if (info) kopfzeilen.push("DIENSTSITZ ............. " + info.sitz);
-    kopfzeilen.push("EINTRÄGE IM BESTAND .... " + r.gesamt);
-    if (info) kopfzeilen.push("QUELLE ................. MfS-Handbuch 1989, S. " + info.seite);
+    if (info) kopfzeilen.push(fuellen("DIENSTSITZ", 24, 21) + info.sitz);
+    kopfzeilen.push(fuellen("EINTRÄGE IM BESTAND", 24, 21) + r.gesamt);
+    if (info) kopfzeilen.push(fuellen("QUELLE", 24, 21) + "MfS-Handbuch 1989, S. " + info.seite);
     else kopfzeilen.push("ZU DIESER NUMMER LIEGEN KEINE ANGABEN AUS DEM HANDBUCH VOR.");
     stueckweise(kopfzeilen, () => weiter(0));
   });
@@ -406,8 +427,11 @@ function balken(werte, gesamt, name, klick) {
   const max = Math.max(...werte.map(w => w[1]));
   werte.forEach(([k, n]) => {
     const lang = Math.max(1, Math.round(n / max * 30));
-    const text = "  " + name(k).padEnd(34).slice(0, 34) + " " + "█".repeat(lang).padEnd(31) + String(n).padStart(6) +
-      (n / gesamt * 100).toFixed(1).replace(".", ",").padStart(7) + " %";
+    const zahlen = String(n).padStart(6) + (n / gesamt * 100).toFixed(1).replace(".", ",").padStart(6) + " %";
+    const spalte = (text, breite) => (text.length > breite ? text.slice(0, breite - 1) + "…" : text).padEnd(breite);
+    // Schmal: Balken unter der Zeile statt daneben
+    const text = schmal() ? "  " + spalte(name(k), 32) + zahlen + "\n  " + "█".repeat(lang)
+      : "  " + spalte(name(k), 34) + " " + "█".repeat(lang).padEnd(31) + zahlen;
     if (!klick) return zeile(text);
     const b = document.createElement("button");
     b.type = "button";
@@ -544,29 +568,28 @@ function suchen(name) {
 }
 function hilfe() {
   linie();
-  zeile([
-    "BEFEHL                  WIRKUNG",
-    "PERSON SUCHEN <NAME>    Person suchen, z. B. PERSON SUCHEN MEIER, HANS",
-    "NAME SUCHEN <NAME>      dasselbe",
-    "AUSKUNFT <NUMMER>       Auskunft zu einem Treffer, z. B. AUSKUNFT 2",
-    "DRUCKEN <NUMMER>        Auskunft drucken (ohne Nummer: die letzte)",
-    "FARBE                   Zwischen Grün und Gelb wechseln",
-    "WEB-SUCHE ZU AUSKUNFT <NUMMER>   Claude oder Startpage fragen",
-    "                        kurz: WEBSUCHE <NUMMER>, ohne Nummer: letzte Auskunft",
-    "                        Zusatzwörter möglich: WEBSUCHE 2 Berlin",
-    "ORGANISATION            Aufbau des MfS mit Zahlen",
-    "ORGANISATION <nr>       Angaben zu einer Diensteinheit (J/N)",
-    "DIENSTEINHEIT <nr>      Dossier, Schritt für Schritt (J/N)",
-    "AKTE <NUMMER>           Person und Einheit auf einem Blatt",
-    "NAME SUCHEN <name> <jahr>   eingrenzen, auch mit 12.03.1950",
-    "PFEIL HOCH              letzten Befehl wiederholen",
-    "EINHEITEN               Grafik aller Diensteinheiten",
-    "EINHEIT <NUMMER>        Grafik einer Einheit, z. B. EINHEIT 97 01 00",
-    "MITGLIEDER <NUMMER>     Namen einer Einheit, z. B. MITGLIEDER 97 01 00",
-    "CLS                     Bildschirm löschen",
-    "HILFE                   Diese Liste (auch: BEFEHLE, DIR, ?)",
-    "ABMELDEN                Sitzung beenden (auch: EXIT)"
-  ].join("\n"));
+  [["PERSON SUCHEN <NAME>", "Person suchen, z. B. PERSON SUCHEN MEIER, HANS (auch: NAME SUCHEN)"],
+    ["NAME SUCHEN <NAME> <JAHR>", "eingrenzen, auch mit 12.03.1950"],
+    ["AUSKUNFT <NUMMER>", "Auskunft zu einem Treffer, z. B. AUSKUNFT 2"],
+    ["AKTE <NUMMER>", "Person und Einheit auf einem Blatt"],
+    ["DRUCKEN <NUMMER>", "Auskunft drucken (ohne Nummer: die letzte)"],
+    ["WEBSUCHE <NUMMER>", "Claude oder Startpage fragen (ohne Nummer: letzte Auskunft). Zusatzwörter möglich: WEBSUCHE 2 BERLIN"],
+    ["ORGANISATION", "Aufbau des MfS mit Zahlen"],
+    ["ORGANISATION <NUMMER>", "Angaben zu einer Diensteinheit, Schritt für Schritt (J/N)"],
+    ["EINHEITEN", "Grafik aller Diensteinheiten"],
+    ["EINHEIT <NUMMER>", "Grafik einer Einheit, z. B. EINHEIT 97 01 00"],
+    ["MITGLIEDER <NUMMER>", "Namen einer Einheit, z. B. MITGLIEDER 97 01 00"],
+    ["FARBE", "Zwischen Grün und Gelb wechseln"],
+    ["PFEIL HOCH", "letzten Befehl wiederholen"],
+    ["CLS", "Bildschirm löschen"],
+    ["HILFE", "Diese Liste (auch: BEFEHLE, DIR, ?)"],
+    ["ABMELDEN", "Sitzung beenden (auch: EXIT)"]
+  ].forEach(([befehl, wirkung]) => {
+    if (schmal()) { zeile(befehl); return zeile("  " + wirkung, "dim"); }
+    const d = zeile(befehl.padEnd(28) + wirkung);
+    d.style.paddingLeft = "28ch";
+    d.style.textIndent = "-28ch";
+  });
   linie();
 }
 function drucken(nr) {
@@ -755,7 +778,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 27.12.26, 19:36", "dim");
+  zeile("STAND 27.12.26, 19:41", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
