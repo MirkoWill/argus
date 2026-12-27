@@ -75,7 +75,7 @@ function leiste() {
 addEventListener("scroll", () => leiste(), { passive: true });
 // Am Handy verdeckt die Tastatur den halben Text. Nach der Anmeldung öffnet sie sich nur beim Tippen auf die Eingabezeile.
 const handy = matchMedia("(pointer:coarse)").matches;
-const fokus = () => { if (!handy || !sitzung || erwartet) eingabe.focus({ preventScroll: true }); };
+const fokus = () => { if (!handy || (sitzung ? erwartet : vorgang || benutzer || !geraet())) eingabe.focus({ preventScroll: true }); };
 // Nummerierte Auswahl: Zahl eingeben oder antippen. Ziel ist ein Befehl oder eine Funktion.
 function wahl(liste) {
   liste.forEach(([text, ziel]) => {
@@ -181,7 +181,82 @@ function aufruf(funktion, args) {
   return fetch(API, { method: "POST", credentials: "omit", body: JSON.stringify({ f: funktion, a: args }) }).then(r => r.json());
 }
 
+/* ---------- Fingerabdruck: das Gerät beweist, dass es seinen Schlüssel hat ---------- */
+// Gemerkt wird nur die Kennung, nie ein Passwort. "nein" heißt: nicht wieder fragen.
+const lager = wert => { try { if (wert === undefined) return localStorage.getItem("argus_geraet") || ""; wert ? localStorage.setItem("argus_geraet", wert) : localStorage.removeItem("argus_geraet"); } catch (e) { /* Speicher gesperrt */ } return ""; };
+const geraet = () => (/^[\w-]{20,300}$/.test(lager()) ? lager() : "");
+const aus64 = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), z => z.charCodeAt(0));
+const in64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const kannFinger = async () => { try { return !(window.google && google.script) && !!window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch (e) { return false; } };
+const geraetName = () => ((navigator.userAgent.match(/Android|iPhone|iPad|Windows|Macintosh|Linux/) || ["Gerät"])[0] + " " + new Date().toLocaleDateString("de-DE")).replace("ä", "ae");
+async function geraetFragen() {
+  if (!handy || lager() || !await kannFinger() || !sitzung || dialog || erwartet) return;
+  frageJN("DIESES HANDY MERKEN UND KÜNFTIG PER FINGER ANMELDEN", geraetMerken, () => { lager("nein"); zeile("GUT. SPÄTER GEHT ES MIT:  GERÄT MERKEN", "dim"); });
+}
+async function geraetMerken() {
+  if (!await kannFinger()) return zeile("DIESES GERÄT KANN DAS NICHT. BITTE ZUERST EINE BILDSCHIRMSPERRE EINRICHTEN.", "invers");
+  if (geraet()) return zeile("DIESES GERÄT IST SCHON GEMERKT. AUFHEBEN MIT:  GERÄT VERGESSEN");
+  server("webGeraet", [sitzung], async r => {
+    if (!r.ok) return r.abgemeldet ? abmelden(r.grund.toUpperCase()) : zeile(r.grund.toUpperCase());
+    let c;
+    try {
+      c = await navigator.credentials.create({ publicKey: { challenge: aus64(r.aufgabe), rp: { id: location.hostname, name: "KC2027 - System ARGUS" },
+        user: { id: new TextEncoder().encode(r.nutzer), name: benutzer, displayName: benutzer }, pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+        authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" }, attestation: "none", timeout: 120000 } });
+    } catch (e) { return zeile("ABGEBROCHEN. NOCH EINMAL MIT:  GERÄT MERKEN", "invers"); }
+    if (!sitzung) return;
+    server("webGeraet", [sitzung, { client: in64(c.response.clientDataJSON), daten: in64(c.response.getAuthenticatorData()), name: geraetName() }], a => {
+      if (!a.ok) return a.abgemeldet ? abmelden(a.grund.toUpperCase()) : zeile(a.grund.toUpperCase(), "invers");
+      lager(in64(c.rawId));
+      zeile("GEMERKT. AB JETZT GENÜGT DER FINGER, " + a.tage + " TAGE LANG.", "invers");
+      zeile("Handy verloren? In der Tabelle Steuerung im Blatt Geräte die Zeile löschen.", "dim");
+    });
+  });
+}
+function geraetVergessen() {
+  const war = geraet();
+  lager("nein");
+  zeile(war ? "VERGESSEN. HIER GILT WIEDER PASSWORT UND CODE." : "DIESES GERÄT WAR NICHT GEMERKT.", "invers");
+}
+let fingerLaeuft = false;
+function fingerAnmelden() {
+  if (fingerLaeuft || wartet || sitzung || eingabe.disabled || !geraet()) return;
+  server("webFingerStart", [], async r => {
+    if (r.gesperrt) return sperren(r.gesperrt);
+    if (!r.ok) return zeile(r.grund.toUpperCase(), "invers");
+    fingerLaeuft = true;
+    let c;
+    try {
+      c = await navigator.credentials.get({ publicKey: { challenge: aus64(r.aufgabe), rpId: location.hostname, userVerification: "required", timeout: 120000,
+        allowCredentials: [{ type: "public-key", id: aus64(geraet()), transports: ["internal"] }] } });
+    } catch (e) { return zeile("KEIN FINGERABDRUCK. BITTE KNOPF ANTIPPEN ODER BENUTZERNAMEN EINGEBEN.", "dim"); } finally { fingerLaeuft = false; }
+    if (sitzung) return;
+    server("webFinger", [{ id: in64(c.rawId), client: in64(c.response.clientDataJSON), daten: in64(c.response.authenticatorData), unterschrift: in64(c.response.signature) }], a => {
+      if (a.gesperrt) return sperren(a.gesperrt);
+      if (a.ok) return angemeldet(a);
+      zeile(a.grund.toUpperCase(), "invers");
+      if (a.vergessen) { lager(""); anmeldung(); }
+    });
+  });
+}
+
 /* ---------- Anmeldung ---------- */
+function angemeldet(r) {
+  vorgang = "";
+  codeMerken("");
+  sitzung = r.sitzung;
+  benutzer = r.name;
+  merken(sitzung);
+  uhrStarten(r.rest);
+  eingabe.type = "text";
+  eingabe.inputMode = "text";
+  eingabe.style.textTransform = "";
+  schirm.textContent = "";
+  auswahl = [];
+  frage("BEFEHL:");
+  $("status").textContent = "ANGEMELDET: " + benutzer.toUpperCase();
+  begruessen(benutzer);
+}
 // Countdown unten rechts; die Sitzung übersteht ein Neuladen der Seite.
 let ende = 0, sperreBis = Date.now() + (Number("__SPERRE__") || 0) * 1000;
 const merken = wert => { try { wert ? localStorage.setItem("argus", wert) : localStorage.removeItem("argus"); } catch (e) { /* Speicher gesperrt */ } };
@@ -233,6 +308,8 @@ function anmeldung() {
   eingabe.disabled = sperreBis > Date.now();
   frage(eingabe.disabled ? "GESPERRT" : "BENUTZERNAME:");
   if (eingabe.disabled) return zeigeUhr();
+  auswahl = [];
+  if (geraet()) wahl([["MIT FINGERABDRUCK ANMELDEN", fingerAnmelden]]);
   fokus();
 }
 function abmelden(meldung) {
@@ -1122,6 +1199,7 @@ function hilfe() {
     ["AKTENEINSICHT", "So beantragt man Einsicht in Stasi-Akten"],
     ["FARBE", "Zwischen Grün und Gelb wechseln"],
     ["PFEIL HOCH", "letzten Befehl wiederholen"],
+    ["GERÄT MERKEN", "künftig per Fingerabdruck anmelden (aufheben: GERÄT VERGESSEN)"],
     ["CLS", "Bildschirm löschen"],
     ["HILFE", "Diese Liste (auch: BEFEHLE, DIR, ?)"],
     ["ABMELDEN", "Sitzung beenden (auch: EXIT)"]
@@ -1154,6 +1232,8 @@ const befehle = [
   [/^statistik$/i, statistik],
   [/^dienstgrade?$/i, dienstgrade],
   [/^quiz$/i, quiz],
+  [/^ger(?:ä|ae)t\s+merken$/i, geraetMerken],
+  [/^ger(?:ä|ae)t\s+vergessen$/i, geraetVergessen],
   [/^auskunft\s+(\d+)$/i, m => auskunft(Number(m[1]))],
   [/^drucken(?:\s+(\d+))?$/i, m => drucken(m[1])],
   [/^web-?suche(?:\s+zu)?(?:\s+auskunft)?(?:\s+(\d+))?(?:\s+(.+))?$/i, m => websuche(m[1], m[2])],
@@ -1224,7 +1304,7 @@ addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet 
 const WOERTER = ["organisation", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
   "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "akteneinsicht",
-  "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "dienstgrade", "quiz"];
+  "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "dienstgrade", "quiz", "gerät"];
 function abstand(a, b) {
   const d = [];
   for (let i = 0; i <= a.length; i++) {
@@ -1290,7 +1370,7 @@ $("eingabezeile").addEventListener("submit", e => {
   if (sitzung && !t) return blaettern();
   // Alles außer J und N gilt als neuer Befehl; die Frage wartet dann auf der vorigen Seite.
   if (dialog && /^(?:j|ja|n|nein)$/i.test(t)) return antworten(/^j/i.test(t));
-  if (!t) return;
+  if (!t) return !sitzung && !vorgang && !benutzer ? fingerAnmelden() : undefined;
   if (!sitzung && vorgang) {
     if (/^abbruch$/i.test(t)) return abmelden("ANMELDUNG ABGEBROCHEN.");
     const code = t.replace(/\s/g, "");
@@ -1301,22 +1381,12 @@ $("eingabezeile").addEventListener("submit", e => {
         zeile(r.grund.toUpperCase(), "invers");
         return r.neu ? anmeldung() : undefined;
       }
-      vorgang = "";
-      codeMerken("");
-      sitzung = r.sitzung;
-      benutzer = r.name;
-      merken(sitzung);
-      uhrStarten(r.rest);
-      eingabe.inputMode = "text";
-      eingabe.style.textTransform = "";
-      schirm.textContent = "";
-      frage("BEFEHL:");
-      $("status").textContent = "ANGEMELDET: " + benutzer.toUpperCase();
-      begruessen(benutzer);
+      angemeldet(r);
     });
   }
   if (!sitzung) {
     if (!benutzer) {
+      if (t === "1" && auswahl[0]) return auswahl[0].click();
       benutzer = t;
       zeile("BENUTZERNAME: " + t, "dim");
       eingabe.type = "password";
@@ -1357,13 +1427,14 @@ function begruessen(name) {
     $("eingabezeile").classList.remove("wartet");
     menue();
     fokus();
+    geraetFragen();
   };
   weiter();
 }
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 27.12.26, 20:43", "dim");
+  zeile("STAND 27.12.26, 20:53", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
@@ -1372,7 +1443,7 @@ if (!(window.google && google.script)) {
 
 if (gemerkt()) {
   server("webSitzung", [gemerkt()], r => {
-    if (!r.ok) { merken(""); return anmeldung(); }
+    if (!r.ok) { merken(""); anmeldung(); return fingerAnmelden(); }
     sitzung = gemerkt();
     benutzer = r.name;
     frage("BEFEHL:");
@@ -1387,4 +1458,5 @@ if (gemerkt()) {
   codeFrage(codeGemerkt());
 } else {
   anmeldung();
+  fingerAnmelden();
 }
