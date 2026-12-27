@@ -71,7 +71,7 @@ function leiste() {
   mehr.hidden = l.von < 2;
   const offen = offeneListe();
   mehr.disabled = l.ende && !offen;
-  mehr.textContent = (l.ende && !offen ? "ENDE " : "WEITER ▼ ") + l.seite + "/" + l.von + (offen ? "+" : "");
+  mehr.textContent = (l.ende && !offen ? "ENDE " : schmal() && !$("filter").hidden ? (innerWidth < 400 ? "▼ " : "WEITER ") : "WEITER ▼ ") + l.seite + "/" + l.von + (offen ? "+" : "");
   if (offen && !offen.fehler && offen.getBoundingClientRect().top < 2 * innerHeight) offen.laden();
 }
 addEventListener("scroll", () => leiste(), { passive: true });
@@ -386,35 +386,79 @@ function imAbfrage(name) { abfrage(name, "webIm"); }
 // Die letzte Namenssuche, solange ihre Trefferliste gilt. grenzen: { ort, genau, von, bis }
 let suchlauf = null;
 const gefunden = () => (suchlauf && suchlauf.treffer === treffer ? suchlauf : null);
-const grenzenText = g => [g.ort ? "ORT " + g.ort.toUpperCase() : "", g.von ? "JAHRGANG " + g.von + (g.bis > g.von ? " BIS " + g.bis : "") : ""].filter(Boolean).join(", ");
-function eingrenzen(neu) {
+const jahreText = g => (g.von && g.bis ? g.von + (g.bis > g.von ? " BIS " + g.bis : "") : g.von ? "AB " + g.von : g.bis ? "BIS " + g.bis : "");
+const grenzenText = g => [g.ort ? "STADT " + g.ort.toUpperCase() : "", jahreText(g) ? "JAHRGANG " + jahreText(g) : ""].filter(Boolean).join(", ");
+/** "1950", "1950-1960", "von 1950 bis 1960", "50-60", "ab 1950", "bis 1960" -> { von, bis }; sonst null. */
+function jahre(text) {
+  const m = text.trim().match(/^(von|ab|seit|bis)?\s*((?:1[89])?\d\d)(?:\s*(?:-|–|bis|und|\s)\s*((?:1[89])?\d\d))?$/i);
+  if (!m) return null;
+  const [a, b] = [m[2], m[3]].map(j => (j ? Number(j.length === 2 ? "19" + j : j) : 0)), wort = (m[1] || "").toLowerCase();
+  if (b) return wort && wort !== "von" ? null : { von: Math.min(a, b), bis: Math.max(a, b) };
+  return wort === "bis" ? { von: 0, bis: a } : wort ? { von: a, bis: 0 } : { von: a, bis: a };
+}
+/** Ohne Text: nach dem Kriterium fragen. Mit Text gleich eingrenzen, z. B. HALLE 1950-1960. */
+function eingrenzen(text) {
   const l = gefunden();
   if (!l) return zeile("ZUERST EINE PERSON SUCHEN, DANN EINGRENZEN.");
-  if (neu) return abfrage(l.name, l.funktion, neu);
+  if (text) {
+    const m = text.match(/^(.*?)\s*((?:(?:von|ab|seit|bis)\s+)?(?:1[89])\d\d(?:\s*(?:-|–|bis|und|\s)\s*(?:1[89])?\d\d)?)$/i), j = m && jahre(m[2]);
+    const ort = (j ? m[1] : text).replace(/[\s,]+$/, "");
+    return enger({ ...(ort ? { ort: ort, genau: false } : {}), ...(j || {}) });
+  }
   zeile("SUCHE: " + l.name.toUpperCase() + "   " + l.gesamt + " TREFFER");
   if (grenzenText(l.grenzen)) zeile("EINGEGRENZT: " + grenzenText(l.grenzen), "invers");
-  wahl([["NACH STADT ODER KREIS", "ORT"], ["NACH ALTER", "ALTER"]].concat(grenzenText(l.grenzen) ? [["EINGRENZUNG AUFHEBEN", "FILTER AUS"]] : []));
+  zeile("WONACH EINGRENZEN?");
+  wahl([["STADT", "STADT"], ["JAHRGANG", "JAHRGANG"], ["FILTER: LISTEN MIT TREFFERZAHLEN", "FILTER"]].concat(grenzenText(l.grenzen) ? [["EINGRENZUNG AUFHEBEN", "EINGRENZEN AUFHEBEN"]] : []));
+}
+// Was schon gilt, bleibt: Stadt und Jahrgang wirken zusammen.
+function enger(neu) {
+  const l = gefunden();
+  abfrage(l.name, l.funktion, neu ? { ...l.grenzen, ...neu } : {});
+}
+function nachStadt(ort) {
+  const l = gefunden();
+  if (!l) return eingrenzen();
+  if (ort) return enger({ ort: ort, genau: false });
+  zeile("BEISPIEL:  HALLE  ODER  BEZIRK HALLE", "dim");
+  zeile(l.funktion === "webIm" ? "Ort laut Liste." : "Gemeint ist der Kreis, in dem die Person um 1970 wohnte (aus der PKZ). Spätere Umzüge fehlen.", "dim");
+  fragen("STADT:", nachStadt);
+}
+function nachJahrgang(text) {
+  if (!gefunden()) return eingrenzen();
+  const j = text && jahre(text);
+  if (j) return enger(j);
+  if (text) zeile("DAS IST KEIN JAHRGANG: " + text.toUpperCase());
+  zeile("BEISPIEL:  1950  ODER  1950-1960", "dim");
+  fragen("JAHRGANG:", nachJahrgang);
+}
+/* FILTER zeigt alle Orte und Altersgruppen der Suche mit Trefferzahlen, EINGRENZEN fragt direkt nach Stadt oder Jahrgang. */
+function filtern() {
+  const l = gefunden();
+  if (!l) return zeile("ZUERST EINE PERSON SUCHEN, DANN FILTERN.");
+  zeile("SUCHE: " + l.name.toUpperCase() + "   " + l.gesamt + " TREFFER");
+  if (grenzenText(l.grenzen)) zeile("EINGEGRENZT: " + grenzenText(l.grenzen), "invers");
+  wahl([["NACH STADT ODER KREIS", "ORT"], ["NACH ALTER", "ALTER"]].concat(grenzenText(l.grenzen) ? [["FILTER AUFHEBEN", "FILTER AUS"]] : []));
 }
 function nachOrt(ort) {
   const l = gefunden();
-  if (!l) return eingrenzen();
-  if (ort) return eingrenzen({ ...l.grenzen, ort: ort, genau: false });
+  if (!l) return filtern();
+  if (ort) return enger({ ...l.grenzen, ort: ort, genau: false });
   server(l.funktion, [sitzung, l.name, 0, { ...l.grenzen, liste: "ort" }], r => {
     if (!r.ok) return r.abgemeldet ? abmelden(r.grund.toUpperCase()) : zeile(r.grund.toUpperCase());
     zeile("WO WOHNTE DIE PERSON?", "invers");
     zeile(l.funktion === "webIm" ? "Ort laut Liste." : "Wohnkreis um 1970, aus der PKZ abgelesen. Spätere Umzüge fehlen, der Dienstort kann ein anderer sein.", "dim");
     zeile("ANTIPPEN ODER EINGEBEN, Z. B.  ORT HALLE", "dim");
     r.werte.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "de"));
-    wahl(r.werte.map(([ort, n]) => [ort.toUpperCase() + " (" + n + ")", () => { neueSeite(); eingrenzen({ ...l.grenzen, ort: ort, genau: true }); }]));
+    wahl(r.werte.map(([ort, n]) => [ort.toUpperCase() + " (" + n + ")", () => { neueSeite(); enger({ ...l.grenzen, ort: ort, genau: true }); }]));
   });
 }
 // Alter gerechnet auf 1989, das letzte Jahr des MfS.
 function nachAlter(a, b) {
   const l = gefunden();
-  if (!l) return eingrenzen();
+  if (!l) return filtern();
   if (a) {
     const jahre = [a, b || a].map(z => (Number(z) < 150 ? 1989 - z : Number(z))).sort((x, y) => x - y);
-    return eingrenzen({ ...l.grenzen, von: jahre[0], bis: jahre[1] });
+    return enger({ ...l.grenzen, von: jahre[0], bis: jahre[1] });
   }
   server(l.funktion, [sitzung, l.name, 0, { ...l.grenzen, liste: "jahr" }], r => {
     if (!r.ok) return r.abgemeldet ? abmelden(r.grund.toUpperCase()) : zeile(r.grund.toUpperCase());
@@ -423,7 +467,7 @@ function nachAlter(a, b) {
     wahl(r.werte.filter(w => Number(w[0])).sort((x, y) => y[0] - x[0]).map(([j, n]) => {
       const von = Number(j), alt = 1989 - von;
       return [(alt < 10 ? "BIS " + alt : alt - 9 + " BIS " + alt) + " JAHRE, * " + von + "-" + (von + 9) + " (" + n + ")",
-        () => { neueSeite(); eingrenzen({ ...l.grenzen, von: von, bis: von + 9 }); }];
+        () => { neueSeite(); enger({ ...l.grenzen, von: von, bis: von + 9 }); }];
     }));
   });
 }
@@ -449,7 +493,7 @@ function abfrage(name, funktion = "webSuche", grenzen = {}) {
     if (!r.gesamt && grenzenText(grenzen)) {
       zeile("KEIN TREFFER MIT DIESER EINGRENZUNG.");
       if (grenzen.ort && funktion === "webSuche") zeile("Bekannt ist nur der Kreis, nicht jede Gemeinde. Alle Kreise dieser Suche zeigt:  ORT", "dim");
-      return wahl([["ANDERER ORT", "ORT"], ["ANDERES ALTER", "ALTER"], ["EINGRENZUNG AUFHEBEN", "FILTER AUS"]]);
+      return wahl([["ANDERE STADT", "STADT"], ["ANDERER JAHRGANG", "JAHRGANG"], ["EINGRENZUNG AUFHEBEN", "EINGRENZEN AUFHEBEN"]]);
     }
     if (!r.gesamt) {
       zeile("KEIN EINTRAG IM DATENBESTAND.", "invers");
@@ -459,7 +503,7 @@ function abfrage(name, funktion = "webSuche", grenzen = {}) {
     }
     auswahl = [];
     zeile("EINZELHEITEN: ZAHL EINGEBEN ODER ANTIPPEN.", "dim");
-    if (r.gesamt > 5) zeile("ZU VIELE? MIT  FILTER  NACH ORT UND ALTER EINGRENZEN.", "dim");
+    if (r.gesamt > 5) zeile("ZU VIELE?  EINGRENZEN  NACH STADT ODER JAHRGANG.", "dim");
     namensliste(r.gruppen, r.zahlen, ["EXAKTE NAMENSTREFFER", "TEILTREFFER", "ÄHNLICHE SCHREIBWEISEN", "TREFFER ÜBER DEN DECKNAMEN"],
       ab => aufruf(funktion, [sitzung, name, ab, grenzen]));
     zumEnde();
@@ -1228,9 +1272,10 @@ function hilfe() {
     ["PERSON SUCHEN <NAME>", "Person suchen, z. B. PERSON SUCHEN MEIER, HANS (auch: NAME SUCHEN)"],
     ["NAME SUCHEN <NAME> <JAHR>", "eingrenzen, auch mit 12.03.1950"],
     ["PERSON SUCHEN IM <NAME>", "im Blatt IM suchen, auch nach Deckname (auch: IM SUCHEN)"],
-    ["FILTER", "Treffer nach Ort und Alter eingrenzen (aufheben: FILTER AUS)"],
-    ["ORT <STADT>", "nur Treffer aus diesem Kreis, z. B. ORT HALLE oder ORT BEZIRK GERA"],
-    ["ALTER 35-45", "nur Treffer, die 1989 so alt waren (auch: JAHRGANG 1950-1955)"],
+    ["EINGRENZEN", "Treffer nach Stadt oder Jahrgang eingrenzen (zurück: EINGRENZEN AUFHEBEN)"],
+    ["EINGRENZEN HALLE 1950-1960", "beides in einem Schritt, auch einzeln möglich"],
+    ["FILTER", "alle Orte und Altersgruppen der Suche mit Trefferzahlen (aufheben: FILTER AUS)"],
+    ["ORT HALLE", "wie FILTER, gleich mit Ort (ALTER 35-45: Alter im Jahr 1989)"],
     ["AUSKUNFT <NUMMER>", "Auskunft zu einem Treffer, z. B. AUSKUNFT 2"],
     ["AKTE <NUMMER>", "Person und Einheit auf einem Blatt"],
     ["DRUCKEN <NUMMER>", "Auskunft drucken (ohne Nummer: die letzte)"],
@@ -1282,10 +1327,13 @@ const befehle = [
   [/^(?:person|name)\s+suchen\s+im(?:\s+(.+))?$/i, m => imSuchen(m[1])],
   [/^im(?:\s+suchen)?(?:\s+(.+))?$/i, m => imSuchen(m[1])],
   [/^(?:person|name)\s+suchen(?:\s+(.+))?$/i, m => suchen(m[1])],
-  [/^(?:filter|eingrenzen)$/i, () => eingrenzen()],
-  [/^(?:filter|eingrenzen|eingrenzung)\s+(?:aus|aufheben)$/i, () => eingrenzen({})],
-  [/^(?:ort|stadt)(?:\s+(.+))?$/i, m => nachOrt(m[1])],
-  [/^(?:alter|jahrgang)(?:\s+(\d{2,4})(?:\s*(?:-|bis)\s*(\d{2,4}))?)?$/i, m => nachAlter(m[1], m[2])],
+  [/^(?:eingrenzen|eingrenzung|filter)\s+(?:aus|aufheben)$/i, () => (gefunden() ? enger() : eingrenzen())],
+  [/^filter$/i, filtern],
+  [/^ort(?:\s+(.+))?$/i, m => nachOrt(m[1])],
+  [/^alter(?:\s+(\d{2,4})(?:\s*(?:-|bis)\s*(\d{2,4}))?)?$/i, m => nachAlter(m[1], m[2])],
+  [/^eingrenzen(?:\s+(.+))?$/i, m => eingrenzen(m[1])],
+  [/^stadt(?:\s+(.+))?$/i, m => nachStadt(m[1])],
+  [/^jahrgang(?:\s+(.+))?$/i, m => nachJahrgang(m[1])],
   [/^merken(?:\s+(\d+))?$/i, m => merkenPerson(m[1], true)],
   [/^vergessen(?:\s+(\d+))?$/i, m => merkenPerson(m[1], false)],
   [/^merkliste$/i, () => merkliste("MERKLISTE")],
@@ -1358,7 +1406,7 @@ function antworten(ja) {
 $("ja").onclick = () => antworten(true);
 $("nein").onclick = () => antworten(false);
 $("zurueck").onclick = () => { if (!wartet) zurueck(); };
-$("filter").onclick = () => { if (!wartet) befehl("FILTER"); };
+$("filter").onclick = () => { if (!wartet) befehl("EINGRENZEN"); };
 $("menue").onclick = () => { if (!wartet) befehl("MENÜ"); };
 $("mehr").onclick = blaettern;
 addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet && seiten.length) zurueck(); });
@@ -1367,7 +1415,7 @@ addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet 
 const WOERTER = ["organisation", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
   "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "akteneinsicht",
-  "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "dienstgrade", "quiz", "gerät", "filter", "eingrenzen", "jahrgang", "stadt", "alter"];
+  "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "dienstgrade", "quiz", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter"];
 function abstand(a, b) {
   const d = [];
   for (let i = 0; i <= a.length; i++) {
@@ -1497,7 +1545,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 27.12.26, 21:18", "dim");
+  zeile("STAND 27.12.26, 21:23", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
