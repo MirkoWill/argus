@@ -119,7 +119,7 @@ const fuellen = (text, breit, eng) => (text + " ").padEnd(schmal() ? eng : breit
 function einzug(d, text) {
   // Trennlinien brechen nie um: Manche Handys zeichnen diese Zeichen breiter als Buchstaben.
   if (/^[─═]+$/.test(text)) { d.style.whiteSpace = "pre"; d.style.overflow = "hidden"; return; }
-  const n = text.match(/^(?:[^.]*\.{2,} | *(?:[-·] )?)/)[0].length;
+  const n = text.match(/^(?:[^.]*\.{2,} | *(?:[-·] |\d{4}  )?)/)[0].length;
   if (!n || text.includes("\n")) return;
   d.style.paddingLeft = n + "ch";
   d.style.textIndent = -n + "ch";
@@ -516,6 +516,63 @@ function abfrage(name, funktion = "webSuche", grenzen = {}) {
 
 const vermerken = (aktion, text) => aufruf("webVermerk", [sitzung, aktion, text])
   .then(r => { if (r.abgemeldet && sitzung) abmelden(r.grund.toUpperCase()); }, () => {});
+/* ---------- Lebensweg: Stationen einer Person, jede mit ihrer Herkunft ---------- */
+// Sitz der zentralen Einheiten 1989 (MfS-Handbuch).
+const SITZ = {"999911":"Berlin-Lichtenberg","9902":"Berlin-Lichtenberg","9951":"Berlin-Lichtenberg","9909":"Berlin-Hohenschönhausen","9910":"Berlin-Lichtenberg","9914":"Berlin-Hohenschönhausen","9926":"Berlin-Treptow","9560":"Berlin-Lichtenberg","18":"Berlin-Treptow","9978":"Berlin-Lichtenberg","9955":"Berlin-Lichtenberg","9949":"Berlin-Hohenschönhausen","9940":"Berlin-Lichtenberg","17":"Potsdam","9977":"Berlin-Lichtenberg","9943":"Berlin-Weißensee","9953":"Berlin-Lichtenberg","9912":"Berlin-Lichtenberg","9913":"Berlin-Köpenick","9944":"Berlin-Lichtenberg","9818":"Berlin-Lichtenberg","9819":"Berlin-Lichtenberg","9820":"Berlin-Lichtenberg","9827":"Berlin-Lichtenberg","9863":"Berlin-Lichtenberg","9880":"Berlin-Lichtenberg und Berlin-Hohenschönhausen","9854":"Berlin-Lichtenberg","9850":"Berlin-Lichtenberg","9701":"Berlin-Treptow","9706":"Berlin-Treptow","9707":"Berlin-Lichtenberg","9708":"Berlin-Köpenick","9717":"Berlin-Hohenschönhausen","9722":"Berlin-Hohenschönhausen","9729":"Berlin-Lichtenberg","9403":"Berlin-Köpenick","9411":"Hoppegarten","9464":"Berlin-Hohenschönhausen","9465":"Berlin-Lichtenberg","9430":"Berlin-Hohenschönhausen","9615":"Berlin-Lichtenberg"};
+// Kreisdienststellen einer Bezirksverwaltung: Nummer BV 00 40, 41 ... Selbst ermittelt, nicht amtlich: Die Nummern folgen
+// dem Alphabet, und in fast jeder Dienststelle stammen die meisten Mitarbeiter aus eben diesem Kreis. Leer = nicht geklärt.
+const KREISSTELLEN = {"01":"Rostock|Bad Doberan|Greifswald|Grevesmühlen|Grimmen|Ribnitz-Damgarten|Rügen|Stralsund|Wismar|Wolgast|OD Kernkraftwerk Greifswald","02":"Schwerin|Bützow|Gadebusch|Güstrow|Hagenow|Ludwigslust|Lübz|Parchim|Perleberg|Sternberg","03":"Neubrandenburg|Altentreptow|Anklam|Demmin|Malchin|Neustrelitz|Pasewalk|Prenzlau|Röbel|Strasburg|Templin|Teterow|Ueckermünde|Waren","04":"Potsdam|Belzig|Brandenburg|Gransee|Jüterbog|Königs Wusterhausen|Kyritz|Luckenwalde|Nauen|Neuruppin|Oranienburg|Pritzwalk|Rathenow|Wittstock|Zossen","05":"Frankfurt (Oder)|Angermünde|Beeskow|Bernau|Eberswalde|Eisenhüttenstadt|Bad Freienwalde|Fürstenwalde|Seelow|Strausberg|Schwedt","06":"Cottbus|Calau|Finsterwalde|Forst|Guben|Herzberg|Hoyerswerda|Jessen|Bad Liebenwerda|Luckau|Lübben|Senftenberg|Spremberg|Weißwasser|OD Schwarze Pumpe","07":"Magdeburg|Burg|Gardelegen|Genthin|Halberstadt|Haldensleben|Havelberg||Klötze|Oschersleben|Osterburg|Salzwedel|Schönebeck|Staßfurt|Stendal||Wanzleben|Wernigerode|Wolmirstedt|Zerbst","08":"Halle|Artern|Aschersleben|Bernburg|Bitterfeld|Dessau|Eisleben|Gräfenhainichen|Hettstedt|Hohenmölsen|Köthen|Merseburg|Naumburg|Nebra|Quedlinburg|Querfurt|Roßlau|Sangerhausen|Weißenfels|Wittenberg|Zeitz","09":"Erfurt|Apolda|Arnstadt|Eisenach|Gotha|Heiligenstadt|Langensalza|Mühlhausen|Nordhausen|Sömmerda|Sondershausen|Weimar|Worbis","10":"Gera|Eisenberg|Greiz|Jena|Lobenstein|Pößneck|Rudolstadt|Saalfeld|Schleiz|Stadtroda|Zeulenroda|OD Carl Zeiss Jena","11":"Suhl|Hildburghausen|Ilmenau|Meiningen|Neuhaus|Bad Salzungen|Schmalkalden|Sonneberg","12":"Dresden|Dresden|Bautzen|Bischofswerda|Dippoldiswalde|Freital|Großenhain|Görlitz|Kamenz|Löbau|Meißen|Niesky|Pirna|Riesa|Sebnitz|Zittau","13":"Leipzig|Leipzig|Altenburg|Borna|Delitzsch|Döbeln|Eilenburg|Geithain|Grimma|Oschatz|Schmölln|Torgau|Wurzen","14":"Karl-Marx-Stadt|Karl-Marx-Stadt|Annaberg|Aue|Auerbach|Brand-Erbisdorf|Flöha|Freiberg|Glauchau|Hainichen|Hohenstein-Ernstthal|Klingenthal|Marienberg|Oelsnitz|Plauen|Reichenbach|Schwarzenberg|Rochlitz|Stollberg|Werdau|Zschopau|Zwickau","15":"Berlin-Friedrichshain|Berlin-Hellersdorf|Berlin-Hohenschönhausen|Berlin-Köpenick|Berlin-Lichtenberg|Berlin-Marzahn|Berlin-Mitte|Berlin-Pankow|Berlin-Prenzlauer Berg|Berlin-Treptow|Berlin-Weißensee"};
+/** Diensteinheit-Nr. -> { name, ort, wie }; ort ist leer, wenn der Sitz nicht bekannt ist. */
+function dienststelle(nummer) {
+  const nr = String(nummer).replace(/\D/g, ""), name = einheitName(nr), kd = nr.length === 6 && nr.slice(2, 4) === "00" && KREISSTELLEN[nr.slice(0, 2)];
+  const k = kd && kd.split("|")[nr.slice(4) - 40];
+  if (k) return { name: name + ", " + (k.startsWith("OD ") ? k.replace("OD ", "Objektdienststelle ") : "Kreisdienststelle " + k),
+    ort: { "OD Kernkraftwerk Greifswald": "Greifswald", "OD Schwarze Pumpe": "Schwarze Pumpe", "OD Carl Zeiss Jena": "Jena" }[k] || k, wie: "kd" };
+  if (/^BV /.test(name)) return { name: name, ort: name.slice(3).replace(" *", ""), wie: "bv" };
+  const s = Object.keys(SITZ).filter(x => nr.startsWith(x)).sort((a, b) => b.length - a.length)[0];
+  return { name: name || (nr ? "Einheit " + punkte(nr) : ""), ort: s ? SITZ[s] : "", wie: s ? "zentral" : "" };
+}
+const alterIm = (jahr, tag) => jahr - tag.slice(-4);
+/** Zeilen für Auskunft, Akte und Bericht. */
+function lebensweg(s) {
+  const tag = String(feld(s, "Geburtsdatum")), kreis = feld(s, "Wohnkreis um 1970"), nr = feld(s, "Diensteinheit-Nr."), d = dienststelle(nr);
+  const jahr = /^\d\d\.\d\d\.\d{4}$/.test(tag) ? Number(tag.slice(-4)) : 0, wo = kreis && (/^Bezirk/.test(kreis) ? "im " + kreis : /^Berlin/.test(kreis) ? "in " + kreis : "im Kreis " + kreis);
+  if (!kreis && !nr) return [];
+  const zeilen = ["  LEBENSWEG"], ohneBezirk = kreis && !/^Bezirk/.test(kreis) ? kreis : "";
+  if (jahr) zeilen.push("  " + jahr + "  geboren am " + tag + (jahr >= 1970 && wo ? ", gemeldet " + wo : "") + ". Den Geburtsort nennt keine Liste.");
+  if (wo && !(jahr >= 1970)) zeilen.push("  1970  gemeldet " + wo + (jahr ? ", " + (jahr > 1968 ? "als Kleinkind" : "mit etwa " + alterIm(1969, tag) + " Jahren") : "") + ". Aus der PKZ.");
+  if (nr) zeilen.push("  1989  " + (jahr ? "mit etwa " + alterIm(1989, tag) + " Jahren " : "") + "beim MfS: " + d.name + ". " + (d.ort ? "Sitz: " + d.ort + "." : "Der Sitz ist nicht bekannt.") + (d.wie === "kd" ? " Aus der Nummer der Einheit erschlossen." : ""));
+  if (ohneBezirk && d.ort) {
+    const gleich = glatt(ohneBezirk).split(" ")[0] === glatt(d.ort).split(/[ -]/)[0] || glatt(ohneBezirk) === glatt(d.ort);
+    zeilen.push("  WEG: " + (gleich ? ohneBezirk + ", KEIN ORTSWECHSEL ERKENNBAR" : ohneBezirk + " > " + d.ort));
+  }
+  if (d.wie === "zentral") zeilen.push("  Der Sitz gilt für die Einheit. Der Arbeitsplatz kann eine Außenstelle gewesen sein.");
+  if (d.wie === "bv") zeilen.push("  Der Sitz gilt für die Bezirksverwaltung. Der Arbeitsplatz kann woanders im Bezirk gelegen haben.");
+  return zeilen;
+}
+// Alte Postleitzahlen: nur die Bereiche der Bezirksstädte
+const postOrt = plz => ({ 10: "Berlin", 11: "Berlin", 12: "Raum Frankfurt (Oder)", 15: "Raum Potsdam", 20: "Raum Neubrandenburg", 25: "Raum Rostock", 27: "Raum Schwerin", 30: "Raum Magdeburg",
+  40: "Raum Halle", 50: "Raum Erfurt", 60: "Raum Suhl", 65: "Raum Gera", 70: "Raum Leipzig", 75: "Raum Cottbus", 80: "Raum Dresden", 90: "Raum Karl-Marx-Stadt" })[String(plz).slice(0, 2)] || "";
+// Die übrigen Angaben kommen nach und ersetzen die Zeile "WIRD GEPRÜFT".
+function stationenZeigen(s, block) {
+  const platz = [...block.children].find(e => /WIRD GEPRÜFT/.test(e.textContent)), name = [feld(s, "Name"), feld(s, "Vorname")].join(", ");
+  const setzen = zeilen => {
+    zeilen.forEach(text => { const d = document.createElement("div"); d.textContent = text; einzug(d, text); platz.before(d); });
+    platz.remove();
+    if (sitzung) leiste();
+  };
+  aufruf("webStationen", [sitzung, person(s)]).then(r => {
+    if (!r.ok) return setzen(["  ZUR PROBE: NICHT ABRUFBAR."]);
+    const zeilen = [], andere = [...new Set(r.gleich.map(g => g[0]).filter(n => glatt(n) !== glatt(name)))], n = r.namensvettern;
+    const wohnung = [...new Set(r.gleich.filter(g => g[3] || g[4]).map(g => { const plz = g[4] || (g[3].match(/\d{4}(?=\D*$)/) || [""])[0]; return (g[3] || "Postleitzahl " + g[4]) + (postOrt(plz) ? " (" + postOrt(plz) + ")" : ""); }))];
+    wohnung.forEach(w => zeilen.push("  ANSCHRIFT LAUT LISTE: " + w));
+    if (r.gleich.some(g => /^OibE/.test(g[1])) && r.gleich.some(g => !/^OibE/.test(g[1]))) zeilen.push("  STEHT AUCH IN DER LISTE DER OFFIZIERE IM BESONDEREN EINSATZ.");
+    andere.forEach(a => zeilen.push("  ANDERER NAME BEI GLEICHER PKZ: " + a));
+    r.im.forEach(i => zeilen.push("  IM BLATT IM" + (i[5] ? "" : " (NUR NAME UND GEBURTSDATUM GLEICH)") + ": " + [i[0] && "Deckname " + i[0], i[1], i[2], i[3], i[4]].filter(Boolean).join(", ")));
+    zeilen.push("  ZUR PROBE: " + (n ? "Den Namen gibt es noch " + n + "-mal mit anderem Geburtsdatum. Bitte genau vergleichen." : "Kein weiterer Eintrag mit diesem Namen in der Mitarbeiterliste."));
+    setzen(zeilen);
+  }).catch(() => setzen(["  ZUR PROBE: NICHT ABRUFBAR."]));
+}
 function auskunft(nr) {
   const s = treffer[nr - 1];
   if (!s) return zeile("KEIN TREFFER MIT DIESER NUMMER.");
@@ -527,6 +584,7 @@ function auskunft(nr) {
     angaben(s, [], "  "),
     ...(einheitName(feld(s, "Diensteinheit-Nr.")) ? ["  " + fuellen("EINHEIT (SCHLÜSSEL)", 26, 22) + einheitName(feld(s, "Diensteinheit-Nr."))] : []),
     strich("─"),
+    ...(lebensweg(s).length ? [...lebensweg(s), "  ZUR PROBE: WIRD GEPRÜFT ...", strich("─")] : []),
     "  ABGEFRAGT VON: " + benutzer,
     "  STAND DER ABFRAGE: " + new Date().toLocaleString("de-DE"),
     ...(istIm() ? ["  " + (feld(s, "Quelle") ? "" : "ACHTUNG: OHNE QUELLE. ") + "Angabe aus dem eigenen Blatt IM, nicht amtlich bestätigt.",
@@ -535,6 +593,7 @@ function auskunft(nr) {
     ...(feld(s, "Wohnkreis um 1970") ? ["  WOHNKREIS: aus der PKZ abgelesen, Zuordnung selbst ermittelt und nicht amtlich."] : []),
     strich("═")
   ]);
+  if (lebensweg(s).length) stationenZeigen(s, block);
   notizenZeigen(s, block);
   letzte = nr;
   naechste(s, nr, "AKTE");
@@ -570,7 +629,7 @@ function akte(n) {
     const block = blatt([
       strich("═"), "  A K T E   –   " + titel(s).toUpperCase(), strich("═"),
       "  ANGABEN ZUR PERSON", angaben(s, [], "  "),
-      strich("─"),
+      strich("─"), ...(lebensweg(s).length ? [...lebensweg(s), strich("─")] : []),
       "  DIENSTEINHEIT " + (nr ? punkte(nr) + "  " + einheitName(nr) : "nicht angegeben"),
     ].concat(nr ? teil : [], [
       strich("─"),
@@ -1600,7 +1659,7 @@ function mappeBericht(r) {
   const teile = [];
   r.personen.forEach((s, i) => teile.push("  " + (i + 1) + ". " + titel(s).toUpperCase(), angaben(s, [], "  "),
     ...(einheitName(feld(s, "Diensteinheit-Nr.")) ? ["  " + fuellen("EINHEIT (SCHLÜSSEL)", 26, 22) + einheitName(feld(s, "Diensteinheit-Nr."))] : []),
-    ...(r.notizen[i].length ? ["  NOTIZEN:", ...notizZeilen(r.notizen[i])] : []), strich("─")));
+    ...lebensweg(s), ...(r.notizen[i].length ? ["  NOTIZEN:", ...notizZeilen(r.notizen[i])] : []), strich("─")));
   blatt([strich("═"), "  B E R I C H T   –   " + r.mappe.toUpperCase(), strich("═"),
     "  PERSONEN: " + r.personen.length + ", TEXTE UND FUNDSTELLEN: " + r.texte.length, strich("─"), ...teile,
     ...(r.texte.length ? ["  TEXTE UND FUNDSTELLEN", ...notizZeilen(r.texte), strich("─")] : []),
@@ -1908,7 +1967,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 27.12.26, 22:20", "dim");
+  zeile("STAND 27.12.26, 22:30", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
