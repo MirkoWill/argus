@@ -169,9 +169,12 @@ function abfrage(name) {
   });
 }
 
+const vermerken = (aktion, text) => aufruf("webVermerk", [sitzung, aktion, text])
+  .then(r => { if (r.abgemeldet && sitzung) abmelden(r.grund.toUpperCase()); }, () => {});
 function auskunft(nr) {
   const s = treffer[nr - 1];
   if (!s) return zeile("KEIN TREFFER MIT DIESER NUMMER.");
+  vermerken("AUSKUNFT", titel(s));
   schirm.querySelectorAll(".druckbar").forEach(e => e.classList.remove("druckbar"));
   const block = document.createElement("div");
   block.className = "druckbar";
@@ -492,6 +495,7 @@ function websuche(nr, zusatz) {
   if (!s) return zeile(nr ? "KEIN TREFFER MIT DIESER NUMMER." : "ZUERST EINE AUSKUNFT AUFRUFEN.");
   zusatz = zusatz || "";
   const name = [feld(s, "Vorname"), feld(s, "Name")].filter(Boolean).join(" ");
+  vermerken("WEB-SUCHE", name + (zusatz ? " / " + zusatz : ""));
   const frageText = [
     'Was weißt du über "' + name + '"?' + (zusatz ? " Stichworte zur Eingrenzung: " + zusatz + "." : ""),
     "",
