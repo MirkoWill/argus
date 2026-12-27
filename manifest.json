@@ -1,0 +1,20 @@
+{
+  "name": "KC2027 - System ARGUS",
+  "short_name": "ARGUS",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#021204",
+  "theme_color": "#021204",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

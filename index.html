@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#021204">
+<title>KC2027 - System ARGUS</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="app.css?v=d6a3ec472d">
+</head>
+<body>
+<header><span>KC2027 - SYSTEM ARGUS</span><span id="status">NICHT ANGEMELDET</span></header>
+<main id="schirm" aria-live="polite"></main>
+<form id="eingabezeile" autocomplete="off">
+  <label for="eingabe" id="frage">BENUTZERNAME:</label>
+  <span id="feld">
+    <input id="eingabe" type="text" spellcheck="false" autofocus aria-label="Eingabe">
+    <span id="spiegel" aria-hidden="true"><span id="vor"></span><span id="cursor"> </span><span id="nach"></span></span>
+  </span>
+</form>
+<footer><span>HILFE = ALLE BEFEHLE</span><span id="uhr">NUR FÜR BERECHTIGTE NUTZER</span></footer>
+<script src="app.js?v=d6a3ec472d"></script>
+</body>
+</html>

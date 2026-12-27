@@ -1,0 +1,49 @@
+
+  :root { --fg:#33ff66; --bg:#021204; --dim:#1c9c41; --glow:rgba(51,255,102,.55); }
+  body.gelb { --fg:#ffb000; --bg:#140c00; --dim:#a87400; --glow:rgba(255,176,0,.55); }
+  * { box-sizing:border-box; }
+  html, body { height:100%; margin:0; }
+  body {
+    background:var(--bg); color:var(--fg);
+    font:18px/1.35 "VT323","IBM Plex Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono","Courier New",monospace;
+    text-shadow:0 0 6px var(--glow);
+    display:flex; flex-direction:column;
+  }
+  body::after {
+    content:""; position:fixed; inset:0; pointer-events:none;
+    background:
+      repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0,0,0,.28) 2px 3px),
+      radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,.65) 100%);
+  }
+  header, footer { padding:4px 16px; background:var(--fg); color:var(--bg); text-shadow:none; display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  #schirm { flex:1; overflow-y:auto; padding:12px 16px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  #eingabezeile { display:flex; gap:8px; padding:8px 16px; border-top:1px solid var(--dim); }
+  #eingabe { flex:1; min-width:0; background:transparent; border:0; outline:0; color:var(--fg); font:inherit; text-shadow:inherit; caret-color:var(--fg); text-transform:uppercase; }
+  /* Blinkender Block-Cursor: Das Eingabefeld ist unsichtbar, der Text steht im Spiegel darüber. */
+  #feld { flex:1; min-width:0; position:relative; display:flex; }
+  #eingabezeile #eingabe { width:100%; padding:0; color:transparent; caret-color:transparent; text-shadow:none; }
+  #spiegel { position:absolute; inset:0; overflow:hidden; white-space:pre; pointer-events:none; text-transform:uppercase; }
+  #cursor { display:inline-block; min-width:1ch; background:var(--fg); color:var(--bg); text-shadow:none; box-shadow:0 0 6px var(--glow); animation:blinken 1s steps(1) infinite; }
+  @keyframes blinken { 50% { background:transparent; color:var(--fg); box-shadow:none; } }
+  button { font:inherit; color:var(--fg); background:transparent; border:1px solid var(--dim); padding:0 10px; cursor:pointer; text-shadow:inherit; }
+  button:hover, button:focus-visible { background:var(--fg); color:var(--bg); text-shadow:none; }
+  .treffer { display:block; width:100%; text-align:left; border:0; padding:0; white-space:pre-wrap; }
+  .dim { color:var(--dim); }
+  .invers { background:var(--fg); color:var(--bg); text-shadow:none; }
+  body.zieht #schirm { outline:2px dashed var(--fg); outline-offset:-8px; }
+  @media print {
+    body { background:#fff; color:#000; text-shadow:none; display:block; font-size:12pt; }
+    body::after, header, footer, #eingabezeile, #schirm > :not(.druckbar) { display:none !important; }
+    #schirm { overflow:visible; }
+    .dim { color:#000; }
+  }
+  body { height:auto; min-height:100vh; }
+  header { position:sticky; top:0; z-index:1; }
+  footer { position:sticky; bottom:0; margin-top:auto; }
+  #schirm { flex:none; overflow:visible; padding-bottom:0; }
+  #eingabezeile { border:0; padding-top:0; scroll-margin-bottom:48px; }
+  #eingabezeile.wartet { position:absolute; opacity:0; pointer-events:none; }
+  .netz { color:var(--fg); display:inline-block; border:1px solid var(--dim); padding:0 10px; margin:4px 0 4px 2ch; text-decoration:none; }
+  .netz:hover, .netz:focus-visible { background:var(--fg); color:var(--bg); text-shadow:none; }
+  @media print { .netz { display:none; } }
+  @media screen and (max-width:600px) { #schirm { font-size:13px; } header, footer { gap:0 16px; font-size:15px; } }
