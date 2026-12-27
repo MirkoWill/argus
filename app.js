@@ -95,7 +95,7 @@ function wahl(liste) {
 const wieWeiter = liste => { zeile(""); zeile("WIE WEITER?  ZAHL EINGEBEN ODER ANTIPPEN", "dim"); wahl(liste); };
 function menue() {
   const w = [["PERSONEN", [["PERSON SUCHEN", "PERSON SUCHEN"], ["IM SUCHEN", "PERSON SUCHEN IM"], ["MERKLISTE", "MERKLISTE"], ["ALLE NOTIZEN", "NOTIZEN"]]],
-    ["RECHERCHE", [["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN BEIDEN LISTEN?", "ABGLEICH"], ["ORTSPROFIL", "ORTSPROFIL"], ["RECHERCHE-MAPPEN", "MAPPEN"]]],
+    ["RECHERCHE", [["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN BEIDEN LISTEN?", "ABGLEICH"], ["ORTSPROFIL", "ORTSPROFIL"], ["RECHERCHE-MAPPEN", "MAPPEN"]]],
     ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"]]],
     ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["CHRONIK DES MFS", "CHRONIK"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"], ["QUIZ", "QUIZ"]]],
     ["BEDIENUNG", [["ALLE BEFEHLE", "HILFE"]]]];
@@ -356,7 +356,7 @@ function namensliste(gruppen, zahlen, titelzeilen, holen) {
         b.type = "button";
         b.className = "treffer";
         b.textContent = String(i).padStart(4) + "  " + titel(s).replace("* ", "*\u00a0"); // Datum bleibt beisammen
-        b.onclick = () => { if (!wartet) befehl("AUSKUNFT " + i); };
+        b.onclick = () => { if (!wartet) befehl((liste.ziel || "AUSKUNFT ") + i); };
         knoepfe.push(b);
         platz.before(b);
       });
@@ -1391,20 +1391,88 @@ function abgleichen() {
   });
 }
 
-function umfeld(n) {
-  const s = treffernummer(n);
-  if (!s) return;
-  if (istIm()) return zeile(NUR_LISTE);
-  const wer = person(s), name = titel(s);
+// Wege von Person zu Person: Der bisherige Weg hängt an der Trefferliste, damit er auch nach ZURÜCK stimmt.
+const UMFELD_TEXT = {
+  NAME_ORT: ["FAMILIE?  GLEICHER NACHNAME, GLEICHER KREIS", "Vielleicht verwandt. Der Name allein beweist das nicht."],
+  NAME_STELLE: ["FAMILIE?  GLEICHER NACHNAME, GLEICHE DIENSTSTELLE", "Vielleicht verwandt oder verheiratet. Der Name allein beweist das nicht."],
+  EINHEIT_ORT: ["KOLLEGEN AUS DEMSELBEN KREIS", "Gleiche Einheit und um 1970 derselbe Wohnkreis."],
+  EINHEIT_ALTER: ["KOLLEGEN IM GLEICHEN ALTER (2 JAHRE)", "Gleiche Einheit, höchstens 2 Jahre älter oder jünger."],
+  EINHEIT: ["ALLE KOLLEGEN DER EINHEIT", "Gleiche Einheit heißt nicht, dass man sich kannte."],
+  JAHRGANG_ORT: ["GLEICHER JAHRGANG, GLEICHER KREIS", "Um 1970 im selben Kreis und im selben Jahr geboren. Ob man sich kannte, ist offen."]
+};
+function umfeld(eingabe) {
+  if (!eingabe && treffer[letzte - 1]) return umfeldVon(treffer[letzte - 1]);
+  if (/^\d+$/.test(eingabe || "")) {
+    const s = treffernummer(eingabe);
+    return s ? umfeldVon(s) : undefined;
+  }
+  if (eingabe) return umfeldSuche(eingabe);
+  zeile("UMFELD EINER PERSON", "invers");
+  zeile("KOLLEGEN, NAMENSVETTERN UND GLEICHALTRIGE. BEISPIEL:  RITTER, HANS", "dim");
+  fragen("NAME DER PERSON:", umfeldSuche);
+}
+function umfeldSuche(name) {
+  const holen = ab => aufruf("webSuche", [sitzung, name, ab]);
+  server("webSuche", [sitzung, name, 0], r => {
+    if (!klappt(r)) return;
+    linie();
+    if (!r.gesamt) {
+      zeile("KEINE PERSON GEFUNDEN: " + name.toUpperCase());
+      return wieWeiter([["ANDEREN NAMEN EINGEBEN", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }]]);
+    }
+    kopf = r.kopf;
+    letzte = 0;
+    if (r.zahlen[0] === 1) {
+      treffer = [r.gruppen[0][0]];
+      return umfeldVon(treffer[0]);
+    }
+    treffer = [];
+    treffer.ziel = "UMFELD ";
+    auswahl = [];
+    zeile("WESSEN UMFELD?  " + r.gesamt + (r.gesamt === 1 ? " TREFFER" : " TREFFER ZUR AUSWAHL"), "invers");
+    zeile("ZAHL EINGEBEN ODER ANTIPPEN.", "dim");
+    namensliste(r.gruppen, r.zahlen, ["GENAUE TREFFER", "TEIL DES NAMENS", "ÄHNLICHE NAMEN"], holen);
+    zumEnde();
+  });
+}
+function umfeldVon(s) {
+  if (istIm() || feld(s, "Angaben aus dem Blatt IM")) return zeile(NUR_LISTE);
+  letzte = treffer.indexOf(s) + 1;
+  const wer = person(s), name = titel(s), bisher = treffer.weg || [], schon = bisher.indexOf(name);
+  const weg = (schon < 0 ? bisher : bisher.slice(0, schon)).concat(name);
   server("webUmfeld", [sitzung, wer, 0], r => {
     if (!klappt(r)) return;
     linie();
     zeile("UMFELD VON " + name.toUpperCase(), "invers");
+    if (weg.length > 1) zeile("WEG: " + weg.map(t => t.split("   ")[0]).join(" > "), "dim");
     zeile("  " + fuellen("WOHNKREIS UM 1970", 22, 20) + (r.kreis || "nicht bekannt"));
-    zeile("  " + fuellen("DIENSTEINHEIT", 22, 20) + (r.einheit ? punkte(r.einheit) + " " + einheitName(r.einheit) : "nicht bekannt"));
-    zeile("Gleicher Name und gleicher Kreis sind nur ein Hinweis, kein Beleg für Verwandtschaft. Gleiche Einheit heißt nicht, dass man sich kannte.", "dim");
-    if (!r.gesamt) return zeile("NIEMAND GEFUNDEN.");
-    personenZeigen(r, ["GLEICHER NACHNAME, GLEICHER KREIS", "GLEICHE EINHEIT, GLEICHER KREIS", "GLEICHE EINHEIT, HÖCHSTENS 2 JAHRE ÄLTER ODER JÜNGER"], ab => aufruf("webUmfeld", [sitzung, wer, ab]));
+    zeile("  " + fuellen("DIENSTEINHEIT", 22, 20) + (r.einheit ? (punkte(r.einheit) + " " + einheitName(r.einheit)).trim() : "nicht bekannt"));
+    const zahl = Object.fromEntries(r.zahlen), a = r.alter, mit = a.aelter + a.gleich + a.juenger;
+    if (r.einheit) zeile("  " + fuellen("KOLLEGEN DORT", 22, 20) + zahl.EINHEIT.toLocaleString("de-DE"));
+    if (mit) {
+      zeile("");
+      zeile("KOLLEGEN IM VERGLEICH (JAHRGANG " + r.jahr + ")");
+      balken([["älter", a.aelter], ["gleicher Jahrgang", a.gleich], ["jünger", a.juenger]].filter(x => x[1]), mit, k => k);
+    }
+    const da = r.zahlen.filter(x => x[1]);
+    zeile("");
+    if (!da.length && !r.im) return zeile("IM UMFELD NIEMAND GEFUNDEN.");
+    zeile("WEN ANSEHEN?  ZAHL EINGEBEN ODER ANTIPPEN", "dim");
+    wahl(da.map(([k, n]) => [UMFELD_TEXT[k][0] + ": " + n.toLocaleString("de-DE"), () => { neueSeite(); umfeldKreis(wer, name, k, weg); }])
+      .concat(r.im ? [["GLEICHER NACHNAME IM BLATT IM: " + r.im, "PERSON SUCHEN IM " + wer[0]]] : [])
+      .concat(r.einheit ? [["DIE DIENSTEINHEIT SELBST", "EINHEIT " + r.einheit]] : [])
+      .concat([["AUSKUNFT ZU DIESER PERSON", "AUSKUNFT"], ["IN EINE MAPPE LEGEN", "ABLEGEN"]]));
+  });
+}
+function umfeldKreis(wer, name, k, weg) {
+  server("webUmfeld", [sitzung, wer, 0, k], r => {
+    if (!klappt(r)) return;
+    linie();
+    zeile("UMFELD VON " + name.toUpperCase(), "invers");
+    zeile(UMFELD_TEXT[k][1], "dim");
+    zeile("Von jeder Auskunft geht es mit UMFELD zur nächsten Person weiter.", "dim");
+    personenZeigen(r, [UMFELD_TEXT[k][0]], ab => aufruf("webUmfeld", [sitzung, wer, ab, k]));
+    treffer.weg = weg;
   });
 }
 
@@ -1552,7 +1620,7 @@ function hilfe() {
     ["MERKMALE", "Suche ohne Namen: Stadt, Jahrgang, Einheit, Geschlecht, Vorname"],
     ["NAMENSLISTE", "viele Namen auf einmal prüfen"],
     ["ABGLEICH", "Wer steht in der Mitarbeiterliste und im Blatt IM?"],
-    ["UMFELD <NUMMER>", "gleiche Einheit, gleicher Kreis, gleicher Nachname"],
+    ["UMFELD <NAME>", "Kollegen, Namensvettern, Gleichaltrige; nach einer Auskunft genügt UMFELD"],
     ["ORTSPROFIL <STADT>", "Zahlen zu allen Mitarbeitern aus einer Stadt"],
     ["ARCHIVE <NUMMER>", "Person in Archivportal, Digitaler Bibliothek und Stasi-Archiv suchen"],
     ["MAPPEN", "Personen und Fundstellen zu einem Thema sammeln, Bericht drucken"],
@@ -1612,7 +1680,7 @@ const befehle = [
   [/^(?:merkmale|suchen?\s+ohne\s+namen?)$/i, merkmaleSuche],
   [/^namenslisten?$/i, namenslistePruefen],
   [/^abgleich(?:en)?$/i, abgleichen],
-  [/^umfeld(?:\s+(\d+))?$/i, m => umfeld(m[1])],
+  [/^umfeld(?:\s+(?:von\s+)?(.+))?$/i, m => umfeld(m[1])],
   [/^ortsprofil(?:\s+(.+))?$/i, m => ortsprofil(m[1])],
   [/^archive?(?:\s+(\d+))?$/i, m => archive(m[1])],
   [/^(?:mappen|mappe)$/i, () => mappen()],
@@ -1837,7 +1905,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 27.12.26, 22:07", "dim");
+  zeile("STAND 27.12.26, 22:10", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
