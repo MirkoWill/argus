@@ -1752,7 +1752,7 @@ function kreis(ort) {
   mitWissen("KREIS", ort || "", w => {
     linie();
     const bezirke = Object.keys(w.kreise);
-    const quellen = () => quelle("Liste der Einrichtungen der Staatssicherheit (Wikipedia). Adressen und Zahlen sind lückenhaft.");
+    const quellen = () => quelle("Liste der Einrichtungen der Staatssicherheit (Wikipedia). Adressen und Zahlen sind lückenhaft, die Leitung ist ohne Jahr angegeben.");
     if (!ort) {
       zeile("KREIS- UND OBJEKTDIENSTSTELLEN NACH BEZIRKEN");
       wahl(bezirke.map(b => [b + " (" + w.kreise[b].length + ")", "KREIS BEZIRK " + b]));
@@ -1772,7 +1772,7 @@ function kreis(ort) {
     funde.forEach(k => {
       zeile("");
       zeile(k[0].replace(/^KD/, "KREISDIENSTSTELLE").replace(/^OD/, "OBJEKTDIENSTSTELLE").toUpperCase(), "invers");
-      [["ADRESSE", k[1]], ["BEZIRK", k[4]], ["HAUPTAMTLICHE", k[2]], ["IM", k[3]]]
+      [["ADRESSE", k[1]], ["BEZIRK", k[4]], ["LEITUNG", w.kreisleiter[k[0]]], ["HAUPTAMTLICHE", k[2]], ["IM", k[3]]]
         .forEach(([titelText, wert]) => zeile("  " + fuellen(titelText, 18, 16) + (wert || "nicht angegeben")));
     });
     if (nurBezirk) bezirk.forEach(b => {
@@ -1787,7 +1787,7 @@ function kreis(ort) {
     }
     quellen();
     const eine = funde.length === 1 ? funde[0] : null, eineNr = eine ? kreisNummer(eine[0], eine[4]) : "";
-    if (funde.length) wieWeiter([...(eineNr ? [["WER HIER ARBEITETE (NAMEN)", "MITGLIEDER " + punkte(eineNr)], ["ZAHLEN ZU DIESER DIENSTSTELLE", "EINHEIT " + punkte(eineNr)]] : []),
+    if (funde.length) wieWeiter([...funde.filter(k => w.kreisleiter[k[0]]).map(k => kreisleiterWahl(w, k)), ...(eineNr ? [["WER HIER ARBEITETE (NAMEN)", "MITGLIEDER " + punkte(eineNr)], ["ZAHLEN ZU DIESER DIENSTSTELLE", "EINHEIT " + punkte(eineNr)]] : []),
       ...(eine && /^KD/.test(eine[0]) ? [["WER HIER WOHNTE (ORTSPROFIL)", "ORTSPROFIL " + eine[0].slice(3)]] : []), ...(eine ? dienteIn(w, eine[0]).map(b => ["HIER ZEITWEISE TÄTIG: " + b.name, "BIOGRAFIE " + b.name]) : []), ...(eineNr ? querZu(eineNr).slice(1) : [])].concat([...new Set(funde.map(k => k[4]))].map(b => ["ALLE OBJEKTE IM BEZIRK " + b.toUpperCase(), "OBJEKTE BEZIRK " + b])));
   });
 }
@@ -1836,6 +1836,8 @@ function alleLeiter(w) {
 const bezirkName = nr => (EINTRAEGE.find(e => e[1] === "BV" && e[0] === nr) || ["", "", ""])[2];
 const ueberlappt = l => l.some((a, i) => l.some((b, k) => k > i && a.von < b.bis && b.von < a.bis));
 const leiterWahl = (w, l, vorn) => [(vorn || "") + l.name + ", " + l.zeit + (w.biografien.some(b => b.name === l.name) ? " (LEBENSLAUF)" : ""), (w.biografien.some(b => b.name === l.name) ? "BIOGRAFIE " : "PERSON SUCHEN ") + l.name];
+const kreisleiterName = (w, k) => (w.kreisleiter[k[0]] || "").replace(/^(Oberstleutnant|Oberst|Major) (Dr\. )?/, "");
+const kreisleiterWahl = (w, k) => ["LEITER SUCHEN: " + kreisleiterName(w, k), (w.biografien.some(b => b.name === kreisleiterName(w, k)) ? "BIOGRAFIE " : "PERSON SUCHEN ") + kreisleiterName(w, k)];
 const dienteIn = (w, kd) => { const ort = kd.replace(/^KD (?:Berlin-)?/, "").replace(/[-/]Stadt$/, x => (/^KD Karl-Marx/.test(kd) ? "-Stadt" : "")).replace("Karl-Marx-Stadt-Stadt", "Karl-Marx-Stadt");
   if (/^OD Wismut/.test(kd)) return w.biografien.filter(b => JSON.stringify([b.leben, b.kapitel]).includes("Objektverwaltung Wismut"));
   return /^OD|Land$/.test(kd) ? [] : w.biografien.filter(b => new RegExp("Kreisdienststelle (?:Berlin-)?" + ort.replace(/[.()]/g, "\\$&") + "(?![-\\wäöüß])").test(JSON.stringify([b.leben, b.kapitel]))); };
@@ -1855,7 +1857,7 @@ function objekte(eingabeText) {
     if (b) return objektBezirk(w, b);
     if (w.objekte.some(o => q.split(" ").every(x => enthaelt(o.name, x)))) return sammlung(text, "OBJEKTE", "OBJEKT", "objekte", "OBJEKTE DES MFS");
     const hat = (...t) => t.some(x => enthaelt(x || "", q)), funde = [
-      ...[].concat(...Object.keys(w.kreise).map(k => w.kreise[k].filter(x => hat(x[0], x[1])).map(x => [x[0] + (x[1] ? ", " + x[1] : ""), "KREIS " + x[0]]))),
+      ...[].concat(...Object.keys(w.kreise).map(k => w.kreise[k].filter(x => hat(x[0], x[1], w.kreisleiter[x[0]])).map(x => [x[0] + (x[1] ? ", " + x[1] : "") + (hat(w.kreisleiter[x[0]]) ? ", Leitung " + w.kreisleiter[x[0]] : ""), "KREIS " + x[0]]))),
       ...Object.keys(w.haft).filter(n => hat(n, w.haft[n][0])).map(n => ["Haftanstalt " + n + ", " + w.haft[n][0], "HAFT " + n]),
       ...w.sitze.filter(x => hat(x[1])).map(x => [einheitName(x[0]) + ", " + x[1], "ORGANISATION " + punkte(x[0])]),
       ...LEHRE.filter(x => hat(x[0], x[1])).map(x => [x[0] + ", " + x[1], x[4] || "OBJEKTE BEZIRK " + x[3]]),
@@ -1894,7 +1896,7 @@ function objektArt(w, art) {
   }
   if (art === "OBJEKTDIENSTSTELLEN") {
     zeile("OBJEKTDIENSTSTELLEN IN BETRIEBEN UND EINRICHTUNGEN");
-    wahl([].concat(...Object.keys(w.kreise).map(b => w.kreise[b].filter(k => /^OD/.test(k[0])).map(k => [k[0].slice(3) + " (" + b + ")" + (k[1] ? ", " + k[1] : "") + (k[3] ? ", " + tausend(imZahl(k)) + " IM" : ""), "KREIS " + k[0]]))));
+    wahl([].concat(...Object.keys(w.kreise).map(b => w.kreise[b].filter(k => /^OD/.test(k[0])).map(k => [k[0].slice(3) + " (" + b + ")" + (k[1] ? ", " + k[1] : "") + (k[3] ? ", " + tausend(imZahl(k)) + " IM" : "") + (w.kreisleiter[k[0]] ? ", Leitung " + w.kreisleiter[k[0]] : ""), "KREIS " + k[0]]))));
     return fertig("Liste der Einrichtungen der Staatssicherheit (Wikipedia).");
   }
   if (art === "SCHULEN") {
@@ -2445,7 +2447,7 @@ function hilfe() {
     ["KREIS <ORT>", "Kreisdienststelle und Bezirk, z. B. KREIS GOTHA"],
     ["CHRONIK <JAHR>", "Geschichte des MfS (ohne Jahr: alles)"],
     ["FÄLLE <NAME>", "Entführungen, Übertritte, Spionage und Verfolgung, z. B. FÄLLE LINSE"],
-    ["OBJEKTE <ORT>", "Dienstsitze, Haftanstalten, Schulen, Bunker, Ferienheime mit Anschrift und Leitern, z. B. OBJEKTE SUHL"],
+    ["OBJEKTE <ORT>", "Dienstsitze, Haftanstalten, Schulen, Bunker, Ferienheime mit Anschrift und Leitern, z. B. OBJEKTE SUHL oder Name eines Leiters"],
     ["DANACH", "Was danach geschah: der weitere Lebensweg der Führung"],
     ["HAFT <ORT>", "Haftanstalten des MfS, z. B. HAFT GERA"],
     ["DIENSTGRADE", "Ränge des MfS, früher und später"],
@@ -2719,7 +2721,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 28.12.26, 22:06", "dim");
+  zeile("STAND 28.12.26, 22:12", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
