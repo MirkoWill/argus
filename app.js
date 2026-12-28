@@ -802,6 +802,9 @@ function erkenntnisse(s, v) {
   }
   return z.length ? ["  ERKENNTNISSE AUS DEM VERGLEICH", ...z, "  Das sind Schlüsse aus mehreren Quellen, keine Belege."] : [];
 }
+/** Was schon im Treffer selbst steht. Damit erscheint der Text sofort; der Rechner liefert danach nur noch Nachbarn, Namensvettern und Vergleich. */
+const vorab = s => ({ im: [], namensvettern: 0, gleich: [["", feld(s, "Liste"), feld(s, "Diensteinheit-Nr."), feld(s, "Anschrift (laut Liste)"), feld(s, "PLZ (laut Liste)")]],
+  vergleich: { reg: String(feld(s, "Reg.-Nr.")), einheit: "", oibe: /OibE/.test(feld(s, "Liste")), betrag: feld(s, "Betrag (laut Liste)"), rang: null, haus: [], hausZahl: 0 } });
 /** Alles zu einer Person als kurzer Text in ganzen Sätzen. r: Antwort von webStationen, notizen: Antwort von webNotiz; beides kann fehlen. */
 function kurzbericht(s, r, notizen) {
   const v = (r && r.vergleich) || {}, tag = String(feld(s, "Geburtsdatum")), jahr = /^\d\d\.\d\d\.\d{4}$/.test(tag) ? Number(tag.slice(-4)) : 0, art = String(feld(s, "Geschlecht"));
@@ -831,7 +834,7 @@ function kurzbericht(s, r, notizen) {
   if (q.length) teile.push(q.join(" "));
   // Was offen bleibt
   const offen = [];
-  if (!r) offen.push("Der Vergleich mit den anderen Einträgen war nicht abrufbar.");
+  if (!r || r.ohne) offen.push("Der Vergleich mit den anderen Einträgen war nicht abrufbar.");
   if (v.oibe && !ort) offen.push("Auf welcher Stelle " + er + " eingesetzt war, ist nicht bekannt.");
   if (!v.oibe && !rest.length) offen.push("Welche Aufgabe " + er + " dort hatte, ist nicht bekannt.");
   if (r && r.namensvettern) offen.push("Den Namen gibt es in der Liste noch " + (r.namensvettern === 1 ? "einmal" : r.namensvettern + "-mal") + " mit anderem Geburtsdatum.");
@@ -841,8 +844,10 @@ function kurzbericht(s, r, notizen) {
 }
 // Die übrigen Angaben kommen nach und ersetzen die Zeile "WIRD GEPRÜFT".
 function stationenZeigen(s, block) {
+  const uhr = setInterval(() => { if (!platz.isConnected && !seiten.some(x => x.alt.contains(platz))) return clearInterval(uhr); platz.textContent = "  ZUR PROBE: WIRD GEPRÜFT ... " + Math.floor((Date.now() - start) / 1000) + " SEK"; }, 1000), start = Date.now();
   const platz = [...block.children].find(e => /WIRD GEPRÜFT/.test(e.textContent)), name = [feld(s, "Name"), feld(s, "Vorname")].join(", ");
   const setzen = zeilen => {
+    clearInterval(uhr);
     zeilen.forEach(text => { const d = document.createElement("div"); d.textContent = text; einzug(d, text); platz.before(d); });
     platz.remove();
     if (sitzung) leiste();
@@ -856,8 +861,7 @@ function stationenZeigen(s, block) {
     andere.forEach(a => zeilen.push("  ANDERER NAME BEI GLEICHER PKZ: " + a));
     r.im.forEach(i => zeilen.push("  IM BLATT IM" + (i[5] ? "" : " (NUR NAME UND GEBURTSDATUM GLEICH)") + ": " + [i[0] && "Deckname " + i[0], i[1], i[2], i[3], i[4]].filter(Boolean).join(", ")));
     zeilen.push("  ZUR PROBE: " + (n ? "Den Namen gibt es noch " + n + "-mal mit anderem Geburtsdatum. Bitte genau vergleichen." : "Kein weiterer Eintrag mit diesem Namen in der Mitarbeiterliste."));
-    const neu = erkenntnisse(s, r.vergleich);
-    setzen(neu.length ? [...zeilen, strich("─"), ...neu] : zeilen);
+    setzen(zeilen);
     return r;
   }).catch(() => void setzen(["  ZUR PROBE: NICHT ABRUFBAR."]));
 }
@@ -870,7 +874,7 @@ function auskunft(nr) {
     strich("═"),
     "  A U S K U N F T   –   TREFFER " + nr,
     strich("═"),
-    ...(kurz ? ["  KURZ GESAGT", "  WIRD ZUSAMMENGESTELLT ...", strich("─")] : []),
+    ...(kurz ? ["  KURZ GESAGT", strich("─")] : []),
     angaben(s, [], "  "),
     ...(einheitName(feld(s, "Diensteinheit-Nr.")) ? ["  " + fuellen("EINHEIT (SCHLÜSSEL)", 26, 22) + einheitGanz(feld(s, "Diensteinheit-Nr."))] : []),
     strich("─"),
@@ -883,18 +887,30 @@ function auskunft(nr) {
     ...(feld(s, "Wohnkreis um 1970") ? ["  WOHNKREIS: aus der PKZ abgelesen, Zuordnung selbst ermittelt und nicht amtlich."] : []),
     strich("═")
   ]);
+  const nachProbe = kurz && [...block.children].find(e => /WIRD GEPRÜFT/.test(e.textContent)).nextSibling;
   const stationen = lebensweg(s).length ? stationenZeigen(s, block) : null, notizen = notizenZeigen(s, block), spalten = kopf;
-  if (kurz) Promise.all([stationen, notizen]).then(([r, n]) => {
-    if (!sitzung) return;
-    // Inzwischen kann eine andere Suche mit anderen Spalten offen sein.
-    const jetzt = kopf, platz = [...block.children].find(e => /WIRD ZUSAMMENGESTELLT/.test(e.textContent));
-    kopf = spalten;
-    let absaetze;
-    try { absaetze = kurzbericht(s, r, n); } finally { kopf = jetzt; }
-    absaetze.forEach(text => { const d = document.createElement("div"); d.className = "absatz"; d.textContent = text; platz.before(d); });
-    platz.remove();
-    leiste();
-  });
+  if (kurz) {
+    const kinder = [...block.children], oben = kinder.find(e => e.textContent === "  KURZ GESAGT"), unten = nachProbe;
+    let r = vorab(s), n = [], alt = [];
+    const zeigen = () => {
+      if (!sitzung) return;
+      // Inzwischen kann eine andere Suche mit anderen Spalten offen sein.
+      const jetzt = kopf;
+      kopf = spalten;
+      try {
+        const neu = (satz, klasse) => { const d = document.createElement("div"); d.textContent = satz; klasse ? d.className = klasse : einzug(d, satz); return d; };
+        const e = erkenntnisse(s, r.vergleich), vorn = kurzbericht(s, r, n).map(satz => neu(satz, "absatz")), hinten = (e.length ? [...e, strich("─")] : []).map(satz => neu(satz));
+        alt.forEach(d => d.remove());
+        oben.after(...vorn);
+        unten.after(...hinten);
+        alt = [...vorn, ...hinten];
+      } finally { kopf = jetzt; }
+      leiste();
+    };
+    zeigen();
+    stationen.then(antwort => { r = antwort || Object.assign(r, { ohne: true }); zeigen(); });
+    notizen.then(antwort => { n = antwort; if (n.length) zeigen(); });
+  }
   letzte = nr;
   naechste(s, nr, "AKTE");
 }
@@ -2365,9 +2381,27 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 28.12.26, 09:32", "dim");
+  zeile("STAND 28.12.26, 09:38", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
+
+// Liegt eine neue Fassung bereit? Vor der Anmeldung lädt sie sich selbst, danach erscheint ein Knopf; die Sitzung bleibt dabei bestehen.
+const fassung = text => (text.match(/app\.js\?v=(\w+)/) || [])[1];
+function fassungPruefen() {
+  const hier = [...document.scripts].map(x => fassung(x.src)).find(Boolean);
+  if (!hier) return;
+  fetch(location.pathname, { cache: "reload", credentials: "omit" }).then(r => (r.ok ? r.text() : "")).then(text => {
+    const neu = fassung(text);
+    if (!neu || neu === hier) return;
+    $("neu").hidden = false;
+    let schon = "";
+    try { schon = sessionStorage.getItem("argus_fassung"); sessionStorage.setItem("argus_fassung", neu); } catch (e) { return; }
+    if (schon !== neu && !sitzung && !vorgang && !benutzer && !wartet && !eingabe.value) location.reload();
+  }).catch(() => {});
+}
+$("neu").onclick = () => location.reload();
+fassungPruefen();
+setInterval(fassungPruefen, 300000);
 
 // Startmeldung
 ["KC2027 - SYSTEM ARGUS", "NAMENSAUSKUNFT MfS", "BEREIT."].forEach((t, i) => zeile(t, i ? "" : "invers"));

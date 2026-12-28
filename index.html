@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
@@ -11,7 +11,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="app.css?v=17c9d16b08">
+<link rel="stylesheet" href="app.css?v=6715312e90">
 </head>
 <body>
 <header><span>KC2027 - SYSTEM ARGUS</span><span id="status">NICHT ANGEMELDET</span></header>
@@ -19,7 +19,7 @@
 <form id="eingabezeile" autocomplete="off">
   <div id="leiste" hidden>
     <button type="button" id="ja" hidden>JA</button><button type="button" id="nein" hidden>NEIN</button>
-    <button type="button" id="zurueck" hidden>◄ ZURÜCK</button><button type="button" id="menue">MENÜ</button><button type="button" id="filter" hidden>EINGRENZEN</button><button type="button" id="mehr" hidden></button>
+    <button type="button" id="zurueck" hidden>◄ ZURÜCK</button><button type="button" id="menue">MENÜ</button><button type="button" id="filter" hidden>EINGRENZEN</button><button type="button" id="neu" hidden>NEUE FASSUNG LADEN</button><button type="button" id="mehr" hidden></button>
   </div>
   <label for="eingabe" id="frage">BENUTZERNAME:</label>
   <span id="feld">
@@ -32,6 +32,6 @@
   <button type="button" id="weiterja">JA</button> <button type="button" id="weiternein">NEIN</button>
 </div></div>
 <footer><span>HILFE = ALLE BEFEHLE</span><span id="uhr">NUR FÜR BERECHTIGTE NUTZER</span></footer>
-<script src="app.js?v=17c9d16b08"></script>
+<script src="app.js?v=6715312e90"></script>
 </body>
 </html>
