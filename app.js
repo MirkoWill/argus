@@ -292,8 +292,39 @@ function zeigeUhr() {
   if (!ende) return;
   const rest = Math.max(0, Math.ceil((ende - Date.now()) / 1000));
   $("uhr").textContent = "ABMELDUNG IN " + minuten(rest);
-  if (!rest) abmelden("15 MINUTEN SIND UM. BITTE NEU ANMELDEN.");
+  if (!rest) return abmelden("DIE ZEIT IST UM. BITTE NEU ANMELDEN.");
+  // Kurz vor Ablauf fragen. Keine Antwort gilt als N.
+  if (rest <= 60 && $("nachfrage").hidden) {
+    $("nachfrage").hidden = false;
+    gefragt = Date.now();
+    eingabe.blur();
+  }
+  if (rest > 60) $("nachfrage").hidden = true;
+  $("nachfragerest").textContent = "OHNE ANTWORT ABMELDUNG IN " + rest + " SEK";
 }
+let gefragt = 0, verlaengert = false;
+function verlaengern(ja) {
+  if ($("nachfrage").hidden || verlaengert) return;
+  if (!ja) return abmelden("ABGEMELDET.");
+  verlaengert = true;
+  aufruf("webVerlaengern", [sitzung]).then(r => {
+    verlaengert = false;
+    if (!r.ok) return abmelden("DIE ZEIT IST UM. BITTE NEU ANMELDEN.");
+    $("nachfrage").hidden = true;
+    uhrStarten(r.rest);
+    fokus();
+  }, () => { verlaengert = false; }); // keine Verbindung: Frage bleibt stehen
+}
+$("weiterja").onclick = () => verlaengern(true);
+$("weiternein").onclick = () => verlaengern(false);
+// Wer gerade tippt, soll mit einem N im Namen nicht hinausfliegen: Die erste Sekunde zählt nicht, ENTER nie.
+addEventListener("keydown", e => {
+  if ($("nachfrage").hidden) return;
+  if (e.target.tagName === "BUTTON" && $("nachfrage").contains(e.target) && !/^[jn]$/i.test(e.key)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (Date.now() - gefragt > 1000 && /^[jn]$/i.test(e.key)) verlaengern(/j/i.test(e.key));
+}, true);
 setInterval(zeigeUhr, 500);
 function codeFrage(id) {
   vorgang = id;
@@ -303,6 +334,7 @@ function codeFrage(id) {
 }
 function anmeldung() {
   ende = 0;
+  $("nachfrage").hidden = true;
   vorgang = "";
   codeMerken("");
   eingabe.inputMode = "text";
@@ -334,7 +366,7 @@ function titel(s) {
   return [feld(s, "Name"), feld(s, "Vorname")].filter(Boolean).join(", ") + (feld(s, "Deckname") ? " (" + feld(s, "Deckname") + ")" : "") + (geb ? "   * " + geb : "");
 }
 const angaben = (s, ohne, rand) => kopf
-  .map((k, i) => s[i] && !ohne.includes(k) ? rand + fuellen(k.toUpperCase(), 26, 22) + s[i] : "")
+  .map((k, i) => s[i] && !ohne.includes(k) ? rand + fuellen(k.toUpperCase().replace("ANSCHRIFT (LAUT LISTE)", "ANSCHRIFT (LISTE)"), 26, 22) + s[i] : "")
   .filter(Boolean).join("\n");
 // Gruppen von Treffern als Knöpfe. holen(ab, weiter) fragt den Rechner nach den nächsten.
 // Alles hängt an diesen Variablen, damit es auch stimmt, wenn inzwischen eine andere Seite offen ist.
@@ -718,6 +750,58 @@ function lebensweg(s) {
 // Alte Postleitzahlen: nur die Bereiche der Bezirksstädte
 const postOrt = plz => ({ 10: "Berlin", 11: "Berlin", 12: "Raum Frankfurt (Oder)", 15: "Raum Potsdam", 20: "Raum Neubrandenburg", 25: "Raum Rostock", 27: "Raum Schwerin", 30: "Raum Magdeburg",
   40: "Raum Halle", 50: "Raum Erfurt", 60: "Raum Suhl", 65: "Raum Gera", 70: "Raum Leipzig", 75: "Raum Cottbus", 80: "Raum Dresden", 90: "Raum Karl-Marx-Stadt" })[String(plz).slice(0, 2)] || "";
+/* Offiziere im besonderen Einsatz: Der Buchstabe hinter der Reg.-Nr. steht für die Abteilung der HV A. Selbst entschlüsselt, nicht amtlich:
+   Abgeglichen mit Reg.-Nummern und Namen im Band "Hauptverwaltung A" des Bundesarchivs. Buchstaben ohne klares Ergebnis fehlen hier. */
+const OIBE_BUCHSTABEN = { E: "06", F: "08", J: "10", L: "11", K: "12", M: "14", P: "15", O: "16", X: "18", T: "20", U: "27", A: "SWT" };
+const HVA_TEXT = { "06": "Sie spionierte im Staatsapparat der Bundesrepublik.", "08": "Sie führte getarnte Stützpunkte in Botschaften der DDR. 1983 hatte sie 232 OibE.",
+  "10": "Sie wertete Wissenschaft und Technik aus. OibE saßen in Ministerien und Kombinaten.", "11": "Sie bereitete Übersiedlungen von Agenten in den Westen vor.", "12": "Sie wertete Berichte aus. OibE saßen im Außenministerium und im Ministerium für Außenhandel.",
+  "14": "Sie sicherte die Botschaften der DDR und spionierte westliche Geheimdienste aus. 1983 hatte sie 212 OibE.", "15": "Sie streute gezielt falsche oder belastende Nachrichten.", "16": "Ihr Ziel waren die USA. Einen Stützpunkt gab es in der Botschaft in Washington.",
+  "18": "Sie beschaffte Ergebnisse der Grundlagenforschung.", "20": "Sie beschaffte Wehrtechnik und Maschinenbau.", "27": "Sie nutzte offizielle Kontakte in Wissenschaft und Handel, auch eigene Firmen.",
+  SWT: "Diese Leitung steuerte die Beschaffung westlicher Technik aus getarnten Stellen im In- und Ausland." };
+/** Vermuteter Einsatzort eines OibE nach seiner Einheit. nr: sechs Ziffern */
+function oibeEinsatz(nr) {
+  const art = nr.slice(0, 1) === "9" ? (nr.slice(0, 2) === "96" ? "" : nr.slice(2, 4)) : nr.slice(2, 4);
+  if (nr === "906540" || nr.slice(0, 4) === "9465") return "Vermutlich Diplomatenfunk. Die OibE der Abt. N gehörten zur Abt. N X, getarnt als Staatlicher Funkbetriebsdienst. Sie hielt die Funkverbindung zu den Botschaften der DDR (1989: 300 OibE).";
+  if (nr.slice(0, 4) === "9411") return "Vermutlich Chiffrierdienst. Rund ein Drittel der Abt. XI waren OibE. Sie sicherte auch die Chiffrierstellen des Außenhandels und im Ausland.";
+  return { "18": "Vermutlich in Wirtschaft oder Ministerium, oft als Sicherheitsbeauftragter oder Leiter der Inspektion.", "06": "Vermutlich beim Zoll oder Reisebüro. Dort saßen die OibE der Hauptabteilung VI.",
+    "07": "Vermutlich beim Ministerium des Innern: Polizei, Transportpolizei oder Strafvollzug.", "51": "Vermutlich bei der Post, getarnt als deren Mitarbeiter." }[art] || "";
+}
+/** Manche Posten gab es nur in bestimmten Abteilungen: Haftvollzug in XIV, Kartei in XII, Beobachter in VIII, IM-Führung nicht in der Technik. */
+function postenPasst(posten, nr) {
+  const art = /^\d{2}00/.test(nr) || nr.length !== 6 ? "" : nr.slice(2, 4), nur = { "Mitarbeiter im Haftvollzug": "14", "Karteimitarbeiter": "12", "Beobachter": "08" }[posten];
+  if (nur) return art === nur;
+  return !(posten === "Mitarbeiter, der IM führt" && (/^(11|12|13|14|26|30|40|41|43|51|64|65|69|77|78|80|81|82|83|84|85)$/.test(art) || /^1[78]/.test(nr)));
+}
+/** Schlüsse, die erst aus mehreren Angaben zusammen entstehen. v: vergleich vom Rechner, kann fehlen */
+function erkenntnisse(s, v) {
+  const tag = String(feld(s, "Geburtsdatum")), jahr = /^\d\d\.\d\d\.\d{4}$/.test(tag) ? Number(tag.slice(-4)) : 0, l = laufbahnRechnen(s), z = [];
+  const nr = String(feld(s, "Diensteinheit-Nr.")).replace(/\D/g, "") || (v && v.einheit) || "", oibe = v && v.oibe, reg = (v && v.reg) || "";
+  if (oibe) {
+    z.push("  - GETARNTER EINSATZ: Offizier im besonderen Einsatz (OibE). Also hauptamtlich beim MfS, nach außen aber Angestellter einer anderen Stelle.");
+    const b = /^9615/.test(nr) && (reg.match(/, ?([A-Z])$/) || [])[1], abt = b && OIBE_BUCHSTABEN[b];
+    if (abt) z.push("  - ABTEILUNG: Das " + b + " hinter der Reg.-Nr. steht für " + (abt === "SWT" ? "die Leitung des Sektors Wissenschaft und Technik" : ABT_HVA[abt]) + ". " + HVA_TEXT[abt]);
+    const ort = oibeEinsatz(nr);
+    if (ort) z.push("  - EINSATZORT: " + ort);
+  }
+  const m = reg.match(/^(?:[A-Z]+[\/, ]+)?(\d+)\/(\d\d)(?:\/|,|$)/), erfasst = m && m[2] >= "50" && m[2] <= "89" ? 1900 + Number(m[2]) : 0;
+  if (erfasst && jahr && erfasst - jahr >= 17) z.push("  - REGISTRIERT " + erfasst + " unter Nummer " + m[1] + ", mit etwa " + (erfasst - jahr) + " Jahren." + (l && l.dienst < 20 && erfasst < l.von ? " Das war vor dem errechneten Dienstbeginn." : "")
+    + (m[1] === "650" && erfasst === 1975 ? " Diese Sammelnummer teilen sich 59 OibE der HV A." : ""));
+  if (oibe && v && !v.betrag) z.push("  - KEIN GEHALT IN DER LISTE: Das ist bei 95 von 100 OibE so. Ihre Besoldung lief gesondert.");
+  const rollen = l && !oibe ? [...new Set(l.grade.map(g => STUFE_TEXT[g[1]]).filter(t => t && postenPasst(t, nr)))] : [];
+  if (rollen.length && rollen.length < 4) z.push("  - POSTEN, DIE ZUM GEHALT PASSEN: " + rollen.join("; ") + ".");
+  if (v && v.rang && v.rang[0] >= 10) {
+    const p = Math.round(v.rang[1] / (v.rang[0] - 1) * 100);
+    z.push("  - STELLUNG: Der Betrag ist höher als bei " + p + " % der " + (v.rang[0] - 1).toLocaleString("de-DE") + " anderen mit Betrag in dieser Einheit." + (p >= 90 ? " Das spricht für eine herausgehobene Stellung." : p <= 10 ? " Das spricht für einen einfachen Posten oder kurzen Dienst." : ""));
+  }
+  if (l && l.dienst < 20 && l.von - jahr >= 30) z.push("  - SPÄTER EINSTIEG: erst mit etwa " + (l.von - jahr) + " Jahren. Vorher gab es vermutlich einen anderen Beruf.");
+  if (/^18/.test(nr) && jahr >= 1967) z.push("  - DEM ALTER NACH vermutlich Soldat auf Zeit im Wachregiment.");
+  if (v && v.haus.length) {
+    const wer = h => h[0] + ", " + h[1] + " * " + h[2] + (einheitName(h[3]) ? " (" + einheitGanz(h[3]) + ")" : ""), eigen = v.haus.filter(h => h[4]), fremd = v.haus.filter(h => !h[4]), rest = v.hausZahl - v.haus.length;
+    if (eigen.length) z.push("  - GLEICHE ANSCHRIFT, GLEICHER NAME: " + eigen.map(wer).join("; ") + ". Vermutlich Familie.");
+    if (fremd.length) z.push("  - GLEICHE ANSCHRIFT: " + fremd.map(wer).join("; ") + (rest > 0 ? " und " + rest + " weitere" : "") + "." + (v.hausZahl >= 3 ? " Das spricht für ein Haus mit Dienstwohnungen." : ""));
+  }
+  return z.length ? ["  ERKENNTNISSE AUS DEM VERGLEICH", ...z, "  Das sind Schlüsse aus mehreren Quellen, keine Belege."] : [];
+}
 // Die übrigen Angaben kommen nach und ersetzen die Zeile "WIRD GEPRÜFT".
 function stationenZeigen(s, block) {
   const platz = [...block.children].find(e => /WIRD GEPRÜFT/.test(e.textContent)), name = [feld(s, "Name"), feld(s, "Vorname")].join(", ");
@@ -729,13 +813,14 @@ function stationenZeigen(s, block) {
   aufruf("webStationen", [sitzung, person(s)]).then(r => {
     if (!r.ok) return setzen(["  ZUR PROBE: NICHT ABRUFBAR."]);
     const zeilen = [], andere = [...new Set(r.gleich.map(g => g[0]).filter(n => glatt(n) !== glatt(name)))], n = r.namensvettern;
-    const wohnung = [...new Set(r.gleich.filter(g => g[3] || g[4]).map(g => { const plz = g[4] || (g[3].match(/\d{4}(?=\D*$)/) || [""])[0]; return (g[3] || "Postleitzahl " + g[4]) + (postOrt(plz) ? " (" + postOrt(plz) + ")" : ""); }))];
+    const wohnung = [...new Set(r.gleich.filter(g => g[3] || (g[4] && !r.gleich.some(x => x[3].includes(g[4])))).map(g => { const plz = g[4] || (g[3].match(/\d{4}(?=\D*$)/) || [""])[0]; return (g[3] || "Postleitzahl " + g[4]) + (postOrt(plz) ? " (" + postOrt(plz) + ")" : ""); }))];
     wohnung.forEach(w => zeilen.push("  ANSCHRIFT LAUT LISTE: " + w));
-    if (r.gleich.some(g => /^OibE/.test(g[1])) && r.gleich.some(g => !/^OibE/.test(g[1]))) zeilen.push("  STEHT AUCH IN DER LISTE DER OFFIZIERE IM BESONDEREN EINSATZ.");
+    if (r.gleich.some(g => /^OibE/.test(g[1])) && r.gleich.some(g => !/^OibE/.test(g[1]))) zeilen.push("  STEHT IN BEIDEN LISTEN: MITARBEITER UND OFFIZIERE IM BESONDEREN EINSATZ.");
     andere.forEach(a => zeilen.push("  ANDERER NAME BEI GLEICHER PKZ: " + a));
     r.im.forEach(i => zeilen.push("  IM BLATT IM" + (i[5] ? "" : " (NUR NAME UND GEBURTSDATUM GLEICH)") + ": " + [i[0] && "Deckname " + i[0], i[1], i[2], i[3], i[4]].filter(Boolean).join(", ")));
     zeilen.push("  ZUR PROBE: " + (n ? "Den Namen gibt es noch " + n + "-mal mit anderem Geburtsdatum. Bitte genau vergleichen." : "Kein weiterer Eintrag mit diesem Namen in der Mitarbeiterliste."));
-    setzen(zeilen);
+    const neu = erkenntnisse(s, r.vergleich);
+    setzen(neu.length ? [...zeilen, strich("─"), ...neu] : zeilen);
   }).catch(() => setzen(["  ZUR PROBE: NICHT ABRUFBAR."]));
 }
 function auskunft(nr) {
@@ -848,7 +933,7 @@ const GLIEDERUNG = [
 ];
 // Weitere Schlüsselnummern der Leitung (volle sechs Ziffern)
 const LEITUNG = { "949411": "Sekretariat StM Schwanitz", "949907": "StM Schwanitz", "979711": "Sekretariat StM Neiber",
-  "979904": "StM Neiber", "989811": "Sekretariat StM Mittig", "989903": "StM Mittig", "999901": "Minister", "994100": "SED-Kreisleitung im MfS" };
+  "979904": "StM Neiber", "989811": "Sekretariat StM Mittig", "989903": "StM Mittig", "999901": "Minister", "906540": "Abt. N X (Diplomatenfunk)", "994100": "SED-Kreisleitung im MfS" };
 const EINTRAEGE = [].concat(...GLIEDERUNG.map(g => g[1]));
 function einheitName(nr) {
   const n = String(nr).replace(/\D/g, "");
@@ -2229,7 +2314,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 28.12.26, 09:14", "dim");
+  zeile("STAND 28.12.26, 09:27", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
