@@ -516,12 +516,12 @@ function nachAlter(a, b) {
   });
 }
 // Ohne Zahl: Die Zahlen gehören auf dieser Seite den Treffern oder den nächsten Schritten.
-function lebenslaufKnopf(name, text, hinter) {
+function lebenslaufKnopf(name, text, hinter, wort) {
   const b = document.createElement("button");
   b.type = "button";
   b.className = "treffer wahl";
   b.textContent = "   ► " + text;
-  b.onclick = () => { if (!wartet) befehl("BIOGRAFIE " + name); };
+  b.onclick = () => { if (!wartet) befehl((wort || "BIOGRAFIE ") + name); };
   hinter ? hinter.after(b) : schirm.appendChild(b);
 }
 function abfrage(name, funktion = "webSuche", grenzen = {}) {
@@ -579,7 +579,7 @@ const SITZ = {"999911":"Berlin-Lichtenberg","9902":"Berlin-Lichtenberg","9951":"
 // Kreisdienststellen einer Bezirksverwaltung: Nummer BV 00 40, 41 ... Selbst ermittelt, nicht amtlich: Die Nummern folgen
 // meist dem Alphabet, und in fast jeder Dienststelle stammen die meisten Mitarbeiter aus eben diesem Kreis. Gegenprobe: 186 Leiter
 // aus den Regionalbänden (Bundesarchiv) stehen in der Liste unter genau dieser Nummer. Leer = nicht geklärt.
-const KREISSTELLEN = {"01":"Rostock|Bad Doberan|Greifswald|Grevesmühlen|Grimmen|Ribnitz-Damgarten|Rügen|Stralsund|Wismar|Wolgast|OD Kernkraftwerk Greifswald","02":"Schwerin|Bützow|Gadebusch|Güstrow|Hagenow|Ludwigslust|Lübz|Parchim|Perleberg|Sternberg","03":"Neubrandenburg|Altentreptow|Anklam|Demmin|Malchin|Neustrelitz|Pasewalk|Prenzlau|Röbel|Strasburg|Templin|Teterow|Ueckermünde|Waren","04":"Potsdam|Belzig|Brandenburg|Gransee|Jüterbog|Königs Wusterhausen|Kyritz|Luckenwalde|Nauen|Neuruppin|Oranienburg|Pritzwalk|Rathenow|Wittstock|Zossen","05":"Frankfurt (Oder)|Angermünde|Beeskow|Bernau|Eberswalde|Eisenhüttenstadt|Bad Freienwalde|Fürstenwalde|Seelow|Strausberg|Schwedt","06":"Cottbus|Calau|Finsterwalde|Forst|Guben|Herzberg|Hoyerswerda|Jessen|Bad Liebenwerda|Luckau|Lübben|Senftenberg|Spremberg|Weißwasser|OD Schwarze Pumpe","07":"Magdeburg|Burg|Gardelegen|Genthin|Halberstadt|Haldensleben|Havelberg||Klötze|Oschersleben|Osterburg|Salzwedel|Schönebeck|Staßfurt|Stendal||Wanzleben|Wernigerode|Wolmirstedt|Zerbst","08":"Halle|Artern|Aschersleben|Bernburg|Bitterfeld|Dessau|Eisleben|Gräfenhainichen|Hettstedt|Hohenmölsen|Köthen|Merseburg|Naumburg|Nebra|Quedlinburg|Querfurt|Roßlau|Sangerhausen|Weißenfels|Wittenberg|Zeitz|OD Buna|OD Leuna|Halle-Neustadt|Saalkreis|OD Chemiekombinat Bitterfeld","09":"Erfurt|Apolda|Arnstadt|Eisenach|Gotha|Heiligenstadt|Langensalza|Mühlhausen|Nordhausen|Sömmerda|Sondershausen|Weimar|Worbis","10":"Gera|Eisenberg|Greiz|Jena|Lobenstein|Pößneck|Rudolstadt|Saalfeld|Schleiz|Stadtroda|Zeulenroda|OD Carl Zeiss Jena","11":"Suhl|Hildburghausen|Ilmenau|Meiningen|Neuhaus|Bad Salzungen|Schmalkalden|Sonneberg","12":"Dresden-Stadt|Dresden-Land|Bautzen|Bischofswerda|Dippoldiswalde|Freital|Großenhain|Görlitz|Kamenz|Löbau|Meißen|Niesky|Pirna|Riesa|Sebnitz|Zittau||OD TU Dresden","13":"Leipzig|Leipzig|Altenburg|Borna|Delitzsch|Döbeln|Eilenburg|Geithain|Grimma|Oschatz|Schmölln|Torgau|Wurzen","14":"Karl-Marx-Stadt|Karl-Marx-Stadt|Annaberg|Aue|Auerbach|Brand-Erbisdorf|Flöha|Freiberg|Glauchau|Hainichen|Hohenstein-Ernstthal|Klingenthal|Marienberg|Oelsnitz|Plauen|Reichenbach|Schwarzenberg|Rochlitz|Stollberg|Werdau|Zschopau|Zwickau","15":"Berlin-Friedrichshain|Berlin-Köpenick|Berlin-Lichtenberg|Berlin-Mitte|Berlin-Pankow|Berlin-Prenzlauer Berg|Berlin-Treptow|Berlin-Weißensee|Berlin-Marzahn|Berlin-Hohenschönhausen|Berlin-Hellersdorf"};
+const KREISSTELLEN = {"01":"Rostock|Bad Doberan|Greifswald|Grevesmühlen|Grimmen|Ribnitz-Damgarten|Rügen|Stralsund|Wismar|Wolgast|OD Kernkraftwerk Greifswald","02":"Schwerin|Bützow|Gadebusch|Güstrow|Hagenow|Ludwigslust|Lübz|Parchim|Perleberg|Sternberg","03":"Neubrandenburg|Altentreptow|Anklam|Demmin|Malchin|Neustrelitz|Pasewalk|Prenzlau|Röbel|Strasburg|Templin|Teterow|Ueckermünde|Waren","04":"Potsdam|Belzig|Brandenburg|Gransee|Jüterbog|Königs Wusterhausen|Kyritz|Luckenwalde|Nauen|Neuruppin|Oranienburg|Pritzwalk|Rathenow|Wittstock|Zossen","05":"Frankfurt (Oder)|Angermünde|Beeskow|Bernau|Eberswalde|Eisenhüttenstadt|Bad Freienwalde|Fürstenwalde|Seelow|Strausberg|Schwedt","06":"Cottbus|Calau|Finsterwalde|Forst|Guben|Herzberg|Hoyerswerda|Jessen|Bad Liebenwerda|Luckau|Lübben|Senftenberg|Spremberg|Weißwasser|OD Schwarze Pumpe","07":"Magdeburg|Burg|Gardelegen|Genthin|Halberstadt|Haldensleben|Havelberg||Klötze|Oschersleben|Osterburg|Salzwedel|Schönebeck|Staßfurt|Stendal||Wanzleben|Wernigerode|Wolmirstedt|Zerbst","08":"Halle|Artern|Aschersleben|Bernburg|Bitterfeld|Dessau|Eisleben|Gräfenhainichen|Hettstedt|Hohenmölsen|Köthen|Merseburg|Naumburg|Nebra|Quedlinburg|Querfurt|Roßlau|Sangerhausen|Weißenfels|Wittenberg|Zeitz|OD Buna|OD Leuna|Halle-Neustadt|Saalkreis|OD Chemiekombinat Bitterfeld","09":"Erfurt|Apolda|Arnstadt|Eisenach|Gotha|Heiligenstadt|Langensalza|Mühlhausen|Nordhausen|Sömmerda|Sondershausen|Weimar|Worbis","10":"Gera|Eisenberg|Greiz|Jena|Lobenstein|Pößneck|Rudolstadt|Saalfeld|Schleiz|Stadtroda|Zeulenroda|OD Carl Zeiss Jena","11":"Suhl|Hildburghausen|Ilmenau|Meiningen|Neuhaus|Bad Salzungen|Schmalkalden|Sonneberg","12":"Dresden-Stadt|Dresden-Land|Bautzen|Bischofswerda|Dippoldiswalde|Freital|Großenhain|Görlitz|Kamenz|Löbau|Meißen|Niesky|Pirna|Riesa|Sebnitz|Zittau||OD TU Dresden","13":"Leipzig-Stadt|Leipzig-Land|Altenburg|Borna|Delitzsch|Döbeln|Eilenburg|Geithain|Grimma|Oschatz|Schmölln|Torgau|Wurzen","14":"Karl-Marx-Stadt/Stadt|Karl-Marx-Stadt/Land|Annaberg|Aue|Auerbach|Brand-Erbisdorf|Flöha|Freiberg|Glauchau|Hainichen|Hohenstein-Ernstthal|Klingenthal|Marienberg|Oelsnitz|Plauen|Reichenbach|Schwarzenberg|Rochlitz|Stollberg|Werdau|Zschopau|Zwickau","15":"Berlin-Friedrichshain|Berlin-Köpenick|Berlin-Lichtenberg|Berlin-Mitte|Berlin-Pankow|Berlin-Prenzlauer Berg|Berlin-Treptow|Berlin-Weißensee|Berlin-Marzahn|Berlin-Hohenschönhausen|Berlin-Hellersdorf"};
 /* Geschichte der Einheiten: Nummer -> [gebildet, woraus, Personalstärke am Jahresende (1989: Herbst), Leitung].
    Quellen: MfS-Handbuch, Wiedmann, Die Diensteinheiten des MfS 1950-1989; Gieseke, Die hauptamtlichen Mitarbeiter, Statistischer Anhang. */
 const WERDEN = {"999911":[1971,"Büro der Leitung","1971:8 1980:17 1989:7",""],"9902":[1953,"Abteilung II (Spionage) und Abteilung IV","1954:156 1960:164 1970:216 1980:906 1989:1433","Josef Kiefel 1953-1960|Werner Grünert 1961-1976|Günter Kratsch 1976-1989"],"9951":[1950,"","1954:128 1960:119 1970:146 1980:246 1989:516","Otto Lorenz 1950-1954|Willi Schläwicke 1954-1957|Karl Heine 1957-1965|Rudi Strobel 1965-1989"],"9909":[1953,"Abteilung IX","1954:64 1960:121 1970:264 1980:419 1989:486","Alfred Scholz 1953-1956|Kurt Richter 1956-1964|Walter Heinitz 1964-1973|Rolf Fister 1973-1989"],"9910":[1956,"","1956:9 1960:10 1970:21 1980:32 1989:46","Willi Damm 1956-1989"],"9914":[1952,"Wachmannschaften der Abteilung IX","1954:110 1960:112 1970:159 1980:220 1989:255","Paul Rumpelt 1952-1958|Hans Bialas 1958-1962|Siegfried Rataizick 1962-1989"],"9926":[1960,"Abteilung O","1960:71 1970:144 1980:346 1989:435","Günter Schmidt 1960-1963|Gerhard Böhme 1963-1980|Olaf Leben 1981-1989"],"9560":[1960,"","1961:8 1970:34 1980:48 1989:692","Alfred Scholz 1960-1975|Otto Geisler 1980-1987|Erich Rümmler 1987-1989"],"18":[1951,"","1963:4617 1970:7924 1980:10082 1989:11426","Heinz Engelbrecht 1951-1955|Werner Barth 1954-1958|Günter Wolf 1959-1962|Heinz Gronau 1962-1972|Bernhard Elsner 1972-1987|Manfred Döring 1987-1989"],"9978":[1950,"Teile der Abteilung Intendantur","1954:21 1960:24 1970:61 1980:160 1989:178","Willi Schläwicke 1950-1953|Richard Brode 1953-1973|Werner Hennig 1973-1989"],"9955":[1956,"Abteilung Allgemeines","1956:79 1960:196 1970:332 1980:770 1989:326","Richard Bein 1956-1958|Erich Bär 1958-1959|Gerhard Krozewski 1959-1960|Egon Ludwig 1960-1989"],"9949":[1953,"","",""],"9940":[1953,"Hauptabteilung Personal","1954:68 1960:124 1970:318 1980:1297 1989:1047","Erich Wichert 1953-1957|Robert Mühlpforte 1957-1972|Walter Otto 1972-1982|Günter Möller 1982-1989"],"17":[1951,"","1954:132 1960:202 1970:352 1980:642 1989:726","Willy Pösel 1959-1986|Willi Opitz 1986-1989"],"9977":[1974,"Abteilung Medizinischer Dienst","1974:364 1980:971 1989:1143","Günter Kempe 1974-1985|Klaus-Wolfgang Klein 1986-1989"],"9943":[1951,"Abteilung Personenschutz","1954:379 1960:975 1970:1770 1980:3087 1989:3783","Franz Gold 1951-1973|Günter Wolf 1974-1989"],"9953":[1965,"Zentrale Informationsgruppe","1965:13 1970:58 1980:155 1985:326 1989:421","Werner Irmler 1965-1989"],"9912":[1951,"Abteilung Erfassung und Statistik","1954:46 1960:91 1970:175 1980:280 1989:345","Paul Karoos 1951-1964|Reinhold Knoppe 1964-1968|Roland Leipold 1968-1980|Heinz Roth 1980-1989"],"9913":[1972,"Arbeitsgruppe XIII","1972:223 1980:396 1989:448","Kurt Opitz 1972-1976|Gunnar Hartling 1976-1989"],"9944":[1969,"Referat 5 im Büro der Leitung","1969:5 1970:11 1980:12 1989:12","Hans-Georg Filin 1969-1981|Udo Lemme 1981-1989"],"9818":[1964,"HA III (nur umbenannt)","1964:203 1970:270 1980:558 1989:645","Rudi Mittig 1964-1974|Alfred Kleine 1974-1989"],"9819":[1964,"HA XIII (nur umbenannt)","1964:70 1970:86 1980:164 1989:252","Rudolf Swatek 1964-1966|Werner Ullrich 1966-1979|Helmut Griebner 1979-1982|Edgar Braun 1982-1989"],"9820":[1964,"HA V (nur umbenannt)","1964:167 1970:218 1980:353 1989:458","Paul Kienberg 1964-1989"],"9827":[1983,"HA XVIII, Abteilung 7 (Außenhandel)","1983:4 1989:119","Wolfram Meinel 1983-1989|Karl-Heinz Herbrich 1989"],"9863":[1964,"Referat E der HA V und Teile der operativen Technik","1964:3 1970:25 1980:5 1989:6","Helmut Reinhardt 1964-1979|Hermann Petrich 1980-1989"],"9880":[1974,"","1974:2310 1980:3153 1989:3288","Richard Brode 1974-1977|Günter Müller 1977-1988|Manfred Weihmann 1989"],"9854":[1968,"Arbeitsgruppe Sicherung von Staatsgeheimnissen","1968:7 1970:15 1980:35 1989:57","Kurt Richter 1968-1975|Werner Schröder 1975-1989"],"9850":[1970,"Teile des Operativstabs beim 1. Stellvertreter des Ministers","1971:17 1980:63 1989:65","Gerhard Grünberg 1970-1985|Manfred Sommer 1985-1989"],"9701":[1951,"Abteilung I (Information)","1954:565 1960:653 1970:1441 1980:2285 1989:2321","Heinz Gronau 1951-1953|Ottomar Pech 1953-1955|Karl Kleinjung 1955-1981|Manfred Dietze 1981-1989"],"9706":[1970,"HA Passkontrolle und Fahndung, AG Sicherung des Reiseverkehrs, Zollabwehr der HA VII","1970:1299 1980:2176 1989:2024","Heinz Fiedler 1970-1989"],"9707":[1959,"Abteilung VII","1960:58 1970:113 1980:262 1989:357","Erich Jamin 1959-1965|Erich Kistowski 1965-1970|Jochen Büchner 1970-1989"],"9708":[1958,"Abteilung VIII","1958:163 1960:197 1970:581 1980:1096 1989:1619","Albert Schubert 1958-1984|Karli Coburger 1984-1989"],"9717":[1972,"Einsatzstäbe für Passierscheine und Besuche seit 1964","1972:126 1980:290 1989:322","Horst Janßen 1972-1989"],"9722":[1989,"Abteilung XXII und Abteilung XXIII","1980:139 1988:871 1989:878","Horst Franz 1989"],"9729":[1975,"","1976:20 1980:96 1989:187","Willy Woythe 1975-1983|Gerhard Niebling 1983-1989"],"9403":[1983,"Abteilung III (Funkaufklärung) und Abteilung F (Funkabwehr)","1983:2979 1989:2353","Horst Männchen 1983-1989"],"9411":[1950,"","1954:24 1960:89 1970:159 1980:460 1989:492","Erich Schürrmann 1950-1974|Wolfgang Birke 1974-1989"],"9464":[1972,"Abteilung Waffen und Geräte","1972:58 1980:141 1989:175","Heinz Michael 1972-1975|Kurt Voigt 1975-1988|Erich Schwager 1988-1989"],"9465":[1960,"Abteilung Nachrichtenverbindungen und Waffen","1960:67 1970:359 1980:928 1989:1520","Karl-Friedrich Köpke 1960-1964|Karl Zukunft 1964-1989"],"9430":[1960,"Arbeitsgruppe Operativ-technischer Sektor","1963:22 1970:449 1980:817 1989:1086","Herbert Hentschke 1960-1970|Günter Schmidt 1970-1989"],"9615":[1951,"Außenpolitischer Nachrichtendienst, getarnt als Wirtschaftsinstitut","1958:481 1960:518 1970:985 1980:2159 1989:3829",""],"994100":[1953,"Bezirksparteiorganisation","1954:25 1960:38 1970:61 1980:99 1989:157","Isolde Sobeck 1952-1953|Hermann Steudner 1953-1956|Alfred Schönherr 1956-1957|Gerhard Heidenreich 1957-1979|Horst Felber 1979-1989"],"01":[1952,"einer Länderverwaltung","1954:536 1960:818 1970:1930 1980:3072 1989:3827",""],"02":[1952,"einer Länderverwaltung","1954:441 1960:600 1970:1074 1980:1709 1989:2268",""],"03":[1952,"einer Länderverwaltung","1954:446 1960:571 1970:894 1980:1620 1989:1926",""],"04":[1952,"einer Länderverwaltung","1954:635 1960:714 1970:1708 1980:2753 1989:3926",""],"05":[1952,"einer Länderverwaltung","1954:391 1960:522 1970:1065 1980:1943 1989:2362",""],"06":[1952,"einer Länderverwaltung","1954:490 1960:713 1970:1030 1980:1764 1989:2286",""],"07":[1952,"einer Länderverwaltung","1954:749 1960:971 1970:2131 1980:3060 1989:3684",""],"08":[1952,"einer Länderverwaltung","1954:861 1960:1063 1970:1487 1980:2340 1989:3152",""],"09":[1952,"einer Länderverwaltung","1954:698 1960:846 1970:1414 1980:2367 1989:2988",""],"10":[1952,"einer Länderverwaltung","1954:467 1960:600 1970:1253 1980:1953 1989:2383",""],"11":[1952,"einer Länderverwaltung","1954:390 1960:497 1970:751 1980:1319 1989:1739",""],"12":[1952,"einer Länderverwaltung","1954:869 1960:1071 1970:1742 1980:2611 1989:3591",""],"13":[1952,"einer Länderverwaltung","1954:660 1960:885 1970:1231 1980:1828 1989:2440",""],"14":[1952,"einer Länderverwaltung","1954:846 1960:1067 1970:1884 1980:2811 1989:3821",""],"15":[1950,"","1954:558 1960:684 1970:972 1980:1646 1989:2775",""]};
@@ -598,6 +598,8 @@ const BAENDE = {"9701":["HAUPTABTEILUNG I","HB_wolf_HA-I.pdf"],"9902":["HAUPTABT
 const abteilung = nr => (nr.length !== 6 ? "" : /^9615/.test(nr) ? ABT_HVA[nr.slice(4)] : /^(0[1-9]|1[0-5])/.test(nr) ? ABT_BV[nr.slice(2, 4)] : "") || "";
 /* Querverweise. Wer welche Einheit leitete: DOSSIERS und WISSEN.biografien. Fachabteilung im Bezirk -> dasselbe Fachgebiet in Berlin (gleiche Linie). */
 const LEBEN_ZU = {"9902":["Günther Kratsch"],"9909":["Rolf Fister","Walter Heinitz"],"9914":["Siegfried Rataizick"],"9940":["Günter Möller"],"9953":["Werner Irmler"],"999911":["Hans Carlsohn"],"17":["Willi Opitz"],"9818":["Alfred Kleine"],"9820":["Paul Kienberg"],"9701":["Karl Kleinjung"],"9706":["Heinz Fiedler"],"9708":["Karli Coburger"],"9722":["Harry Dahl"],"9729":["Gerhard Niebling"],"9403":["Horst Männchen"],"9615":["Markus Wolf","Werner Großmann","Horst Jänicke","Heinz Geyer","Hans Fruck"],"9827":["Alexander Schalck-Golodkowski"],"01":["Rudolf Mittag","Alfred Kraus"],"02":["Werner Korth"],"03":["Peter Koch","Gustav Szinda"],"04":["Helmut Schickart","Siegfried Leibholz","Rudi Mittig"],"05":["Heinz Engelhardt","Herbert Stöß","Gerhard Neiber"],"06":["Horst Fitzner"],"07":["Wilfried Müller"],"08":["Heinz Schmidt"],"10":["Dieter Dangrieß","Dieter Lehmann"],"14":["Siegfried Gehlert"],"09":["Josef Schwarz","Martin Weikert"],"11":["Gerhard Lange"],"12":["Horst Böhm","Rolf Markert"],"13":["Manfred Hummitzsch"],"15":["Siegfried Hähnel","Wolfgang Schwanitz","Erich Wichert"]};
+/* Vorgänge aus FAELLE, die zu einer Diensteinheit gehören. Knöpfe in beide Richtungen. */
+const FALL_ZU = {"9951":["Postkontrolle"],"9926":["Telefonüberwachung"],"9827":["Kommerzielle Koordinierung"],"9615":["Rosenholz-Dateien","Aktion Vulkan","RJaN"],"9729":["Häftlingsfreikauf"]};
 const LINIE = {"02":"9902","03":"9403","06":"9706","07":"9707","08":"9708","09":"9909","11":"9411","12":"9912","14":"9914","15":"9615","18":"9818","19":"9819","20":"9820","22":"9722","26":"9926","29":"9729","30":"9430","40":"9940","43":"9943","51":"9951","53":"9953","54":"9854","55":"9955","64":"9464","65":"9465","77":"9977","78":"9978","80":"9880"};
 const bezirkZu = nr => (/^(0[1-9]|1[0-5])/.test(nr) ? einheitName(nr.slice(0, 2)).slice(3) : "");
 /** Nächste Schritte zu einer Einheit: Kreisdienststelle oder Bezirk, Fachgebiet in Berlin, Lebensläufe der Leiter. */
@@ -608,11 +610,19 @@ function querZu(nr) {
   return [...(kd ? [["KREISDIENSTSTELLE " + kd.toUpperCase() + ": ADRESSE, STÄRKE", "KREIS " + kd]] : bezirk ? [["KREISDIENSTSTELLEN IM BEZIRK " + bezirk.toUpperCase(), "KREIS BEZIRK " + bezirk]] : []),
     ...(linie ? [["DASSELBE FACHGEBIET IN BERLIN: " + einheitName(linie).split(" (")[0], "ORGANISATION " + punkte(linie)]] : []),
     ...(bezirk && (nr.length === 2 || nr.slice(2, 4) === "14") ? [["HAFTANSTALT IM BEZIRK " + bezirk.toUpperCase(), "HAFT " + bezirk]] : nr.startsWith("9914") ? [["HAFTANSTALTEN DES MFS", "HAFT"]] : []),
-    ...leiter.map(n => ["LEITUNG " + (bezirk ? "DES BEZIRKS" : "DER EINHEIT") + ": " + n, "BIOGRAFIE " + n])];
+    ...leiter.map(n => ["LEITUNG " + (bezirk ? "DES BEZIRKS" : "DER EINHEIT") + ": " + n, "BIOGRAFIE " + n]),
+    ...[].concat(...Object.keys(FALL_ZU).filter(k => nr.startsWith(k)).map(k => FALL_ZU[k])).map(n => ["VORGANG: " + n, "FÄLLE " + n])];
 }
 /** Schlüsselnummer einer Kreisdienststelle; leer, wenn sie fehlt oder nicht eindeutig ist. */
+/* Dienststellen, die im Schlüssel anders heißen als in der Liste der Kreise. */
+const KREIS_ANDERS = { "OD Bitterfeld": "OD Chemiekombinat Bitterfeld", "OD Kernkraftwerk „Bruno Leuschner“": "OD Kernkraftwerk Greifswald" };
+/** Leitet laut veröffentlichter Liste jemand dieses Namens genau die Dienststelle dieser Person? Sonst null. */
+function leitetHier(r, nr) {
+  const f = nr.length === 6 && ((r && r.leiter) || []).find(l => l[2] && kreisNummer(l[0], l[2]) === nr);
+  return f ? { stelle: f[0], grad: f[1], name: f[0].replace(/^KD /, "Kreisdienststelle ").replace(/^OD /, "Objektdienststelle ") } : null;
+}
 function kreisNummer(name, bezirk) {
-  const bv = (EINTRAEGE.find(e => e[1] === "BV" && e[2] === bezirk) || [""])[0], alle = (KREISSTELLEN[bv] || "").split("|"), kurz = name.replace(/^KD /, "");
+  const bv = (EINTRAEGE.find(e => e[1] === "BV" && e[2] === bezirk) || [""])[0], alle = (KREISSTELLEN[bv] || "").split("|"), kurz = KREIS_ANDERS[name] || (bezirk === "Berlin" ? name.replace(/^KD /, "Berlin-") : name.replace(/^KD /, ""));
   const stellen = alle.map((x, i) => (x === kurz ? i : -1)).filter(i => i >= 0);
   return bv && stellen.length === 1 ? bv + "00" + (40 + stellen[0]) : "";
 }
@@ -818,7 +828,7 @@ function postenPasst(posten, nr) {
   return !(posten === "Mitarbeiter, der IM führt" && (/^(11|12|13|14|26|30|40|41|43|51|64|65|69|77|78|80|81|82|83|84|85)$/.test(art) || /^1[78]/.test(nr)));
 }
 /** Schlüsse, die erst aus mehreren Angaben zusammen entstehen. v: vergleich vom Rechner, kann fehlen */
-function erkenntnisse(s, v) {
+function erkenntnisse(s, v, r) {
   const tag = String(feld(s, "Geburtsdatum")), jahr = /^\d\d\.\d\d\.\d{4}$/.test(tag) ? Number(tag.slice(-4)) : 0, l = laufbahnRechnen(s), z = [];
   const nr = String(feld(s, "Diensteinheit-Nr.")).replace(/\D/g, "") || (v && v.einheit) || "", oibe = v && v.oibe, reg = (v && v.reg) || "";
   if (oibe) {
@@ -832,6 +842,8 @@ function erkenntnisse(s, v) {
   if (erfasst && jahr && erfasst - jahr >= 17) z.push("  - REGISTRIERT " + erfasst + " unter Nummer " + m[1] + ", mit etwa " + (erfasst - jahr) + " Jahren." + (l && l.dienst < 20 && erfasst < l.von ? " Das war vor dem errechneten Dienstbeginn." : "")
     + (m[1] === "650" && erfasst === 1975 ? " Unter dieser Sammelnummer sind 59 OibE der HV A geführt." : ""));
   if (oibe && v && !v.betrag) z.push("  - KEINE VERGÜTUNG IN DER LISTE: Dies trifft auf 95 von 100 OibE zu. Die Besoldung erfolgte gesondert.");
+  const chef = leitetHier(r, nr), grade = l && l.grade.length < 4 ? l.grade.map(g => g[0]) : [];
+  if (chef) z.push("  - LEITUNGSFUNKTION: vermutlich Leiter der " + chef.name + ". Grundlage: gleicher Name und gleiche Dienststelle in einer veröffentlichten Liste, dort ohne Jahr." + (chef.grad && grade.includes(chef.grad) ? " Der aus der Vergütung errechnete Dienstgrad stimmt überein." : chef.grad && grade.length ? " Der aus der Vergütung errechnete Dienstgrad weicht ab: " + grade.join(" oder ") + "." : ""));
   const rollen = l && !oibe ? [...new Set(l.grade.map(g => STUFE_TEXT[g[1]]).filter(t => t && postenPasst(t, nr)))] : [];
   if (rollen.length && rollen.length < 4) z.push("  - DER VERGÜTUNG ENTSPRECHENDE DIENSTSTELLUNGEN: " + rollen.join("; ") + ".");
   if (v && v.rang && v.rang[0] >= 10) {
@@ -858,6 +870,8 @@ function kurzbericht(s, r, notizen) {
   // Wer, wo, als was
   let t = [feld(s, "Vorname"), feld(s, "Name")].filter(Boolean).join(" ") + (jahr ? ", geboren am " + tag + "," : "") + " war laut Liste hauptamtlich beim MfS" + (nr ? ": " + punkt(dienststelle(nr).name) : ".");
   if (v.oibe) t += " " + Er + " wurde als Offizier im besonderen Einsatz (OibE) geführt und war somit verdeckt in einer anderen Einrichtung tätig.";
+  const chef = leitetHier(r, nr);
+  if (chef) t += " Eine veröffentlichte Liste der Einrichtungen (Wikipedia) führt eine Person dieses Namens als Leiter der " + chef.name + (chef.grad ? ", Dienstgrad " + chef.grad : "") + ". Name und Dienststelle stimmen überein; Personenidentität ist wahrscheinlich, jedoch nicht bestätigt.";
   teile.push(t);
   // Zeiten und Orte
   const m = reg.match(/^(?:[A-Z]+[\/, ]+)?(\d+\/(\d\d))(?:\/|,|$)/), wohnt = (r && r.gleich || []).map(g => g[3]).find(Boolean), z = [];
@@ -881,7 +895,7 @@ function kurzbericht(s, r, notizen) {
   const offen = [];
   if (!r || r.ohne) offen.push("Der Abgleich mit den übrigen Einträgen war nicht verfügbar.");
   if (v.oibe && !ort) offen.push("Die Einsatzstelle ist nicht bekannt.");
-  if (!v.oibe && !rest.length) offen.push("Die dort ausgeübte Tätigkeit ist nicht bekannt.");
+  if (!v.oibe && !rest.length && !chef) offen.push("Die dort ausgeübte Tätigkeit ist nicht bekannt.");
   if (r && r.namensvettern) offen.push("Der Name ist in der Liste weitere " + (r.namensvettern === 1 ? "1 Mal" : r.namensvettern + " Mal") + " mit abweichendem Geburtsdatum enthalten.");
   if (r && r.im.length) offen.push("Im Blatt IM liegt ein übereinstimmender Eintrag vor, siehe Lebensweg.");
   if (offen.length) teile.push(offen.join(" "));
@@ -944,7 +958,7 @@ function auskunft(nr) {
       kopf = spalten;
       try {
         const neu = (satz, klasse) => { const d = document.createElement("div"); d.textContent = satz; klasse ? d.className = klasse : einzug(d, satz); return d; };
-        const e = erkenntnisse(s, r.vergleich), vorn = kurzbericht(s, r, n).map(satz => neu(satz, "absatz")), hinten = (e.length ? [...e, strich("─")] : []).map(satz => neu(satz));
+        const e = erkenntnisse(s, r.vergleich, r), vorn = kurzbericht(s, r, n).map(satz => neu(satz, "absatz")), hinten = (e.length ? [...e, strich("─")] : []).map(satz => neu(satz));
         alt.forEach(d => d.remove());
         oben.after(...vorn);
         unten.after(...hinten);
@@ -953,7 +967,7 @@ function auskunft(nr) {
       leiste();
     };
     zeigen();
-    stationen.then(antwort => { r = antwort || Object.assign(r, { ohne: true }); if (r.biografie) lebenslaufKnopf(r.biografie, "LEBENSLAUF: " + r.biografie, block); zeigen(); });
+    stationen.then(antwort => { r = antwort || Object.assign(r, { ohne: true }); if (r.biografie) lebenslaufKnopf(r.biografie, "LEBENSLAUF: " + r.biografie, block); const chef = leitetHier(r, String(s[spalten.indexOf("Diensteinheit-Nr.")] || "").replace(/\D/g, "") || (r.vergleich || {}).einheit || ""); if (chef) lebenslaufKnopf(chef.stelle, "DIENSTSTELLE: " + chef.stelle, block, "KREIS "); zeigen(); });
     notizen.then(antwort => { n = antwort; if (n.length) zeigen(); });
   }
   letzte = nr;
@@ -1730,7 +1744,7 @@ function kommtVor(w, text, ohne) {
   const auch = w.biografien.filter(x => x !== ohne && text.includes(x.name)).slice(0, 8).map(x => [x.name + ", " + x.kurz, "BIOGRAFIE " + x.name])
     .concat(w.faelle.filter(x => x !== ohne && text.includes(x.name)).slice(0, 8).map(x => [x.name + ", " + x.kurz, "FÄLLE " + x.name]))
     .concat(w.objekte.filter(x => x !== ohne && text.includes(x.name)).map(x => [x.name + ", " + x.kurz, "OBJEKTE " + x.name]))
-    .concat(["Hohenschönhausen", "Bautzen II"].filter(o => text.includes(o)).map(o => ["HAFTANSTALT " + o, "HAFT " + o]));
+    .concat(["Hohenschönhausen", "Bautzen II"].filter(o => text.includes(o)).concat(text.includes("Haftanstalt Karl-Marx-Stadt") ? ["Karl-Marx-Stadt"] : []).map(o => ["HAFTANSTALT " + o, "HAFT " + o]));
   if (auch.length) { zeile(""); zeile("KOMMT DARIN VOR:", "dim"); wahl(auch); }
 }
 /** Lebenslauf als Blatt: Vorspann, Kapitel, Tabelle der Jahre, offene Fragen, Quellen. */
@@ -1999,7 +2013,7 @@ function sammlung(name, wort, einzahl, feldName, titel) {
       ...(f.offen.length ? ["  WIDERSPRÜCHE UND OFFENE FRAGEN", ...f.offen.map(t => "  - " + t), strich("─")] : []),
       "  QUELLEN: " + f.q + ". Eigene Zusammenfassung.", strich("═")]), f.text);
     kommtVor(w, f.text.concat(f.offen, f.daten.map(d => d[1])).join(" "), f);
-    wieWeiter([...danachZu(w, f.name), ["ALLE " + wort, wort], ...(wort === "FÄLLE" ? [["CHRONIK " + f.jahr, "CHRONIK " + f.jahr]] : f.bezirk ? [["BEZIRK " + f.bezirk.toUpperCase() + ": LEITER UND OBJEKTE", "OBJEKTE BEZIRK " + f.bezirk]] : []), ["DRUCKEN", "DRUCKEN"]]);
+    wieWeiter([...danachZu(w, f.name), ...Object.keys(FALL_ZU).filter(k => wort === "FÄLLE" && FALL_ZU[k].includes(f.name)).map(k => ["ZUSTÄNDIG: " + einheitName(k).split(" (")[0], "ORGANISATION " + punkte(k)]), ["ALLE " + wort, wort], ...(wort === "FÄLLE" ? [["CHRONIK " + f.jahr, "CHRONIK " + f.jahr]] : f.bezirk ? [["BEZIRK " + f.bezirk.toUpperCase() + ": LEITER UND OBJEKTE", "OBJEKTE BEZIRK " + f.bezirk]] : []), ["DRUCKEN", "DRUCKEN"]]);
   });
 }
 /** Gefängnisse des MfS: ohne Ort die Liste, sonst ein Blatt. */
@@ -2017,7 +2031,7 @@ function haft(ort) {
     absaetze(blatt([strich("═"), "  HAFTANSTALT DES MFS   –   " + n.toUpperCase(), strich("═"), "  " + fuellen("WO", 12, 12) + wo, "  " + fuellen("WANN", 12, 12) + wann,
       ...(platz ? ["  " + fuellen("GRÖSSE", 12, 12) + platz] : []), strich("─"), text, strich("─"),
       "  QUELLE: Abteilung XIV: Haftvollzug (MfS-Handbuch, Bundesarchiv)" + (n === "Lager X" ? "; Wikipedia" : "") + ". Eigene Zusammenfassung.", strich("═")]), [text]);
-    const stichwort = { Gera: "Haftanstalt Gera", "Hohenschönhausen": n, "Bautzen II": n }[n]; // andere Ortsnamen stehen auch in Texten ohne Bezug zum Gefängnis
+    const stichwort = { Gera: "Haftanstalt Gera", "Karl-Marx-Stadt": "Haftanstalt Karl-Marx-Stadt", "Hohenschönhausen": n, "Bautzen II": n }[n]; // andere Ortsnamen stehen auch in Texten ohne Bezug zum Gefängnis
     const hier = !stichwort ? [] : w.faelle.filter(f => f.text.concat(f.offen, f.daten.map(d => d[1])).some(t => t.includes(stichwort)));
     if (hier.length) { zeile(""); zeile("VORGÄNGE MIT BEZUG ZU DIESER HAFTANSTALT:", "dim"); wahl(hier.map(f => [f.jahr + "  " + f.name + ", " + f.kurz, "FÄLLE " + f.name])); }
     wieWeiter([...(bezirk ? [["ABTEILUNG XIV IN " + n.toUpperCase(), "ORGANISATION " + punkte(bezirk[0] + "1400")], ["DIENSTSTELLEN IM BEZIRK " + n.toUpperCase(), "KREIS BEZIRK " + n], ["LEITER UND ALLE OBJEKTE IM BEZIRK", "OBJEKTE BEZIRK " + n]] : [["ABTEILUNG XIV IN BERLIN", "ORGANISATION 99 14"]]), ["ALLE HAFTANSTALTEN", "HAFT"], ["DRUCKEN", "DRUCKEN"]]);
@@ -2721,7 +2735,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 28.12.26, 22:12", "dim");
+  zeile("STAND 28.12.26, 22:32", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
