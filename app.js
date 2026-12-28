@@ -802,6 +802,43 @@ function erkenntnisse(s, v) {
   }
   return z.length ? ["  ERKENNTNISSE AUS DEM VERGLEICH", ...z, "  Das sind Schlüsse aus mehreren Quellen, keine Belege."] : [];
 }
+/** Alles zu einer Person als kurzer Text in ganzen Sätzen. r: Antwort von webStationen, notizen: Antwort von webNotiz; beides kann fehlen. */
+function kurzbericht(s, r, notizen) {
+  const v = (r && r.vergleich) || {}, tag = String(feld(s, "Geburtsdatum")), jahr = /^\d\d\.\d\d\.\d{4}$/.test(tag) ? Number(tag.slice(-4)) : 0, art = String(feld(s, "Geschlecht"));
+  const frau = /^w/i.test(art), mann = /^m/i.test(art), er = frau ? "sie" : mann ? "er" : "die Person", Er = er[0].toUpperCase() + er.slice(1), Ihre = frau ? "Ihre" : mann ? "Seine" : "Die";
+  const nr = String(feld(s, "Diensteinheit-Nr.")).replace(/\D/g, "") || v.einheit || "", l = laufbahnRechnen(s), kreis = feld(s, "Wohnkreis um 1970"), reg = v.reg || "", punkt = t => t.replace(/\.$/, "") + ".", teile = [];
+  // Wer, wo, als was
+  let t = [feld(s, "Vorname"), feld(s, "Name")].filter(Boolean).join(" ") + (jahr ? ", geboren am " + tag + "," : "") + " war laut Liste hauptamtlich beim MfS" + (nr ? ": " + punkt(dienststelle(nr).name) : ".");
+  if (v.oibe) t += " " + Er + " wurde als Offizier im besonderen Einsatz (OibE) geführt, war also verdeckt auf einer anderen Stelle tätig.";
+  teile.push(t);
+  // Zeiten und Orte
+  const m = reg.match(/^(?:[A-Z]+[\/, ]+)?(\d+\/(\d\d))(?:\/|,|$)/), wohnt = (r && r.gleich || []).map(g => g[3]).find(Boolean), z = [];
+  if (kreis) z.push("Um 1970 war " + er + (/^Bezirk/.test(kreis) ? " im " : /^Berlin/.test(kreis) ? " in " : " im Kreis ") + kreis + " gemeldet.");
+  if (m && m[2] >= "50" && m[2] <= "89" && jahr && 1900 + Number(m[2]) - jahr >= 17) z.push(Ihre + " Nummer " + m[1] + " spricht für eine Registrierung im Jahr 19" + m[2] + ".");
+  if (l) z.push("Nach dem Gehalt begann der Dienst " + beginnText(l) + (l.grade.length && l.grade.length < 4 ? "; möglicher Dienstgrad 1989: " + l.grade.map(g => g[0]).join(" oder ") : "") + ".");
+  if (wohnt) z.push("Anschrift laut Liste: " + punkt(wohnt));
+  if (z.length) teile.push(z.join(" "));
+  // Abteilung nach dem Buchstaben, geprüft am Band des Bundesarchivs
+  const funde = (notizen || []).map(n => n[1].replace(/\s+/g, " ").match(/^([\d.]+): (.+?)\.? UNBESTÄTIGT, Quelle: (.+)$/)).filter(Boolean);
+  const b = v.oibe && /^9615/.test(nr) && (reg.match(/, ?([A-Z])$/) || [])[1], abt = b && OIBE_BUCHSTABEN[b], name = abt && (abt === "SWT" ? "Leitung Wissenschaft und Technik" : ABT_HVA[abt]), ort = v.oibe ? oibeEinsatz(nr) : "";
+  const band = funde.find(f => /^im Band zur HV A genannt bei /.test(f[2])), stelle = band && band[2].replace("im Band zur HV A genannt bei ", ""), q = [];
+  if (name) q.push("Der Buchstabe " + b + " hinter der Nummer deutet auf: " + name + "." + (stelle ? stelle.includes(name) ? " Dazu passt der Band des Bundesarchivs zur HV A. Er nennt den Namen genau dort." : " Der Band des Bundesarchivs zur HV A nennt den Namen dagegen bei: " + stelle + "." : ""));
+  else if (stelle) q.push("Der Band des Bundesarchivs zur HV A nennt den Namen bei: " + stelle + ".");
+  if (ort) q.push(ort);
+  const rest = funde.filter(f => f !== band);
+  if (rest.length) q.push("Veröffentlichte Quellen nennen: " + rest.slice(0, 5).map(f => f[1] + " " + f[2]).join("; ") + (rest.length > 5 ? "; weitere im Lebensweg" : "") + ".");
+  if (funde.length) q.push("Das ist wahrscheinlich dieselbe Person, aber unbestätigt.");
+  if (q.length) teile.push(q.join(" "));
+  // Was offen bleibt
+  const offen = [];
+  if (!r) offen.push("Der Vergleich mit den anderen Einträgen war nicht abrufbar.");
+  if (v.oibe && !ort) offen.push("Auf welcher Stelle " + er + " eingesetzt war, ist nicht bekannt.");
+  if (!v.oibe && !rest.length) offen.push("Welche Aufgabe " + er + " dort hatte, ist nicht bekannt.");
+  if (r && r.namensvettern) offen.push("Den Namen gibt es in der Liste noch " + (r.namensvettern === 1 ? "einmal" : r.namensvettern + "-mal") + " mit anderem Geburtsdatum.");
+  if (r && r.im.length) offen.push("Auch im Blatt IM gibt es einen passenden Eintrag, siehe Lebensweg.");
+  if (offen.length) teile.push(offen.join(" "));
+  return teile;
+}
 // Die übrigen Angaben kommen nach und ersetzen die Zeile "WIRD GEPRÜFT".
 function stationenZeigen(s, block) {
   const platz = [...block.children].find(e => /WIRD GEPRÜFT/.test(e.textContent)), name = [feld(s, "Name"), feld(s, "Vorname")].join(", ");
@@ -810,8 +847,8 @@ function stationenZeigen(s, block) {
     platz.remove();
     if (sitzung) leiste();
   };
-  aufruf("webStationen", [sitzung, person(s)]).then(r => {
-    if (!r.ok) return setzen(["  ZUR PROBE: NICHT ABRUFBAR."]);
+  return aufruf("webStationen", [sitzung, person(s)]).then(r => {
+    if (!r.ok) return void setzen(["  ZUR PROBE: NICHT ABRUFBAR."]);
     const zeilen = [], andere = [...new Set(r.gleich.map(g => g[0]).filter(n => glatt(n) !== glatt(name)))], n = r.namensvettern;
     const wohnung = [...new Set(r.gleich.filter(g => g[3] || (g[4] && !r.gleich.some(x => x[3].includes(g[4])))).map(g => { const plz = g[4] || (g[3].match(/\d{4}(?=\D*$)/) || [""])[0]; return (g[3] || "Postleitzahl " + g[4]) + (postOrt(plz) ? " (" + postOrt(plz) + ")" : ""); }))];
     wohnung.forEach(w => zeilen.push("  ANSCHRIFT LAUT LISTE: " + w));
@@ -821,16 +858,19 @@ function stationenZeigen(s, block) {
     zeilen.push("  ZUR PROBE: " + (n ? "Den Namen gibt es noch " + n + "-mal mit anderem Geburtsdatum. Bitte genau vergleichen." : "Kein weiterer Eintrag mit diesem Namen in der Mitarbeiterliste."));
     const neu = erkenntnisse(s, r.vergleich);
     setzen(neu.length ? [...zeilen, strich("─"), ...neu] : zeilen);
-  }).catch(() => setzen(["  ZUR PROBE: NICHT ABRUFBAR."]));
+    return r;
+  }).catch(() => void setzen(["  ZUR PROBE: NICHT ABRUFBAR."]));
 }
 function auskunft(nr) {
   const s = treffer[nr - 1];
   if (!s) return zeile("KEIN TREFFER MIT DIESER NUMMER.");
   vermerken("AUSKUNFT", titel(s));
+  const kurz = lebensweg(s).length > 0 && !istIm();
   const block = blatt([
     strich("═"),
     "  A U S K U N F T   –   TREFFER " + nr,
     strich("═"),
+    ...(kurz ? ["  KURZ GESAGT", "  WIRD ZUSAMMENGESTELLT ...", strich("─")] : []),
     angaben(s, [], "  "),
     ...(einheitName(feld(s, "Diensteinheit-Nr.")) ? ["  " + fuellen("EINHEIT (SCHLÜSSEL)", 26, 22) + einheitGanz(feld(s, "Diensteinheit-Nr."))] : []),
     strich("─"),
@@ -843,8 +883,18 @@ function auskunft(nr) {
     ...(feld(s, "Wohnkreis um 1970") ? ["  WOHNKREIS: aus der PKZ abgelesen, Zuordnung selbst ermittelt und nicht amtlich."] : []),
     strich("═")
   ]);
-  if (lebensweg(s).length) stationenZeigen(s, block);
-  notizenZeigen(s, block);
+  const stationen = lebensweg(s).length ? stationenZeigen(s, block) : null, notizen = notizenZeigen(s, block), spalten = kopf;
+  if (kurz) Promise.all([stationen, notizen]).then(([r, n]) => {
+    if (!sitzung) return;
+    // Inzwischen kann eine andere Suche mit anderen Spalten offen sein.
+    const jetzt = kopf, platz = [...block.children].find(e => /WIRD ZUSAMMENGESTELLT/.test(e.textContent));
+    kopf = spalten;
+    let absaetze;
+    try { absaetze = kurzbericht(s, r, n); } finally { kopf = jetzt; }
+    absaetze.forEach(text => { const d = document.createElement("div"); d.className = "absatz"; d.textContent = text; platz.before(d); });
+    platz.remove();
+    leiste();
+  });
   letzte = nr;
   naechste(s, nr, "AKTE");
 }
@@ -1216,8 +1266,8 @@ function mitStationen(s, zeilen, notizen) {
 }
 // Notizen kommen nach: Stationen in den Lebensweg, der Rest vor den unteren Rand der Auskunft.
 function notizenZeigen(s, block) {
-  aufruf("webNotiz", [sitzung, person(s), ""]).then(r => {
-    if (!r.ok || !r.notizen.length) return;
+  return aufruf("webNotiz", [sitzung, person(s), ""]).then(r => {
+    if (!r.ok || !r.notizen.length) return [];
     const neu = text => { const d = document.createElement("div"); d.textContent = text; einzug(d, text); return d; };
     const kinder = [...block.children], kopfzeile = kinder.findIndex(e => e.textContent === "  LEBENSWEG");
     const weg = kopfzeile < 0 ? [] : kinder.slice(kopfzeile, kinder.findIndex((e, i) => i > kopfzeile && !/^  \d{4}  /.test(e.textContent)));
@@ -1228,7 +1278,8 @@ function notizenZeigen(s, block) {
       ["  EIGENE NOTIZEN:", ...notizZeilen(m.rest), strich("─")].forEach(t => block.insertBefore(neu(t), vor));
     }
     zumEnde();
-  }, () => {});
+    return r.notizen;
+  }).catch(() => []);
 }
 /** Mehrzeiliges Feld mit Knopf, vorbelegt mit dem alten Text. */
 function textFeld(vorgabe, beschriftung, dann) {
@@ -2314,7 +2365,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 28.12.26, 09:27", "dim");
+  zeile("STAND 28.12.26, 09:32", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
