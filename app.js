@@ -515,6 +515,15 @@ function nachAlter(a, b) {
     }));
   });
 }
+// Ohne Zahl: Die Zahlen gehören auf dieser Seite den Treffern oder den nächsten Schritten.
+function lebenslaufKnopf(name, text, hinter) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "treffer wahl";
+  b.textContent = "   ► " + text;
+  b.onclick = () => { if (!wartet) befehl("BIOGRAFIE " + name); };
+  hinter ? hinter.after(b) : schirm.appendChild(b);
+}
 function abfrage(name, funktion = "webSuche", grenzen = {}) {
   const im = funktion === "webIm";
   server(funktion, [sitzung, name, 0, grenzen], r => {
@@ -539,12 +548,20 @@ function abfrage(name, funktion = "webSuche", grenzen = {}) {
       if (grenzen.ort && funktion === "webSuche") zeile("Bekannt ist nur der Kreis, nicht jede Gemeinde. Alle Kreise dieser Suche zeigt:  ORT", "dim");
       return wahl([["ANDERE STADT", "STADT"], ["ANDERER JAHRGANG", "JAHRGANG"], ["EINGRENZUNG AUFHEBEN", "EINGRENZEN AUFHEBEN"]]);
     }
+    const fuehrung = r.fuehrung || [];
+    if (!r.gesamt && fuehrung.length) {
+      zeile("GEHÖRT ZUR FÜHRUNG DES MFS. LEBENSLAUF VORHANDEN.", "invers");
+      zeile("In der Mitarbeiterliste steht die Person nicht. Der Lebenslauf stammt aus veröffentlichten Quellen.", "dim");
+      return wahl(fuehrung.map(f => [f[0] + ", " + f[1], "BIOGRAFIE " + f[0]]));
+    }
     if (!r.gesamt) {
       zeile("KEIN EINTRAG IM DATENBESTAND.", "invers");
       zeile("Das ist kein Nachweis, dass die Person nicht für das MfS tätig war.", "dim");
       if (im) wieWeiter([["IN DER MITARBEITERLISTE SUCHEN", "PERSON SUCHEN " + name]]);
       return;
     }
+    if (fuehrung.length) zeile("FÜHRUNG DES MFS, LEBENSLAUF (ANTIPPEN):", "dim");
+    fuehrung.forEach(f => lebenslaufKnopf(f[0], f[0] + ", " + f[1]));
     auswahl = [];
     zeile("EINZELHEITEN: ZAHL EINGEBEN ODER ANTIPPEN.", "dim");
     if (r.gesamt > 5) zeile("ZU VIELE?  EINGRENZEN  NACH STADT ODER JAHRGANG.", "dim");
@@ -916,7 +933,7 @@ function auskunft(nr) {
       leiste();
     };
     zeigen();
-    stationen.then(antwort => { r = antwort || Object.assign(r, { ohne: true }); zeigen(); });
+    stationen.then(antwort => { r = antwort || Object.assign(r, { ohne: true }); if (r.biografie) lebenslaufKnopf(r.biografie, "LEBENSLAUF: " + r.biografie, block); zeigen(); });
     notizen.then(antwort => { n = antwort; if (n.length) zeigen(); });
   }
   letzte = nr;
@@ -1188,7 +1205,7 @@ function mitglieder(nr, filter = "") {
 }
 
 /* ---------- Web-Suche ---------- */
-// An Startpage geht nur der Name (plus selbst eingegebene Wörter), nie PKZ oder Anschrift.
+// An Startpage gehen Name und eigene Wörter, auf Wunsch das Geburtsdatum, nie PKZ oder Anschrift.
 function netzAdresse(s, zusatz) {
   const name = '"' + [feld(s, "Vorname"), feld(s, "Name")].filter(Boolean).join(" ") + '"';
   return "https://www.startpage.com/sp/search?query=" + encodeURIComponent((name + " " + zusatz).trim());
@@ -1199,11 +1216,12 @@ function netzLink(s, zusatz) {
   a.href = netzAdresse(s, zusatz);
   a.target = "_blank";
   a.rel = "noopener noreferrer";
-  a.textContent = "[ WEB-SUCHE BEI STARTPAGE" + (zusatz ? " + " + zusatz.toUpperCase() : "") + " ]";
+  a.textContent = "[ STARTPAGE" + (zusatz ? " + " + zusatz.toUpperCase() : "") + " ]";
   schirm.appendChild(a);
   return a;
 }
-// Die Frage geht an Claude (claude.ai, eigenes Abo). Übergeben werden nur Name und eigene Zusatzwörter.
+// Die Frage geht an Claude (claude.ai, eigenes Abo). Übergeben wird, was die Person eindeutig macht (suchAngaben), damit keine Namensvettern
+// kommen. PKZ, Straße und Gehalt bleiben hier: Im Netz stehen sie nicht, zum Eingrenzen helfen sie also nicht.
 let auswahl = [];   // nummerierte Knöpfe, per Zahl wählbar
 // Öffnet den Link als kleines Fenster mitten über der App (claude.ai lässt sich nicht einbetten).
 function alsFenster(a) {
@@ -1224,38 +1242,55 @@ function websuche(nr, zusatz) {
   zusatz = zusatz || "";
   const name = [feld(s, "Vorname"), feld(s, "Name")].filter(Boolean).join(" ");
   vermerken("WEB-SUCHE", name + (zusatz ? " / " + zusatz : ""));
-  const frageText = [
-    'Was weißt du über "' + name + '"?' + (zusatz ? " Stichworte zur Eingrenzung: " + zusatz + "." : ""),
-    "",
-    "Suche gründlich im Netz und antworte auf Deutsch in genau diesem Aufbau:",
-    "1. Zwei bis drei Sätze: welche Personen unter genau diesem Namen öffentlich auftreten und woraus du schließt,",
-    "   dass die Fundstellen dieselbe Person meinen.",
-    "2. Je Person eine Überschrift (Name, Wirkungsstätte) und darunter eine Liste nach Jahren:",
-    "   \"Jahr: Angabe\" mit Link zur Quelle. Ohne Datum steht \"Undatiert\". Abgeleitete Jahre kennzeichnen.",
-    "   Danach ein Satz: wozu du nichts gefunden hast und von wann der jüngste Beleg ist.",
-    "3. \"Nicht verwechseln\": ähnlich heißende andere Personen.",
-    "4. \"Nicht zuzuordnen\": Treffer, die keiner Person sicher gehören.",
-    "5. \"Zur Quellenlage\": was du nur aus Auszügen kennst oder was aus eigener Darstellung stammt.",
-    "",
-    "Nenne keine Privatanschriften, Telefonnummern oder Familienangehörigen. Stelle keine Vermutungen an.",
-    "Findest du nichts Verlässliches, sage genau das."
-  ].join("\n");
+  const tag = String(feld(s, "Geburtsdatum")), datum = /^\d\d\.\d\d\.\d{4}$/.test(tag) ? tag : "";
   linie();
   zeile('FRAGE: WAS WEISST DU ÜBER "' + name.toUpperCase() + '"?' + (zusatz ? "  (" + zusatz.toUpperCase() + ")" : ""));
+  zeile("DAS WIRD ZUM EINGRENZEN MITGEGEBEN:", "dim");
+  const liste = document.createElement("div");
+  schirm.appendChild(liste);
   const a = document.createElement("a");
   a.className = "netz";
-  a.href = "https://claude.ai/new?q=" + encodeURIComponent(frageText);
   a.target = "_blank";
   a.rel = "noopener noreferrer";
   a.textContent = "[ FRAGE AN CLAUDE STELLEN ]";
+  const bekannt = suchAngaben(s), nachname = String(feld(s, "Name")); // jetzt lesen: Später kann eine andere Suche offen sein.
+  const fuellenMit = notizen => {
+    const angaben = bekannt.concat(notizen.map(n => n[1].replace(/\s+/g, " ")).filter(stationJahr).slice(0, 8).map(t => t.slice(0, 160)));
+    a.href = "https://claude.ai/new?q=" + encodeURIComponent(suchFrage(name, nachname, datum, angaben, zusatz));
+    liste.replaceChildren(...angaben.map(t => { const d = document.createElement("div"); d.textContent = "  - " + t; einzug(d, d.textContent); return d; }));
+  };
+  fuellenMit([]);
   alsFenster(a);
-  auswahl = [a, alsFenster(netzLink(s, zusatz))];
+  auswahl = [a, alsFenster(netzLink(s, zusatz)), ...(datum ? [alsFenster(netzLink(s, (datum + " " + zusatz).trim()))] : [])];
   auswahl.forEach((link, i) => {
     const d = zeile("  " + (i + 1) + "  ");
     d.appendChild(link);
   });
-  zeile("AUSWAHL: 1 ODER 2 EINGEBEN.", "dim");
+  zeile("AUSWAHL: ZAHL EINGEBEN ODER ANTIPPEN.", "dim");
   zumEnde();
+  // Lebensdaten und Funde kommen nach und gehen dann ebenfalls mit.
+  aufruf("webNotiz", [sitzung, person(s), ""]).then(r => { if (r.ok && r.notizen.length) fuellenMit(r.notizen); }, () => {});
+}
+/** Was wir über die Person wissen und was im Netz beim Wiedererkennen hilft. Freie Notizen bleiben hier, nur Stationen mit Jahr gehen mit. */
+function suchAngaben(s) {
+  const nr = String(feld(s, "Diensteinheit-Nr.")).replace(/\D/g, ""), art = String(feld(s, "Geschlecht")), kreis = feld(s, "Wohnkreis um 1970"), geb = feld(s, "Geburtsdatum");
+  return [geb ? "Geboren am " + geb : "", /^w/i.test(art) ? "Frau" : /^m/i.test(art) ? "Mann" : "", kreis ? "Wohnkreis um 1970: " + kreis : "",
+    "Laut Liste bis 1989 hauptamtlich beim MfS der DDR" + (nr ? ", " + dienststelle(nr).name.replace(/\.$/, "") : "")].filter(Boolean);
+}
+function suchFrage(name, nachname, datum, angaben, zusatz) {
+  return ['Suche im Netz nach einer bestimmten Person: "' + name + '".', "",
+    "Das ist über sie bekannt (aus einer Namensliste, ungeprüft):", ...angaben.map(t => "- " + t), ...(zusatz ? ["- Stichworte: " + zusatz] : []), "",
+    "So gehst du vor:",
+    '- Suche nach "' + name + '" und "' + nachname + ", " + name.slice(0, -nachname.length).trim() + '"' + (datum ? ", jeweils auch mit " + datum + " und " + datum.slice(-4) : "") + ", dazu mit Ort und Dienststelle.",
+    "- Vergleiche jeden Treffer mit den Angaben oben. " + (datum ? "Ein anderes Geburtsdatum oder Geburtsjahr heißt: andere Person." : "Der Name allein genügt nicht."),
+    "- Wer nicht passt, gehört nicht in die Antwort zur Person, auch wenn es sonst nichts gibt.", "",
+    "Antworte auf Deutsch in genau diesem Aufbau:",
+    "1. Ergebnis in ein bis zwei Sätzen: gefunden oder nicht, und wie sicher (sicher, wahrscheinlich, unsicher).",
+    '2. Die gesuchte Person: Liste nach Jahren, "Jahr: Angabe" mit Link und dem Merkmal, das übereinstimmt.',
+    '3. "Möglich, aber nicht belegt": Treffer ohne Geburtsdatum, die zu Ort, Beruf oder Zeit passen.',
+    '4. "Namensvettern": andere Personen, je eine Zeile mit dem Grund für den Ausschluss.', "",
+    "Nenne keine Privatanschriften, Telefonnummern oder Familienangehörigen. Stelle keine Vermutungen an.",
+    "Findest du nichts Passendes, sage genau das."].join("\n");
 }
 
 /* ---------- Notizen und Personenkennzahl ---------- */
@@ -1651,16 +1686,29 @@ function biografie(name) {
     if (eigene.length > 1) {
       return wahl(eigene.map(b => [b.name + ", " + b.kurz, "BIOGRAFIE " + b.name]));
     }
-    eigene.forEach(b => {
-      blatt([strich("═"), "  B I O G R A F I E   –   " + b.name.toUpperCase(), strich("═"),
-        "  " + fuellen("GEBOREN", 14, 14) + b.geboren, "  " + fuellen("GESTORBEN", 14, 14) + (b.gestorben || "nicht angegeben"),
-        "  " + fuellen("FUNKTION", 14, 14) + b.amt, strich("─")]
-        .concat(b.leben.map(([jahr, text]) => "  " + fuellen(jahr, 14, 14) + text),
-          [strich("─"), "  Quelle: MfS-Lexikon, Stasi-Unterlagen-Archiv im Bundesarchiv", strich("═")]));
-    });
+    eigene.forEach(b => lebensbild(b));
     if (!eigene.length) zeile("HIER NUR ALS VERWEIS VORHANDEN:");
     verweise(amtlich.map(p => [p[0], lexikonPfad(p[1])]));
+    if (!eigene.length) return;
+    const b = eigene[0], ganzerText = [b.vorspann, ...(b.kapitel || []).map(k => k[1])].join(" ");
+    const auch = w.biografien.filter(x => x !== b && ganzerText.includes(x.name)).slice(0, 8);
+    if (auch.length) { zeile(""); zeile("KOMMT DARIN VOR:", "dim"); wahl(auch.map(x => [x.name + ", " + x.kurz, "BIOGRAFIE " + x.name])); }
+    wieWeiter([["IN DER MITARBEITERLISTE SUCHEN", "PERSON SUCHEN " + b.name], ["ALLE LEBENSLÄUFE", "BIOGRAFIE"], ["DRUCKEN", "DRUCKEN"]]);
   });
+}
+/** Lebenslauf als Blatt: Vorspann, Kapitel, Tabelle der Jahre, offene Fragen, Quellen. */
+function lebensbild(b) {
+  const kapitel = b.kapitel || [], offen = b.offen || [], q = b.q || "", texte = [b.vorspann, ...kapitel.map(k => k[1])].filter(Boolean);
+  const block = blatt([strich("═"), "  B I O G R A F I E   –   " + b.name.toUpperCase(), strich("═"),
+    "  " + fuellen("GEBOREN", 14, 14) + b.geboren, "  " + fuellen("GESTORBEN", 14, 14) + (b.gestorben || "nicht angegeben"),
+    "  " + fuellen("FUNKTION", 14, 14) + b.amt, strich("─"),
+    ...(b.vorspann ? [b.vorspann, strich("─")] : []),
+    ...[].concat(...kapitel.map(k => ["  " + k[0], k[1], ""])),
+    ...(kapitel.length ? [strich("─"), "  DIE JAHRE"] : []),
+    ...b.leben.map(([jahr, text]) => "  " + fuellen(jahr, 14, 14) + text), strich("─"),
+    ...(offen.length ? ["  WIDERSPRÜCHE UND OFFENE FRAGEN", ...offen.map(t => "  - " + t), strich("─")] : []),
+    "  QUELLEN: MfS-Lexikon (Stasi-Unterlagen-Archiv)" + (q.includes("H") ? "; Gieseke, Wer war wer im MfS (MfS-Handbuch)" : "") + (q.includes("W") ? "; Wikipedia" : "") + ". Eigene Zusammenfassung.", strich("═")]);
+  [...block.children].forEach(e => { if (texte.includes(e.textContent)) { e.className = "absatz"; e.style.paddingLeft = e.style.textIndent = ""; } });
 }
 function kreis(ort) {
   mitWissen("KREIS", ort || "", w => {
@@ -2389,7 +2437,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 28.12.26, 09:47", "dim");
+  zeile("STAND 28.12.26, 10:01", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
