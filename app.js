@@ -184,7 +184,15 @@ function aufruf(funktion, args) {
   if (window.google && google.script) {
     return new Promise((ok, nein) => google.script.run.withSuccessHandler(ok).withFailureHandler(nein)[funktion](...args));
   }
-  return fetch(API, { method: "POST", credentials: "omit", body: JSON.stringify({ f: funktion, a: args, v: 2 }) }).then(r => r.json());
+  return fetch(API, { method: "POST", credentials: "omit", body: JSON.stringify({ f: funktion, a: args, v: 2 }) }).then(r => r.json()).then(r => {
+    if (!r || !r.veraltet) return r;
+    // Die Seite ist zu alt: neu laden, die Sitzung läuft danach weiter. Nur einmal, falls die neue Seite noch nicht überall liegt.
+    let schon = "ja";
+    try { schon = sessionStorage.getItem("argus_veraltet"); sessionStorage.setItem("argus_veraltet", "ja"); } catch (e) { /* Speicher gesperrt */ }
+    if (schon) return r;
+    fetch(location.pathname, { cache: "reload", credentials: "omit" }).finally(() => location.reload());
+    return new Promise(() => {});
+  });
 }
 
 /* ---------- Fingerabdruck: das Gerät beweist, dass es seinen Schlüssel hat ---------- */
@@ -2241,7 +2249,7 @@ $("ja").onclick = () => antworten(true);
 $("nein").onclick = () => antworten(false);
 $("zurueck").onclick = () => { if (!wartet) zurueck(); };
 $("filter").onclick = () => { if (!wartet) befehl("EINGRENZEN"); };
-$("menue").onclick = () => { if (!wartet) befehl("MENÜ"); };
+$("menue").onclick = () => { if (!wartet) $("neu").hidden ? befehl("MENÜ") : location.reload(); }; // nach dem Neuladen steht ohnehin das Menü da
 $("mehr").onclick = blaettern;
 addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet && seiten.length) zurueck(); });
 
@@ -2381,7 +2389,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 28.12.26, 09:45", "dim");
+  zeile("STAND 28.12.26, 09:47", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
@@ -2400,6 +2408,7 @@ function fassungPruefen() {
   }).catch(() => {});
 }
 $("neu").onclick = () => location.reload();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) fassungPruefen(); });
 fassungPruefen();
 setInterval(fassungPruefen, 300000);
 
@@ -2415,6 +2424,7 @@ if (gemerkt()) {
     $("status").textContent = "ANGEMELDET: " + benutzer.toUpperCase();
     uhrStarten(r.rest);
     zeile("SITZUNG FORTGESETZT, " + benutzer.toUpperCase() + ".");
+    aufruf("webPflege", [sitzung]).catch(() => {}); // neue Funde kommen auch ohne neue Anmeldung hinein
     menue();
   });
 } else if (codeGemerkt() && sperreBis <= Date.now()) {
