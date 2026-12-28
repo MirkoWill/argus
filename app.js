@@ -700,7 +700,7 @@ function lebensweg(s) {
   if (!kreis && !nr) return [];
   const zeilen = ["  LEBENSWEG"], ohneBezirk = kreis && !/^Bezirk/.test(kreis) ? kreis : "";
   if (jahr) zeilen.push("  " + jahr + "  geboren am " + tag + (jahr >= 1970 && wo ? ", gemeldet " + wo : "") + ". Den Geburtsort nennt keine Liste.");
-  if (wo && !(jahr >= 1970)) zeilen.push("  1970  gemeldet " + wo + (jahr ? ", " + (jahr > 1968 ? "als Kleinkind" : "mit etwa " + alterIm(1969, tag) + " Jahren") : "") + ". Aus der PKZ.");
+  if (wo && !(jahr >= 1970)) zeilen.push("  1970  gemeldet " + wo + (jahr ? ", " + (jahr > 1968 ? "als Kleinkind" : "mit etwa " + alterIm(1969, tag) + " Jahren") : "") + ". Aus der PKZ." + (jahr > 1951 ? " Die bekamen damals alle, auch Kinder." : ""));
   const l = laufbahnRechnen(s);
   if (l) zeilen.splice(l.dienst === 20 && zeilen.length > 2 && jahr < 1970 ? zeilen.length - (wo ? 1 : 0) : zeilen.length, 0, "  " + l.bis + "  Dienstbeginn " + beginnText(l) + ", aus dem Betrag errechnet.");
   const werden = kundeZu(nr);
@@ -2229,7 +2229,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 27.12.26, 23:23", "dim");
+  zeile("STAND 28.12.26, 09:14", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
