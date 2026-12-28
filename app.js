@@ -1736,13 +1736,14 @@ function lebensbild(b) {
   const kapitel = b.kapitel || [], offen = b.offen || [], q = b.q || "", texte = [b.vorspann, ...kapitel.map(k => k[1])].filter(Boolean);
   const block = blatt([strich("═"), "  B I O G R A F I E   –   " + b.name.toUpperCase(), strich("═"),
     "  " + fuellen("GEBOREN", 14, 14) + b.geboren, "  " + fuellen("GESTORBEN", 14, 14) + (b.gestorben || "nicht angegeben"),
+    ...(b.grab || b.gestorben ? ["  " + fuellen("BEIGESETZT", 14, 14) + (b.grab || "nicht belegt")] : []),
     "  " + fuellen("FUNKTION", 14, 14) + b.amt, strich("─"),
     ...(b.vorspann ? [b.vorspann, strich("─")] : []),
     ...[].concat(...kapitel.map(k => ["  " + k[0], k[1], ""])),
     ...(kapitel.length ? [strich("─"), "  LEBENSDATEN"] : []),
     ...b.leben.map(([jahr, text]) => "  " + fuellen(jahr, 14, 14) + text), strich("─"),
     ...(offen.length ? ["  WIDERSPRÜCHE UND OFFENE FRAGEN", ...offen.map(t => "  - " + t), strich("─")] : []),
-    "  QUELLEN: MfS-Lexikon (Bundesarchiv)" + (q.includes("H") ? "; Gieseke, Wer war wer im MfS (MfS-Handbuch)" : "") + (q.includes("R") ? "; Regionalbände des Bundesarchivs" : "") + (q.includes("W") ? "; Wikipedia" : "") + ". Eigene Zusammenfassung.", strich("═")]);
+    "  QUELLEN: MfS-Lexikon (Bundesarchiv)" + (q.includes("H") ? "; Gieseke, Wer war wer im MfS (MfS-Handbuch)" : "") + (q.includes("R") ? "; Regionalbände des Bundesarchivs" : "") + (q.includes("W") || b.grab ? "; Wikipedia" : "") + ". Eigene Zusammenfassung.", strich("═")]);
   absaetze(block, texte);
 }
 function kreis(ort) {
@@ -1830,7 +1831,8 @@ function faelle(name) {
     }
     if (passt.length > 1) return wahl(passt.map(eintrag));
     const f = passt[0];
-    absaetze(blatt([strich("═"), "  " + f.name.toUpperCase(), "  " + f.kurz, strich("═"), ...f.daten.map(([k, t]) => "  " + fuellen(k, 16, 16) + t), strich("─"),
+    absaetze(blatt([strich("═"), "  " + f.name.toUpperCase(), "  " + f.kurz, strich("═"), ...f.daten.map(([k, t]) => "  " + fuellen(k, 16, 16) + t),
+      ...(f.daten.some(d => /^(GESTORBEN|ERSCHOSSEN|HINGERICHTET)$/.test(d[0])) && !f.daten.some(d => d[0] === "BEIGESETZT") ? ["  " + fuellen("BEIGESETZT", 16, 16) + "nicht belegt"] : []), strich("─"),
       ...[].concat(...f.text.map((t, i) => (i ? ["", t] : [t]))), strich("─"),
       ...(f.offen.length ? ["  WIDERSPRÜCHE UND OFFENE FRAGEN", ...f.offen.map(t => "  - " + t), strich("─")] : []),
       "  QUELLEN: " + f.q + ". Eigene Zusammenfassung.", strich("═")]), f.text);
@@ -2553,7 +2555,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 28.12.26, 21:34", "dim");
+  zeile("STAND 28.12.26, 21:43", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
