@@ -596,6 +596,25 @@ const PDF = "https://www.bundesarchiv.de/assets/bundesarchiv/de/Publikationen/";
 const GRUNDBAENDE = [["ALLE EINHEITEN 1950-1989","MfS-HB_27_Wiedmann_Diachrone-1950-1989_barrierefrei.pdf"],["AUFBAU 1989 MIT LEITERN","MfS-HB_01_Organisationsstruktur-1989_Auflage_03_barrierearm.pdf"],["WER WAR WER IM MFS","MfS-HB_09_Wer-war-wer_Auflage-03_barrierefrei.pdf"],["HAUPTAMTLICHE MITARBEITER","MfS-HB_02_Gieseke_Hauptamtliche_barrierearm.pdf"],["DOKTORARBEITEN IN POTSDAM","Reihe_A_02_1994_Foerster_Dissertationen_JHS_barrierefrei.pdf"],["OBJEKTDIENSTSTELLEN","HB_buthmann_objektdienststellen.pdf"],["BEZIRK NEUBRANDENBURG 1989","MfS-HB_29_Organisationsstruktur-NB-1989_barrierefrei.pdf"]];
 const BAENDE = {"9701":["HAUPTABTEILUNG I","HB_wolf_HA-I.pdf"],"9902":["HAUPTABTEILUNG II","HB_Labrenz-Weiss_HA-II.pdf"],"9403":["HAUPTABTEILUNG III","MfS-HB_24_Schmidt_HA-III_Auflage-04_barrierearm.pdf"],"9706":["HAUPTABTEILUNG VI","HB_tantzscher_HA-VI.pdf"],"9707":["HAUPTABTEILUNG VII","HB_wunschik_HA-VII.pdf"],"9708":["HAUPTABTEILUNG VIII","HB_schmole_HA-VIII.pdf"],"9909":["HAUPTABTEILUNG IX","MfS-HB_28_Engelmann-Joestel_HA-IX_barrierefrei.pdf"],"9818":["HAUPTABTEILUNG XVIII","mfs-hb_06_haendcke-hoppe-arndt_ha-xviii_volkswirtschaft_barrierefrei.pdf"],"9820":["HAUPTABTEILUNG XX","MfS-HB_Auerbach-ua_HA-XX.pdf"],"9722":["HAUPTABTEILUNG XXII","HB_wunschik_HA_XXII.pdf"],"9615":["HAUPTVERWALTUNG A","MfS-HB_25_BStU_HV-A.pdf"],"9951":["ABTEILUNG M","MfS-HB_16_Abteilung_M_Inhalt_Internet_barrierefrei_2023.pdf"],"9926":["ABTEILUNG 26","MfS-HB_Schmole_Abteilung-26_barrierefrei.pdf"],"9914":["ABTEILUNG XIV","HB_beleites_abt-XIV.pdf"],"9827":["BEREICH KOMMERZIELLE KOORDINIERUNG","MfS-HB_12_AG-BKK_barrierefrei.pdf"],"994100":["SED IM MFS","MfS-HB_08_Schumann_Parteiorganisation_Auflage_03_barrierefrei.pdf"],"9944":["RECHTSSTELLE","HB_knabe_rechtsstelle.pdf"],"9953":["ZAIG","MfS-HB_22_Engelmann-Joestel_ZAIG_barrierefrei.pdf"],"9729":["KOORDINIERUNGSGRUPPE (ZKG)","HB_eisenfeld_zkg_.pdf"],"17":["HOCHSCHULE POTSDAM","MfS-HB_05_JHS_Inhalt_Faksimilierter_Nachdruck_2023.pdf"],"01":["STASI IN MECKLENBURG-VORPOMMERN","SIDR_05_M-V_barrierefrei.pdf"],"02":["STASI IN MECKLENBURG-VORPOMMERN","SIDR_05_M-V_barrierefrei.pdf"],"03":["STASI IN MECKLENBURG-VORPOMMERN","SIDR_05_M-V_barrierefrei.pdf"],"04":["STASI IN BRANDENBURG","SIDR_06_BRB_barrierearm_reduziert.pdf"],"05":["STASI IN BRANDENBURG","SIDR_06_BRB_barrierearm_reduziert.pdf"],"06":["STASI IN BRANDENBURG","SIDR_06_BRB_barrierearm_reduziert.pdf"],"07":["STASI IN SACHSEN-ANHALT","SIDR_01_Sachsen-Anhalt_barrierefrei.pdf"],"08":["STASI IN SACHSEN-ANHALT","SIDR_01_Sachsen-Anhalt_barrierefrei.pdf"],"09":["STASI IN THÜRINGEN","SIDR_04_Thueringen_barrierefrei.pdf"],"10":["STASI IN THÜRINGEN","SIDR_04_Thueringen_barrierefrei.pdf"],"11":["STASI IN THÜRINGEN","SIDR_04_Thueringen_barrierefrei.pdf"],"12":["STASI IN SACHSEN","SIDR_03_Sachsen_Auflage-02_Inhalt_barrierefrei_reduziert.pdf"],"13":["STASI IN SACHSEN","SIDR_03_Sachsen_Auflage-02_Inhalt_barrierefrei_reduziert.pdf"],"14":["STASI IN SACHSEN","SIDR_03_Sachsen_Auflage-02_Inhalt_barrierefrei_reduziert.pdf"],"15":["STASI IN BERLIN","SIDR_07_Berlin_barrierefrei_reduziert_korr_tri_220622.pdf"]};
 const abteilung = nr => (nr.length !== 6 ? "" : /^9615/.test(nr) ? ABT_HVA[nr.slice(4)] : /^(0[1-9]|1[0-5])/.test(nr) ? ABT_BV[nr.slice(2, 4)] : "") || "";
+/* Querverweise. Wer welche Einheit leitete: DOSSIERS und WISSEN.biografien. Fachabteilung im Bezirk -> dasselbe Fachgebiet in Berlin (gleiche Linie). */
+const LEBEN_ZU = {"9902":["Günther Kratsch"],"9909":["Rolf Fister","Walter Heinitz"],"9914":["Siegfried Rataizick"],"9940":["Günter Möller"],"9953":["Werner Irmler"],"999911":["Hans Carlsohn"],"17":["Willi Opitz"],"9818":["Alfred Kleine"],"9820":["Paul Kienberg"],"9701":["Karl Kleinjung"],"9706":["Heinz Fiedler"],"9708":["Karli Coburger"],"9722":["Harry Dahl"],"9729":["Gerhard Niebling"],"9403":["Horst Männchen"],"9615":["Markus Wolf","Werner Großmann","Horst Jänicke","Heinz Geyer","Hans Fruck"],"9827":["Alexander Schalck-Golodkowski"],"03":["Peter Koch","Gustav Szinda"],"05":["Heinz Engelhardt"],"09":["Josef Schwarz","Martin Weikert"],"11":["Gerhard Lange"],"12":["Horst Böhm"],"13":["Manfred Hummitzsch"],"15":["Siegfried Hähnel","Erich Wichert"]};
+const LINIE = {"02":"9902","03":"9403","06":"9706","07":"9707","08":"9708","09":"9909","11":"9411","12":"9912","14":"9914","15":"9615","18":"9818","19":"9819","20":"9820","22":"9722","26":"9926","29":"9729","30":"9430","40":"9940","43":"9943","51":"9951","53":"9953","54":"9854","55":"9955","64":"9464","65":"9465","77":"9977","78":"9978","80":"9880"};
+const bezirkZu = nr => (/^(0[1-9]|1[0-5])/.test(nr) ? einheitName(nr.slice(0, 2)).slice(3) : "");
+/** Nächste Schritte zu einer Einheit: Kreisdienststelle oder Bezirk, Fachgebiet in Berlin, Lebensläufe der Leiter. */
+function querZu(nr) {
+  nr = String(nr).replace(/\D/g, "");
+  const kd = nr.length === 6 && nr.slice(2, 4) === "00" && (KREISSTELLEN[nr.slice(0, 2)] || "").split("|")[nr.slice(4) - 40], bezirk = bezirkZu(nr), linie = nr.length === 6 && bezirk && LINIE[nr.slice(2, 4)];
+  const leiter = [].concat(...Object.keys(LEBEN_ZU).filter(k => nr.startsWith(k)).map(k => LEBEN_ZU[k]));
+  return [...(kd ? [["KREISDIENSTSTELLE " + kd.toUpperCase() + ": ADRESSE, STÄRKE", "KREIS " + kd]] : bezirk ? [["KREISDIENSTSTELLEN IM BEZIRK " + bezirk.toUpperCase(), "KREIS BEZIRK " + bezirk]] : []),
+    ...(linie ? [["DASSELBE FACHGEBIET IN BERLIN: " + einheitName(linie).split(" (")[0], "ORGANISATION " + punkte(linie)]] : []),
+    ...leiter.map(n => ["LEITUNG " + (bezirk ? "DES BEZIRKS" : "DER EINHEIT") + ": " + n, "BIOGRAFIE " + n])];
+}
+/** Schlüsselnummer einer Kreisdienststelle; leer, wenn sie fehlt oder nicht eindeutig ist. */
+function kreisNummer(name, bezirk) {
+  const bv = (EINTRAEGE.find(e => e[1] === "BV" && e[2] === bezirk) || [""])[0], alle = (KREISSTELLEN[bv] || "").split("|"), kurz = name.replace(/^KD /, "");
+  const stellen = alle.map((x, i) => (x === kurz ? i : -1)).filter(i => i >= 0);
+  return bv && stellen.length === 1 ? bv + "00" + (40 + stellen[0]) : "";
+}
 /** Einheit mit Abteilung oder Kreisdienststelle, soweit die Nummer sie verrät. */
 const einheitGanz = nummer => { const nr = String(nummer).replace(/\D/g, ""), d = nr ? dienststelle(nr) : null; return !d || !einheitName(nr) ? "" : d.name; };
 /** Diensteinheit-Nr. -> { name, ort, wie }; ort ist leer, wenn der Sitz nicht bekannt ist. */
@@ -948,7 +967,7 @@ function naechste(s, nr, mit) {
     ["NOTIZ SCHREIBEN", () => { neueSeite(); anker = zeile("NOTIZ ZU " + titel(s).toUpperCase()); notizFragen(nr); }],
     ["AUF DIE MERKLISTE SETZEN", "MERKEN " + nr], ["NOTIZEN ANSEHEN UND ÄNDERN", "NOTIZ " + nr], ["LEBENSDATEN ERGÄNZEN (STERBEDATUM, BERUF ...)", "LEBENSDATEN " + nr],
     ...(ausIm(s) ? [] : [["IM NETZ SUCHEN", "WEBSUCHE " + nr]]),
-    ["DRUCKEN", "DRUCKEN"], ["LAUFBAHN: DIENSTBEGINN UND DIENSTGRAD", "LAUFBAHN " + nr], ["UMFELD: KOLLEGEN UND NAMENSVETTERN", "UMFELD " + nr], ...(ausIm(s) ? [] : [["IN ARCHIVEN SUCHEN", "ARCHIVE " + nr]]), ["IN EINE MAPPE LEGEN", "ABLEGEN " + nr]].concat(einheitNr.length > 1 ? [["DIENSTEINHEIT " + punkte(einheitNr), "ORGANISATION " + punkte(einheitNr)]] : []));
+    ["DRUCKEN", "DRUCKEN"], ["LAUFBAHN: DIENSTBEGINN UND DIENSTGRAD", "LAUFBAHN " + nr], ["UMFELD: KOLLEGEN UND NAMENSVETTERN", "UMFELD " + nr], ...(ausIm(s) ? [] : [["IN ARCHIVEN SUCHEN", "ARCHIVE " + nr]]), ["IN EINE MAPPE LEGEN", "ABLEGEN " + nr]].concat(einheitNr.length > 1 ? [["DIENSTEINHEIT " + punkte(einheitNr), "ORGANISATION " + punkte(einheitNr)], ...querZu(einheitNr)] : []));
 }
 
 /* ---------- Akte: Person und Diensteinheit auf einem Blatt ---------- */
@@ -1127,7 +1146,7 @@ function dossier(eingegeben) {
       if (r.nr.length !== 6) { zeile("NAMENSLISTE: DIENSTEINHEIT MIT SECHS ZIFFERN EINGEBEN.", "dim"); return ende(); }
       frageJN("NAMEN DER MITARBEITER ANZEIGEN", () => mitglieder(r.nr), ende);
     };
-    const ende = () => { zeile("ENDE DER AUSKUNFT ZUR DIENSTEINHEIT."); frage("BEFEHL:"); };
+    const ende = () => { zeile("ENDE DER AUSKUNFT ZUR DIENSTEINHEIT."); frage("BEFEHL:"); wieWeiter([...(r.gesamt ? [["ZAHLEN AUS DEM DATENBESTAND", "EINHEIT " + punkte(r.nr)]] : []), ...querZu(r.nr), ["ALLE DIENSTEINHEITEN", "ORGANISATION"]]); };
 
     linie();
     const kopfzeilen = ["DIENSTEINHEIT " + punkte(r.nr) + "  " + einheitGanz(r.nr), ""];
@@ -1183,7 +1202,7 @@ function einheit(nr, dann) {
     zeile("GEBURTSJAHRZEHNT:");
     balken(r.jahrzehnte, r.gesamt, k => k);
     if (r.nr && !dann) wieWeiter([["AUFGABEN, LEITUNG, GLIEDERUNG", "ORGANISATION " + punkte(r.nr)]]
-      .concat(r.nr.length === 6 ? [["NAMEN DIESER EINHEIT", "MITGLIEDER " + punkte(r.nr)]] : []));
+      .concat(r.nr.length === 6 ? [["NAMEN DIESER EINHEIT", "MITGLIEDER " + punkte(r.nr)]] : [], querZu(r.nr)));
     if (dann) dann();
     zumEnde();
   });
@@ -1691,10 +1710,16 @@ function biografie(name) {
     verweise(amtlich.map(p => [p[0], lexikonPfad(p[1])]));
     if (!eigene.length) return;
     const b = eigene[0], ganzerText = [b.vorspann, ...(b.kapitel || []).map(k => k[1])].join(" ");
-    const auch = w.biografien.filter(x => x !== b && ganzerText.includes(x.name)).slice(0, 8);
-    if (auch.length) { zeile(""); zeile("KOMMT DARIN VOR:", "dim"); wahl(auch.map(x => [x.name + ", " + x.kurz, "BIOGRAFIE " + x.name])); }
-    wieWeiter([["IN DER MITARBEITERLISTE SUCHEN", "PERSON SUCHEN " + b.name], ["ALLE LEBENSLÄUFE", "BIOGRAFIE"], ["DRUCKEN", "DRUCKEN"]]);
+    kommtVor(w, ganzerText, b);
+    const stellen = Object.keys(LEBEN_ZU).filter(k => LEBEN_ZU[k].includes(b.name));
+    wieWeiter([...stellen.map(k => (bezirkZu(k) ? ["SEIN BEZIRK: " + bezirkZu(k).toUpperCase(), "KREIS BEZIRK " + bezirkZu(k)] : ["SEINE DIENSTSTELLE: " + einheitName(k).split(" (")[0], "ORGANISATION " + punkte(k)])),
+      ["IN DER MITARBEITERLISTE SUCHEN", "PERSON SUCHEN " + b.name], ["ALLE LEBENSLÄUFE", "BIOGRAFIE"], ["DRUCKEN", "DRUCKEN"]]);
   });
+}
+/** Knöpfe zu allen Lebensläufen, deren Name im Text steht. */
+function kommtVor(w, text, ohne) {
+  const auch = w.biografien.filter(x => x !== ohne && text.includes(x.name)).slice(0, 8);
+  if (auch.length) { zeile(""); zeile("KOMMT DARIN VOR:", "dim"); wahl(auch.map(x => [x.name + ", " + x.kurz, "BIOGRAFIE " + x.name])); }
 }
 /** Lebenslauf als Blatt: Vorspann, Kapitel, Tabelle der Jahre, offene Fragen, Quellen. */
 function lebensbild(b) {
@@ -1741,13 +1766,16 @@ function kreis(ort) {
       const nr = EINTRAEGE.find(e => e[1] === "BV" && e[2] === b);
       zeile("BEZIRKSVERWALTUNG " + b.toUpperCase() + (nr ? "  (SCHLÜSSEL " + nr[0] + (nr[2].includes("*") ? ", VERMUTET" : "") + ")" : ""));
       wahl(w.kreise[b].map(k => [k[0], "KREIS " + k[0]]));
+      if (nr) wieWeiter([["ZAHLEN ZUM GANZEN BEZIRK", "EINHEIT " + nr[0]], ...querZu(nr[0]).slice(1)]);
     });
     if (!funde.length && !(nurBezirk && bezirk.length)) {
       zeile("KEINE DIENSTSTELLE MIT DIESEM NAMEN.");
       return zeile("Bitte die Kreisstadt eingeben. 'KREIS' zeigt alle Bezirke.", "dim");
     }
     quellen();
-    if (funde.length) wieWeiter([...new Set(funde.map(k => k[4]))].map(b => ["ALLE DIENSTSTELLEN IM BEZIRK " + b.toUpperCase(), "KREIS BEZIRK " + b]));
+    const eine = funde.length === 1 ? funde[0] : null, eineNr = eine ? kreisNummer(eine[0], eine[4]) : "";
+    if (funde.length) wieWeiter([...(eineNr ? [["WER HIER ARBEITETE (NAMEN)", "MITGLIEDER " + punkte(eineNr)], ["ZAHLEN ZU DIESER DIENSTSTELLE", "EINHEIT " + punkte(eineNr)]] : []),
+      ...(eine && /^KD/.test(eine[0]) ? [["WER HIER WOHNTE (ORTSPROFIL)", "ORTSPROFIL " + eine[0].slice(3)]] : []), ...(eineNr ? querZu(eineNr).slice(1) : [])].concat([...new Set(funde.map(k => k[4]))].map(b => ["ALLE DIENSTSTELLEN IM BEZIRK " + b.toUpperCase(), "KREIS BEZIRK " + b])));
   });
 }
 function chronik(jahr) {
@@ -1761,6 +1789,7 @@ function chronik(jahr) {
     }
     funde.forEach(c => zeile(fuellen(c[0], 13, 13) + c[1]));
     quelle("MfS-Lexikon (Bundesarchiv), Wikipedia. Auswahl, nicht vollständig.");
+    kommtVor(w, funde.map(c => c[1]).join(" "));
   });
 }
 function akteneinsicht() {
@@ -2437,7 +2466,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 28.12.26, 10:01", "dim");
+  zeile("STAND 28.12.26, 10:50", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
