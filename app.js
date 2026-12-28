@@ -184,7 +184,7 @@ function aufruf(funktion, args) {
   if (window.google && google.script) {
     return new Promise((ok, nein) => google.script.run.withSuccessHandler(ok).withFailureHandler(nein)[funktion](...args));
   }
-  return fetch(API, { method: "POST", credentials: "omit", body: JSON.stringify({ f: funktion, a: args }) }).then(r => r.json());
+  return fetch(API, { method: "POST", credentials: "omit", body: JSON.stringify({ f: funktion, a: args, v: 2 }) }).then(r => r.json());
 }
 
 /* ---------- Fingerabdruck: das Gerät beweist, dass es seinen Schlüssel hat ---------- */
@@ -2381,7 +2381,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 28.12.26, 09:38", "dim");
+  zeile("STAND 28.12.26, 09:45", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
