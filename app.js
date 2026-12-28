@@ -589,7 +589,7 @@ const endeText = nr => ENDE_1990[(kundeZu(nr) || {}).nr] || "MfS aufgelöst, bis
 const SCHULEN = { "9708": "Schule der HA VIII (1954 bis 1989): Beobachtung und Ermittlung", "9706": "Schule der HA VI: Passkontrolle", "9615": "Schule der HV A in Belzig, ab 1986 in Gosen: Auslandsspionage", "9403": "Schule der HA III: Funkausbildung", "9943": "Schule der HA PS: Personenschutz", "9902": "Schule der HA II/20: Sicherung von Botschaften" };
 /* Abteilungen: bei den Bezirksverwaltungen Ziffer 3 und 4 der Nummer, bei der HV A Ziffer 5 und 6. Selbst ermittelt, nicht amtlich:
    Rund 600 Leiter aus den Bänden des Bundesarchivs (Stasi in der DDR; Organisationsstruktur 1989) stehen in der Liste unter diesen Nummern. */
-const ABT_BV = {"01":"Referat AWK (Wehrkommandos)","02":"Abt. II (Spionageabwehr)","03":"Abt. III (Funkaufklärung)","06":"Abt. VI (Passkontrolle, Tourismus)","07":"Abt. VII (Volkspolizei, Innenministerium)","08":"Abt. VIII (Beobachtung, Ermittlung)","09":"Abt. IX (Untersuchung)","11":"Abt. XI (Chiffrierwesen)","12":"Abt. XII (Speicher, Archiv)","14":"Abt. XIV (Haftanstalt)","15":"Abt. XV (Auslandsspionage)","18":"Abt. XVIII (Volkswirtschaft)","19":"Abt. XIX (Verkehr, Post)","20":"Abt. XX (Staat, Kirche, Kultur)","22":"AG XXII (Terrorabwehr)","26":"Abt. 26 (Abhören)","29":"BKG (Ausreise, Flucht)","30":"Abt. OT (Operative Technik)","31":"Referat Grenzsicherung","40":"Abt. KuSch (Kader und Schulung)","43":"Referat PS (Personenschutz)","51":"Abt. M (Postkontrolle)","53":"AKG (Auswertung, Kontrolle)","54":"AG Geheimnisschutz","55":"BdL (Büro der Leitung)","60":"AGL (Arbeitsgruppe des Leiters)","64":"Referat BCD (Bewaffnung)","65":"Abt. N (Nachrichten)","69":"Wach- und Sicherungseinheit","77":"Abt. Medizinischer Dienst","78":"Abt. Finanzen","80":"Abt. RD (Rückwärtige Dienste)","99":"Leitung und direkt Unterstellte"};
+const ABT_BV = {"01":"Referat AWK (Wehrkommandos)","02":"Abt. II (Spionageabwehr)","03":"Abt. III (Funkaufklärung)","06":"Abt. VI (Passkontrolle, Tourismus)","07":"Abt. VII (Volkspolizei, Innenministerium)","08":"Abt. VIII (Beobachtung, Ermittlung)","09":"Abt. IX (Untersuchung)","11":"Abt. XI (Chiffrierwesen)","12":"Abt. XII (Speicher, Archiv)","14":"Abt. XIV (Haftanstalt)","15":"Abt. XV (Auslandsspionage)","18":"Abt. XVIII (Volkswirtschaft)","19":"Abt. XIX (Verkehr, Post)","20":"Abt. XX (Staat, Kirche, Kultur)","22":"AG XXII (Terrorabwehr)","26":"Abt. 26 (Abhören)","29":"BKG (Ausreise, Flucht)","30":"Abt. OT (Operative Technik)","31":"Referat Grenzsicherung","40":"Abt. KuSch (Kader und Schulung)","41":"SED-Parteiorganisation","43":"Referat PS (Personenschutz)","51":"Abt. M (Postkontrolle)","53":"AKG (Auswertung, Kontrolle)","54":"AG Geheimnisschutz","55":"BdL (Büro der Leitung)","60":"AGL (Arbeitsgruppe des Leiters)","64":"Referat BCD (Bewaffnung)","65":"Abt. N (Nachrichten)","69":"Wach- und Sicherungseinheit","77":"Abt. Medizinischer Dienst","78":"Abt. Finanzen","80":"Abt. RD (Rückwärtige Dienste)","99":"Leitung und direkt Unterstellte"};
 const ABT_HVA = {"01":"Leitung und Stab","05":"Rückwärtige Dienste","06":"Abt. A I (Staatsapparat der Bundesrepublik)","07":"Abt. A II (Parteien und Organisationen der Bundesrepublik)","08":"Abt. A III (Botschaften, Entwicklungsländer)","09":"Abt. A IV (Militär der Bundesrepublik)","10":"Abt. A V (Auswertung Wissenschaft, Technik)","11":"Abt. A VI (Reiseverkehr, Übersiedlung)","12":"Abt. A VII (Auswertung)","13":"Abt. A VIII (Technik und Funk)","14":"Abt. A IX (Gegenspionage)","15":"Abt. A X (Aktive Maßnahmen)","16":"Abt. A XI (Nordamerika)","17":"Abt. A XII (NATO, EG)","18":"Abt. A XIII (Grundlagenforschung)","19":"Abt. A XIV (Elektronik)","20":"Abt. A XV (Wehrtechnik)","21":"Abt. A XX (Datenverarbeitung)","22":"Schule der HV A","25":"Abt. A XVIII (Infrastruktur, Sabotage)","26":"Abt. A XVII (Grenzschleusungen)","27":"Abt. A XVI (Legale Beziehungen)","30":"AG XV/BV (Anleitung der Bezirke)","31":"Abt. A XIX (Schulung und Betreuung)","33":"AG Sicherheit"};
 /** Bände des Bundesarchivs, frei lesbar. */
 const PDF = "https://www.bundesarchiv.de/assets/bundesarchiv/de/Publikationen/";
@@ -597,7 +597,7 @@ const GRUNDBAENDE = [["ALLE EINHEITEN 1950-1989","MfS-HB_27_Wiedmann_Diachrone-1
 const BAENDE = {"9701":["HAUPTABTEILUNG I","HB_wolf_HA-I.pdf"],"9902":["HAUPTABTEILUNG II","HB_Labrenz-Weiss_HA-II.pdf"],"9403":["HAUPTABTEILUNG III","MfS-HB_24_Schmidt_HA-III_Auflage-04_barrierearm.pdf"],"9706":["HAUPTABTEILUNG VI","HB_tantzscher_HA-VI.pdf"],"9707":["HAUPTABTEILUNG VII","HB_wunschik_HA-VII.pdf"],"9708":["HAUPTABTEILUNG VIII","HB_schmole_HA-VIII.pdf"],"9909":["HAUPTABTEILUNG IX","MfS-HB_28_Engelmann-Joestel_HA-IX_barrierefrei.pdf"],"9818":["HAUPTABTEILUNG XVIII","mfs-hb_06_haendcke-hoppe-arndt_ha-xviii_volkswirtschaft_barrierefrei.pdf"],"9820":["HAUPTABTEILUNG XX","MfS-HB_Auerbach-ua_HA-XX.pdf"],"9722":["HAUPTABTEILUNG XXII","HB_wunschik_HA_XXII.pdf"],"9615":["HAUPTVERWALTUNG A","MfS-HB_25_BStU_HV-A.pdf"],"9951":["ABTEILUNG M","MfS-HB_16_Abteilung_M_Inhalt_Internet_barrierefrei_2023.pdf"],"9926":["ABTEILUNG 26","MfS-HB_Schmole_Abteilung-26_barrierefrei.pdf"],"9914":["ABTEILUNG XIV","HB_beleites_abt-XIV.pdf"],"9827":["BEREICH KOMMERZIELLE KOORDINIERUNG","MfS-HB_12_AG-BKK_barrierefrei.pdf"],"994100":["SED IM MFS","MfS-HB_08_Schumann_Parteiorganisation_Auflage_03_barrierefrei.pdf"],"9944":["RECHTSSTELLE","HB_knabe_rechtsstelle.pdf"],"9953":["ZAIG","MfS-HB_22_Engelmann-Joestel_ZAIG_barrierefrei.pdf"],"9729":["KOORDINIERUNGSGRUPPE (ZKG)","HB_eisenfeld_zkg_.pdf"],"17":["HOCHSCHULE POTSDAM","MfS-HB_05_JHS_Inhalt_Faksimilierter_Nachdruck_2023.pdf"],"01":["STASI IN MECKLENBURG-VORPOMMERN","SIDR_05_M-V_barrierefrei.pdf"],"02":["STASI IN MECKLENBURG-VORPOMMERN","SIDR_05_M-V_barrierefrei.pdf"],"03":["STASI IN MECKLENBURG-VORPOMMERN","SIDR_05_M-V_barrierefrei.pdf"],"04":["STASI IN BRANDENBURG","SIDR_06_BRB_barrierearm_reduziert.pdf"],"05":["STASI IN BRANDENBURG","SIDR_06_BRB_barrierearm_reduziert.pdf"],"06":["STASI IN BRANDENBURG","SIDR_06_BRB_barrierearm_reduziert.pdf"],"07":["STASI IN SACHSEN-ANHALT","SIDR_01_Sachsen-Anhalt_barrierefrei.pdf"],"08":["STASI IN SACHSEN-ANHALT","SIDR_01_Sachsen-Anhalt_barrierefrei.pdf"],"09":["STASI IN THÜRINGEN","SIDR_04_Thueringen_barrierefrei.pdf"],"10":["STASI IN THÜRINGEN","SIDR_04_Thueringen_barrierefrei.pdf"],"11":["STASI IN THÜRINGEN","SIDR_04_Thueringen_barrierefrei.pdf"],"12":["STASI IN SACHSEN","SIDR_03_Sachsen_Auflage-02_Inhalt_barrierefrei_reduziert.pdf"],"13":["STASI IN SACHSEN","SIDR_03_Sachsen_Auflage-02_Inhalt_barrierefrei_reduziert.pdf"],"14":["STASI IN SACHSEN","SIDR_03_Sachsen_Auflage-02_Inhalt_barrierefrei_reduziert.pdf"],"15":["STASI IN BERLIN","SIDR_07_Berlin_barrierefrei_reduziert_korr_tri_220622.pdf"]};
 const abteilung = nr => (nr.length !== 6 ? "" : /^9615/.test(nr) ? ABT_HVA[nr.slice(4)] : /^(0[1-9]|1[0-5])/.test(nr) ? ABT_BV[nr.slice(2, 4)] : "") || "";
 /* Querverweise. Wer welche Einheit leitete: DOSSIERS und WISSEN.biografien. Fachabteilung im Bezirk -> dasselbe Fachgebiet in Berlin (gleiche Linie). */
-const LEBEN_ZU = {"9902":["Günther Kratsch"],"9909":["Rolf Fister","Walter Heinitz"],"9914":["Siegfried Rataizick"],"9940":["Günter Möller"],"9953":["Werner Irmler"],"999911":["Hans Carlsohn"],"17":["Willi Opitz"],"9818":["Alfred Kleine"],"9820":["Paul Kienberg"],"9701":["Karl Kleinjung"],"9706":["Heinz Fiedler"],"9708":["Karli Coburger"],"9722":["Harry Dahl"],"9729":["Gerhard Niebling"],"9403":["Horst Männchen"],"9615":["Markus Wolf","Werner Großmann","Horst Jänicke","Heinz Geyer","Hans Fruck"],"9827":["Alexander Schalck-Golodkowski"],"03":["Peter Koch","Gustav Szinda"],"05":["Heinz Engelhardt"],"09":["Josef Schwarz","Martin Weikert"],"11":["Gerhard Lange"],"12":["Horst Böhm"],"13":["Manfred Hummitzsch"],"15":["Siegfried Hähnel","Erich Wichert"]};
+const LEBEN_ZU = {"9902":["Günther Kratsch"],"9909":["Rolf Fister","Walter Heinitz"],"9914":["Siegfried Rataizick"],"9940":["Günter Möller"],"9953":["Werner Irmler"],"999911":["Hans Carlsohn"],"17":["Willi Opitz"],"9818":["Alfred Kleine"],"9820":["Paul Kienberg"],"9701":["Karl Kleinjung"],"9706":["Heinz Fiedler"],"9708":["Karli Coburger"],"9722":["Harry Dahl"],"9729":["Gerhard Niebling"],"9403":["Horst Männchen"],"9615":["Markus Wolf","Werner Großmann","Horst Jänicke","Heinz Geyer","Hans Fruck"],"9827":["Alexander Schalck-Golodkowski"],"01":["Rudolf Mittag","Alfred Kraus"],"02":["Werner Korth"],"03":["Peter Koch","Gustav Szinda"],"04":["Helmut Schickart","Siegfried Leibholz","Rudi Mittig"],"05":["Heinz Engelhardt","Herbert Stöß","Gerhard Neiber"],"06":["Horst Fitzner"],"07":["Wilfried Müller"],"08":["Heinz Schmidt"],"10":["Dieter Dangrieß","Dieter Lehmann"],"14":["Siegfried Gehlert"],"09":["Josef Schwarz","Martin Weikert"],"11":["Gerhard Lange"],"12":["Horst Böhm","Rolf Markert"],"13":["Manfred Hummitzsch"],"15":["Siegfried Hähnel","Wolfgang Schwanitz","Erich Wichert"]};
 const LINIE = {"02":"9902","03":"9403","06":"9706","07":"9707","08":"9708","09":"9909","11":"9411","12":"9912","14":"9914","15":"9615","18":"9818","19":"9819","20":"9820","22":"9722","26":"9926","29":"9729","30":"9430","40":"9940","43":"9943","51":"9951","53":"9953","54":"9854","55":"9955","64":"9464","65":"9465","77":"9977","78":"9978","80":"9880"};
 const bezirkZu = nr => (/^(0[1-9]|1[0-5])/.test(nr) ? einheitName(nr.slice(0, 2)).slice(3) : "");
 /** Nächste Schritte zu einer Einheit: Kreisdienststelle oder Bezirk, Fachgebiet in Berlin, Lebensläufe der Leiter. */
@@ -976,16 +976,16 @@ function akte(n) {
   const s = treffer[nummer - 1];
   if (!s) return zeile(n ? "KEIN TREFFER MIT DIESER NUMMER." : "ZUERST EINE AUSKUNFT AUFRUFEN.");
   const nr = String(feld(s, "Diensteinheit-Nr.")).replace(/\D/g, "");
-  const e = nr && EINTRAEGE.filter(x => nr.indexOf(x[0]) === 0).sort((a, b) => b[0].length - a[0].length)[0];
-  server("webDossier", [sitzung, nr, e ? e[0] : "", titel(s)], r => {
+  server("webDossier", [sitzung, nr, infoSchluessel(nr), titel(s)], r => {
     if (!r.ok) return r.abgemeldet ? abmelden(r.grund.toUpperCase()) : zeile(r.grund.toUpperCase());
     const info = r.info;
     let teil = ["  Zu dieser Einheit liegen keine Angaben aus dem Handbuch vor."];
-    if (info) teil = ["  DIENSTSITZ: " + info.sitz]
+    if (info) teil = (info.sitz ? ["  DIENSTSITZ: " + info.sitz] : [])
       .concat(info.aufgaben.length ? ["", "  AUFGABEN:"].concat(info.aufgaben.map(a => "  - " + a)) : [])
       .concat(info.leitung.length ? ["", "  LEITUNG:"].concat(info.leitung.map(l => "  " + l)) : [])
       .concat(info.personal ? ["", "  PERSONALBESTAND: " + info.personal] : [])
-      .concat(["", "  Quelle: MfS-Handbuch 1989 (BStU / Bundesarchiv), S. " + info.seite]);
+      .concat((info.beispiele || []).length ? ["", "  BESONDERES:"].concat(info.beispiele.map(a => "  - " + a)) : [])
+      .concat(info.hinweis ? ["", "  " + info.hinweis] : [], ["", "  Quelle: " + (info.quelle || "MfS-Handbuch 1989 (BStU / Bundesarchiv), S. " + info.seite)]);
     const block = blatt([
       strich("═"), "  A K T E   –   " + titel(s).toUpperCase(), strich("═"),
       "  ANGABEN ZUR PERSON", angaben(s, [], "  "),
@@ -1112,15 +1112,22 @@ function stueckweise(zeilen, dann) {
   };
   naechste();
 }
+/** Schlüssel für die Angaben: längste passende Einheit; Objektdienststellen zählen nicht als Kreisdienststelle. */
+function infoSchluessel(nr) {
+  const e = nr && EINTRAEGE.filter(x => nr.indexOf(x[0]) === 0).sort((a, b) => b[0].length - a[0].length)[0];
+  return !e ? "" : /^\d\d00\d\d$/.test(nr) && /Objektdienststelle/.test(dienststelle(nr).name) ? "OD" : e[0];
+}
+const infoQuelle = info => info.quelle || "MfS-Handbuch 1989, S. " + info.seite;
 function dossier(eingegeben) {
   const nr = String(eingegeben).replace(/\D/g, "");
   if (nr.length < 2 || nr.length > 6) return zeile("BITTE SO:  DIENSTEINHEIT 97 01 00");
   const e = EINTRAEGE.filter(x => nr.indexOf(x[0]) === 0).sort((a, b) => b[0].length - a[0].length)[0];
-  server("webDossier", [sitzung, nr, e ? e[0] : ""], r => {
+  server("webDossier", [sitzung, nr, infoSchluessel(nr)], r => {
     if (!r.ok) return r.abgemeldet ? abmelden(r.grund.toUpperCase()) : zeile(r.grund.toUpperCase());
     const info = r.info, schritte = [];
     if (info && info.aufgaben.length) schritte.push(["AUFGABEN ANZEIGEN", "AUFGABEN",
       info.aufgaben.map(a => "  - " + a)]);
+    if (info && (info.beispiele || []).length) schritte.push(["BESONDERES ANZEIGEN", "BESONDERES", info.beispiele.map(a => "  - " + a)]);
     if (info && (info.leitung.length || info.personal)) schritte.push(["LEITUNG UND PERSONAL ANZEIGEN", "LEITUNG UND PERSONAL (LAUT HANDBUCH)",
       info.leitung.map(l => "  " + l).concat(info.personal ? ["", "  PERSONALBESTAND: " + info.personal] : [])]);
     if (info && info.gliederung.length) schritte.push(["GLIEDERUNG ANZEIGEN (" + info.gliederung.length + " STELLEN)", "GLIEDERUNG",
@@ -1151,9 +1158,9 @@ function dossier(eingegeben) {
     linie();
     const kopfzeilen = ["DIENSTEINHEIT " + punkte(r.nr) + "  " + einheitGanz(r.nr), ""];
     if (e && e[1] !== "BV" && e[0] !== r.nr.slice(0, e[0].length)) kopfzeilen.pop();
-    if (info) kopfzeilen.push(fuellen("DIENSTSITZ", 24, 21) + info.sitz);
+    if (info && info.sitz) kopfzeilen.push(fuellen("DIENSTSITZ", 24, 21) + info.sitz);
     kopfzeilen.push(fuellen("EINTRÄGE IM BESTAND", 24, 21) + r.gesamt);
-    if (info) kopfzeilen.push(fuellen("QUELLE", 24, 21) + "MfS-Handbuch 1989, S. " + info.seite);
+    if (info) kopfzeilen.push(fuellen("QUELLE", 24, 21) + infoQuelle(info), ...(info.hinweis ? ["", info.hinweis] : []));
     else kopfzeilen.push("ZU DIESER NUMMER LIEGEN KEINE ANGABEN AUS DEM HANDBUCH VOR.");
     stueckweise(kopfzeilen, () => weiter(0));
   });
@@ -1732,7 +1739,7 @@ function lebensbild(b) {
     ...(kapitel.length ? [strich("─"), "  DIE JAHRE"] : []),
     ...b.leben.map(([jahr, text]) => "  " + fuellen(jahr, 14, 14) + text), strich("─"),
     ...(offen.length ? ["  WIDERSPRÜCHE UND OFFENE FRAGEN", ...offen.map(t => "  - " + t), strich("─")] : []),
-    "  QUELLEN: MfS-Lexikon (Stasi-Unterlagen-Archiv)" + (q.includes("H") ? "; Gieseke, Wer war wer im MfS (MfS-Handbuch)" : "") + (q.includes("W") ? "; Wikipedia" : "") + ". Eigene Zusammenfassung.", strich("═")]);
+    "  QUELLEN: MfS-Lexikon (Stasi-Unterlagen-Archiv)" + (q.includes("H") ? "; Gieseke, Wer war wer im MfS (MfS-Handbuch)" : "") + (q.includes("R") ? "; Reihe Stasi in der Region (Bundesarchiv)" : "") + (q.includes("W") ? "; Wikipedia" : "") + ". Eigene Zusammenfassung.", strich("═")]);
   [...block.children].forEach(e => { if (texte.includes(e.textContent)) { e.className = "absatz"; e.style.paddingLeft = e.style.textIndent = ""; } });
 }
 function kreis(ort) {
@@ -2466,7 +2473,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 28.12.26, 10:50", "dim");
+  zeile("STAND 28.12.26, 11:07", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
