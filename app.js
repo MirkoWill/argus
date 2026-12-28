@@ -1799,11 +1799,11 @@ function danach(wort) {
     linie();
     const g = wort && w.danach.gruppen.find(x => enthaelt(x[0], glatt(wort)));
     if (!g) {
-      absaetze(blatt([strich("═"), "  WAS DANACH GESCHAH", strich("═"), w.danach.vorspann, "", w.danach.schluss, strich("═")]), [w.danach.vorspann, w.danach.schluss]);
+      absaetze(blatt([strich("═"), "  WAS DANACH GESCHAH", strich("═"), w.danach.vorspann, strich("═")]), [w.danach.vorspann]);
       wahl(w.danach.gruppen.map(x => [x[0] + " (" + x[2].length + ")", "DANACH " + x[0]]));
       return quelle("eigene Zusammenstellung aus den Lebensläufen und Fällen, Belege stehen dort. Auswahl, nicht vollständig.");
     }
-    absaetze(blatt([strich("═"), "  WAS DANACH GESCHAH", "  " + g[0], strich("═"), g[1], strich("─"), ...[].concat(...g[2].map(([name, text]) => ["  " + name.toUpperCase(), text, ""])).slice(0, -1), strich("─"), w.danach.schluss, strich("═")]), [g[1], w.danach.schluss, ...g[2].map(x => x[1])]);
+    absaetze(blatt([strich("═"), "  WAS DANACH GESCHAH", "  " + g[0], strich("═"), g[1], strich("─"), ...[].concat(...g[2].map(([name, text]) => ["  " + name.toUpperCase(), text, ""])).slice(0, -1), strich("═")]), [g[1], ...g[2].map(x => x[1])]);
     zeile(""); zeile("LEBENSLÄUFE DAZU", "dim");
     wahl(g[2].map(([name]) => [name, (w.biografien.some(b => b.name === name) ? "BIOGRAFIE " : "FÄLLE ") + name]));
     const i = w.danach.gruppen.indexOf(g), naechste = w.danach.gruppen[i + 1];
@@ -2553,7 +2553,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 28.12.26, 21:32", "dim");
+  zeile("STAND 28.12.26, 21:34", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
