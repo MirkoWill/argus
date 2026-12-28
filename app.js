@@ -97,7 +97,7 @@ function menue() {
   const w = [["PERSONEN", [["PERSON SUCHEN", "PERSON SUCHEN"], ["IM SUCHEN", "PERSON SUCHEN IM"], ["MERKLISTE", "MERKLISTE"], ["ALLE NOTIZEN", "NOTIZEN"]]],
     ["RECHERCHE", [["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN BEIDEN LISTEN?", "ABGLEICH"], ["ORTSPROFIL", "ORTSPROFIL"], ["RECHERCHE-MAPPEN", "MAPPEN"], ["UNBESTÄTIGTE FUNDE", "FUNDE"], ["QUELLEN", "QUELLEN"]]],
     ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["GESCHICHTE DER EINHEITEN", "GESCHICHTE ALLE"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"]]],
-    ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["CHRONIK DES MFS", "CHRONIK"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"], ["QUIZ", "QUIZ"]]],
+    ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["CHRONIK DES MFS", "CHRONIK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["GEFÄNGNISSE DES MFS", "HAFT"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"], ["QUIZ", "QUIZ"]]],
     ["BEDIENUNG", [["ALLE BEFEHLE", "HILFE"]]]];
   w.forEach(([kopfzeile, liste]) => { zeile(""); zeile(kopfzeile, "dim"); wahl(liste); });
   zeile("");
@@ -607,6 +607,7 @@ function querZu(nr) {
   const leiter = [].concat(...Object.keys(LEBEN_ZU).filter(k => nr.startsWith(k)).map(k => LEBEN_ZU[k]));
   return [...(kd ? [["KREISDIENSTSTELLE " + kd.toUpperCase() + ": ADRESSE, STÄRKE", "KREIS " + kd]] : bezirk ? [["KREISDIENSTSTELLEN IM BEZIRK " + bezirk.toUpperCase(), "KREIS BEZIRK " + bezirk]] : []),
     ...(linie ? [["DASSELBE FACHGEBIET IN BERLIN: " + einheitName(linie).split(" (")[0], "ORGANISATION " + punkte(linie)]] : []),
+    ...(bezirk && (nr.length === 2 || nr.slice(2, 4) === "14") ? [["DAS GEFÄNGNIS IM BEZIRK " + bezirk.toUpperCase(), "HAFT " + bezirk]] : nr.startsWith("9914") ? [["GEFÄNGNISSE DES MFS", "HAFT"]] : []),
     ...leiter.map(n => ["LEITUNG " + (bezirk ? "DES BEZIRKS" : "DER EINHEIT") + ": " + n, "BIOGRAFIE " + n])];
 }
 /** Schlüsselnummer einer Kreisdienststelle; leer, wenn sie fehlt oder nicht eindeutig ist. */
@@ -1725,8 +1726,10 @@ function biografie(name) {
 }
 /** Knöpfe zu allen Lebensläufen, deren Name im Text steht. */
 function kommtVor(w, text, ohne) {
-  const auch = w.biografien.filter(x => x !== ohne && text.includes(x.name)).slice(0, 8);
-  if (auch.length) { zeile(""); zeile("KOMMT DARIN VOR:", "dim"); wahl(auch.map(x => [x.name + ", " + x.kurz, "BIOGRAFIE " + x.name])); }
+  const auch = w.biografien.filter(x => x !== ohne && text.includes(x.name)).slice(0, 8).map(x => [x.name + ", " + x.kurz, "BIOGRAFIE " + x.name])
+    .concat(w.faelle.filter(x => x !== ohne && text.includes(x.name)).slice(0, 8).map(x => [x.name + ", " + x.kurz, "FÄLLE " + x.name]))
+    .concat(["Hohenschönhausen", "Bautzen II"].filter(o => text.includes(o)).map(o => ["GEFÄNGNIS " + o, "HAFT " + o]));
+  if (auch.length) { zeile(""); zeile("KOMMT DARIN VOR:", "dim"); wahl(auch); }
 }
 /** Lebenslauf als Blatt: Vorspann, Kapitel, Tabelle der Jahre, offene Fragen, Quellen. */
 function lebensbild(b) {
@@ -1740,7 +1743,7 @@ function lebensbild(b) {
     ...b.leben.map(([jahr, text]) => "  " + fuellen(jahr, 14, 14) + text), strich("─"),
     ...(offen.length ? ["  WIDERSPRÜCHE UND OFFENE FRAGEN", ...offen.map(t => "  - " + t), strich("─")] : []),
     "  QUELLEN: MfS-Lexikon (Stasi-Unterlagen-Archiv)" + (q.includes("H") ? "; Gieseke, Wer war wer im MfS (MfS-Handbuch)" : "") + (q.includes("R") ? "; Reihe Stasi in der Region (Bundesarchiv)" : "") + (q.includes("W") ? "; Wikipedia" : "") + ". Eigene Zusammenfassung.", strich("═")]);
-  [...block.children].forEach(e => { if (texte.includes(e.textContent)) { e.className = "absatz"; e.style.paddingLeft = e.style.textIndent = ""; } });
+  absaetze(block, texte);
 }
 function kreis(ort) {
   mitWissen("KREIS", ort || "", w => {
@@ -1783,6 +1786,59 @@ function kreis(ort) {
     const eine = funde.length === 1 ? funde[0] : null, eineNr = eine ? kreisNummer(eine[0], eine[4]) : "";
     if (funde.length) wieWeiter([...(eineNr ? [["WER HIER ARBEITETE (NAMEN)", "MITGLIEDER " + punkte(eineNr)], ["ZAHLEN ZU DIESER DIENSTSTELLE", "EINHEIT " + punkte(eineNr)]] : []),
       ...(eine && /^KD/.test(eine[0]) ? [["WER HIER WOHNTE (ORTSPROFIL)", "ORTSPROFIL " + eine[0].slice(3)]] : []), ...(eineNr ? querZu(eineNr).slice(1) : [])].concat([...new Set(funde.map(k => k[4]))].map(b => ["ALLE DIENSTSTELLEN IM BEZIRK " + b.toUpperCase(), "KREIS BEZIRK " + b])));
+  });
+}
+/** Absätze eines Blatts als Fließtext zeigen, ohne hängenden Einzug. */
+function absaetze(block, texte) {
+  [...block.children].forEach(e => { if (texte.includes(e.textContent)) { e.className = "absatz"; e.style.paddingLeft = e.style.textIndent = ""; } });
+}
+/** Bekannte Fälle: ohne Name die Übersicht nach Gruppen, sonst ein Blatt zum Fall. */
+function faelle(name) {
+  mitWissen("FÄLLE", name || "", w => {
+    linie();
+    const q = glatt(name || ""), passt = w.faelle.filter(f => q && q.split(" ").every(x => enthaelt(f.name, x)));
+    const eintrag = f => [f.jahr + "  " + f.name + ", " + f.kurz, "FÄLLE " + f.name];
+    if (!q) {
+      zeile("BEKANNTE FÄLLE");
+      [...new Set(w.faelle.map(f => f.gruppe))].forEach(g => { zeile(""); zeile(g, "dim"); wahl(w.faelle.filter(f => f.gruppe === g).sort((a, b) => a.jahr - b.jahr).map(eintrag)); });
+      const mehr = ["Günter Guillaume", "Werner Stiller", "Werner Teske"].map(n => w.biografien.find(b => b.name === n)).filter(Boolean);
+      zeile(""); zeile("MIT EIGENEM LEBENSLAUF", "dim"); wahl(mehr.map(b => [b.name + ", " + b.kurz, "BIOGRAFIE " + b.name]));
+      return zeile("Auswahl, nicht vollständig. Quellen stehen bei jedem Fall.", "dim");
+    }
+    if (!passt.length) {
+      const b = w.biografien.find(x => q.split(" ").every(y => (" " + glatt(x.name) + " ").includes(" " + y + " ")));
+      zeile("KEIN FALL ZU " + name.toUpperCase() + ".");
+      return wieWeiter([...(b ? [["LEBENSLAUF: " + b.name, "BIOGRAFIE " + b.name]] : []), ["ALLE FÄLLE", "FÄLLE"]]);
+    }
+    if (passt.length > 1) return wahl(passt.map(eintrag));
+    const f = passt[0];
+    absaetze(blatt([strich("═"), "  " + f.name.toUpperCase(), "  " + f.kurz, strich("═"), ...f.daten.map(([k, t]) => "  " + fuellen(k, 16, 16) + t), strich("─"),
+      ...[].concat(...f.text.map((t, i) => (i ? ["", t] : [t]))), strich("─"),
+      ...(f.offen.length ? ["  WIDERSPRÜCHE UND OFFENE FRAGEN", ...f.offen.map(t => "  - " + t), strich("─")] : []),
+      "  QUELLEN: " + f.q + ". Eigene Zusammenfassung.", strich("═")]), f.text);
+    kommtVor(w, f.text.concat(f.offen, f.daten.map(d => d[1])).join(" "), f);
+    wieWeiter([["ALLE FÄLLE", "FÄLLE"], ["CHRONIK " + f.jahr, "CHRONIK " + f.jahr], ["DRUCKEN", "DRUCKEN"]]);
+  });
+}
+/** Gefängnisse des MfS: ohne Ort die Liste, sonst ein Blatt. */
+function haft(ort) {
+  mitWissen("HAFT", ort || "", w => {
+    linie();
+    const q = glatt(ort || ""), namen = Object.keys(w.haft), genau = namen.filter(n => glatt(n) === q);
+    const passt = genau.length ? genau : namen.filter(n => q && (enthaelt(n, q) || enthaelt(w.haft[n][0], q)));
+    if (passt.length !== 1) {
+      zeile(!q ? "GEFÄNGNISSE DES MFS" : passt.length ? "MEHRERE PASSEN:" : "KEIN GEFÄNGNIS ZU " + ort.toUpperCase() + ". ES GIBT:");
+      wahl((passt.length ? passt : namen).map(n => [n + (w.haft[n][2] ? ", " + w.haft[n][2] : ""), "HAFT " + n]));
+      return quelle("Abteilung XIV: Haftvollzug (MfS-Handbuch, Bundesarchiv).");
+    }
+    const n = passt[0], [wo, wann, platz, text] = w.haft[n], bezirk = EINTRAEGE.find(e => e[1] === "BV" && e[2] === n);
+    absaetze(blatt([strich("═"), "  GEFÄNGNIS DES MFS   –   " + n.toUpperCase(), strich("═"), "  " + fuellen("WO", 12, 12) + wo, "  " + fuellen("WANN", 12, 12) + wann,
+      ...(platz ? ["  " + fuellen("GRÖSSE", 12, 12) + platz] : []), strich("─"), text, strich("─"),
+      "  QUELLE: Abteilung XIV: Haftvollzug (MfS-Handbuch, Bundesarchiv)" + (n === "Lager X" ? "; Wikipedia" : "") + ". Eigene Zusammenfassung.", strich("═")]), [text]);
+    const stichwort = { Gera: "Haftanstalt Gera", "Hohenschönhausen": n, "Bautzen II": n }[n]; // andere Ortsnamen stehen auch in Texten ohne Bezug zum Gefängnis
+    const hier = !stichwort ? [] : w.faelle.filter(f => f.text.concat(f.offen, f.daten.map(d => d[1])).some(t => t.includes(stichwort)));
+    if (hier.length) { zeile(""); zeile("FÄLLE MIT DIESEM GEFÄNGNIS:", "dim"); wahl(hier.map(f => [f.jahr + "  " + f.name + ", " + f.kurz, "FÄLLE " + f.name])); }
+    wieWeiter([...(bezirk ? [["ABTEILUNG XIV IN " + n.toUpperCase(), "ORGANISATION " + punkte(bezirk[0] + "1400")], ["DIENSTSTELLEN IM BEZIRK " + n.toUpperCase(), "KREIS BEZIRK " + n]] : [["ABTEILUNG XIV IN BERLIN", "ORGANISATION 99 14"]]), ["ALLE GEFÄNGNISSE", "HAFT"], ["DRUCKEN", "DRUCKEN"]]);
   });
 }
 function chronik(jahr) {
@@ -2208,6 +2264,8 @@ function hilfe() {
     ["BIOGRAFIE <NAME>", "Lebensläufe der MfS-Führung, z. B. BIOGRAFIE MIELKE"],
     ["KREIS <ORT>", "Kreisdienststelle und Bezirk, z. B. KREIS GOTHA"],
     ["CHRONIK <JAHR>", "Geschichte des MfS (ohne Jahr: alles)"],
+    ["FÄLLE <NAME>", "Entführte, Überläufer, Spione und Verfolgte, z. B. FÄLLE LINSE"],
+    ["HAFT <ORT>", "Gefängnisse des MfS, z. B. HAFT GERA"],
     ["DIENSTGRADE", "Ränge des MfS, früher und später"],
     ["QUIZ", "zehn Fragen zum MfS"],
     ["AKTENEINSICHT", "So beantragt man Einsicht in Stasi-Akten"],
@@ -2287,6 +2345,8 @@ const befehle = [
   [/^(?:biografie|biographie)n?(?:\s+(.+))?$/i, m => biografie(m[1])],
   [/^kreise?(?:\s+(.+))?$/i, m => kreis(m[1])],
   [/^chronik(?:\s+(\d{4}))?$/i, m => chronik(m[1])],
+  [/^f(?:ä|ae)lle?(?:\s+(.+))?$/i, m => faelle(m[1])],
+  [/^(?:haft|gef(?:ä|ae)ngniss?e?)(?:\s+(.+))?$/i, m => haft(m[1])],
   [/^akteneinsicht$/i, akteneinsicht],
   [/^(?:men(?:ü|ue|u)|m)$/i, menue],
   [/^(?:zur(?:ü|ue)ck|z)$/i, zurueck],
@@ -2340,7 +2400,7 @@ addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet 
 // Bei Tippfehlern im ersten Wort nachfragen (vertauschte, fehlende, falsche Buchstaben).
 const WOERTER = ["organisation", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
-  "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "akteneinsicht",
+  "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "fälle", "haft", "gefängnisse", "akteneinsicht",
   "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "dienstgrade", "quiz", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
   "merkmale", "namensliste", "abgleich", "umfeld", "ortsprofil", "archive", "laufbahn", "geschichte", "quellen", "lebensdaten", "funde", "sterbedaten", "mappe", "mappen", "ablegen"];
 function abstand(a, b) {
@@ -2473,7 +2533,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 28.12.26, 12:22", "dim");
+  zeile("STAND 28.12.26, 16:44", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
