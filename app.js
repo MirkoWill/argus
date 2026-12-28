@@ -97,7 +97,7 @@ function menue() {
   const w = [["PERSONEN", [["PERSON SUCHEN", "PERSON SUCHEN"], ["IM SUCHEN", "PERSON SUCHEN IM"], ["MERKLISTE", "MERKLISTE"], ["ALLE NOTIZEN", "NOTIZEN"]]],
     ["RECHERCHE", [["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN BEIDEN LISTEN?", "ABGLEICH"], ["ORTSPROFIL", "ORTSPROFIL"], ["RECHERCHE-MAPPEN", "MAPPEN"], ["UNBESTÄTIGTE FUNDE", "FUNDE"], ["QUELLEN", "QUELLEN"]]],
     ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["GESCHICHTE DER EINHEITEN", "GESCHICHTE ALLE"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"]]],
-    ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["WAS DANACH GESCHAH", "DANACH"], ["CHRONIK DES MFS", "CHRONIK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["BUNKER, FERIENHEIME, OBJEKTE", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"], ["QUIZ", "QUIZ"]]],
+    ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["WAS DANACH GESCHAH", "DANACH"], ["CHRONIK DES MFS", "CHRONIK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["OBJEKTE: ANSCHRIFTEN UND LEITER", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"], ["QUIZ", "QUIZ"]]],
     ["BEDIENUNG", [["ALLE BEFEHLE", "HILFE"]]]];
   w.forEach(([kopfzeile, liste]) => { zeile(""); zeile(kopfzeile, "dim"); wahl(liste); });
   zeile("");
@@ -1788,7 +1788,7 @@ function kreis(ort) {
     quellen();
     const eine = funde.length === 1 ? funde[0] : null, eineNr = eine ? kreisNummer(eine[0], eine[4]) : "";
     if (funde.length) wieWeiter([...(eineNr ? [["WER HIER ARBEITETE (NAMEN)", "MITGLIEDER " + punkte(eineNr)], ["ZAHLEN ZU DIESER DIENSTSTELLE", "EINHEIT " + punkte(eineNr)]] : []),
-      ...(eine && /^KD/.test(eine[0]) ? [["WER HIER WOHNTE (ORTSPROFIL)", "ORTSPROFIL " + eine[0].slice(3)]] : []), ...(eineNr ? querZu(eineNr).slice(1) : [])].concat([...new Set(funde.map(k => k[4]))].map(b => ["ALLE DIENSTSTELLEN IM BEZIRK " + b.toUpperCase(), "KREIS BEZIRK " + b])));
+      ...(eine && /^KD/.test(eine[0]) ? [["WER HIER WOHNTE (ORTSPROFIL)", "ORTSPROFIL " + eine[0].slice(3)]] : []), ...(eine ? dienteIn(w, eine[0]).map(b => ["HIER ZEITWEISE TÄTIG: " + b.name, "BIOGRAFIE " + b.name]) : []), ...(eineNr ? querZu(eineNr).slice(1) : [])].concat([...new Set(funde.map(k => k[4]))].map(b => ["ALLE OBJEKTE IM BEZIRK " + b.toUpperCase(), "OBJEKTE BEZIRK " + b])));
   });
 }
 /** Absätze eines Blatts als Fließtext zeigen, ohne hängenden Einzug. */
@@ -1814,7 +1814,163 @@ function danach(wort) {
   });
 }
 /** Bekannte Fälle: ohne Name die Übersicht nach Gruppen, sonst ein Blatt zum Fall. */
-const faelle = name => sammlung(name, "FÄLLE", "FALL", "faelle", "BEKANNTE FÄLLE"), objekte = name => sammlung(name, "OBJEKTE", "OBJEKT", "objekte", "OBJEKTE DES MFS");
+/* OBJEKTE: Dienstsitze, Dienststellen, Haftanstalten, Schulen, Bunker und Ferienheime an einer Stelle, je Bezirk mit Leitern und Auswertung.
+   Anschriften und Leiter: DOSSIER, BV_DOSSIER, WISSEN.kreise, HAFT, WERDEN; Schulen: Gieseke, Die hauptamtlichen Mitarbeiter; Ferienheime: Bundesarchiv. */
+const LEHRE = [["Juristische Hochschule", "Potsdam-Eiche", "1951 bis 1989", "Potsdam", "ORGANISATION 17"], ["Schule Eberswalde", "Eberswalde", "1953 bis 1955", "Frankfurt/Oder"], ["Schule Teterow", "Teterow", "1956 bis 1958", "Neubrandenburg"],
+  ["Schule Gransee", "Gransee", "1958 bis 1989", "Potsdam"], ["Schule der HV A, erster Sitz", "Belzig", "bis 1986", "Potsdam", "ORGANISATION 96 15"], ["Schule der HV A, zweiter Sitz", "Gosen, Eichwalder Straße 100", "ab 1986", "Frankfurt/Oder", "ORGANISATION 96 15"],
+  ["Fremdsprachenschule", "Dammsmühle", "1967 bis 1986", ""]];
+const HEIME = [["Arbeitsgruppe Baabe", "Baabe, Rügen", "Rostock"], ["Rosa Luxemburg", "Graal-Müritz", "Rostock"], ["Erwin Fischer", "Prerow", "Rostock"], ["Artur Becker", "Kuhlmühle", "Potsdam"], ["Ernst Thälmann", "Schierke", "Magdeburg"], ["Habichtstein", "Alexisbad", "Halle"],
+  ["Kapellmühle", "Günserode", "Halle"], ["Magnus Poser", "Friedrichroda", "Erfurt"], ["Am Rennsteig", "Masserberg", "Suhl"], ["Katzenstein", "Zella/Rhön", "Suhl"], ["Zeughaus", "Ottendorf", "Dresden"], ["Am Lugstein", "Zinnwald", "Dresden"], ["Am Lift", "Bärenburg", "Dresden"], ["Dr. Richard Sorge", "Oberwiesenthal", "Karl-Marx-Stadt"]];
+/* Weitere Ausweichführungsstellen, Grenzschleusen und konspirative Wohnungen: Liste der Einrichtungen (Wikipedia), dort meist nach Bundesarchiv. */
+const AUSWEICH = [["Sonderobjekt 001", "Schwosdorf", "Dresden"], ["Objekt „Fasan“, gebaut 1969 bis 1971", "Ostrau", "Halle"], ["Sonderobjekt I „Tanne“, gebaut 1972 bis 1978", "Ort nicht angegeben", "Karl-Marx-Stadt"], ["Ausweichführungsstelle", "Wörmlitz", "Magdeburg"], ["Objekt „Sternwarte“", "Ort nicht angegeben", "Rostock"], ["K 81/1 der HV A, übergeben 10.05.1984", "Gosen, am Seddinsee", "Frankfurt/Oder"]];
+const SCHLEUSEN = [["Alex, auch Urwald", "zwischen Bad Hersfeld und Eschwege"], ["Autobahn", "an der heutigen A 4, Wildeck"], ["Hecke", "Elbeufer"], ["Zwerg", "Harz, Großer Ehrenberg"], ["Wurzel", "Harz, Großer Ehrenberg"], ["Grenzstelle Waldmann", "Meiningen"], ["Kreutz", "Böckwitz und Zicherie"], ["Weißwasser", "Werra"], ["ohne Namen", "Lübeck-Schlutup"], ["ohne Namen", "südwestlich von Lichtentanne"], ["ohne Namen", "Gobert, unter dem Kolonnenweg"], ["ohne Namen", "Ratzeburger See"]];
+const WOHNUNGEN = { "Berlin": "4.200 Standorte, darunter 3.459 Privatwohnungen und Häuser", "Erfurt": "481 Wohnungen, 26 weitere Objekte", "Gera": "422 Wohnungen", "Halle": "447 Wohnungen, 68 Dienst- und Ferienobjekte", "Karl-Marx-Stadt": "3.857 Wohnungen", "Leipzig": "817 Wohnungen, 46 Arbeitsräume", "Potsdam": "1.160 Wohnungen", "Schwerin": "435 Wohnungen" };
+const ARTEN = [["ZENTRALE", /^(zentrale[n]?|dienstsitze?|berliner? zentrale)$/], ["BEZIRKSVERWALTUNGEN", /^(bv|bezirksverwaltung(en)?|bezirke?)$/], ["OBJEKTDIENSTSTELLEN", /^(od|objektdienststellen?)$/], ["SCHULEN", /^schulen?$/], ["SIEDLUNGEN", /^siedlung(en)?$/], ["VERDECKT", /^(verdeckte?( objekte)?|grenzschleusen?|konspirative wohnungen)$/], ["BUNKER", /^bunkern?$/], ["FERIENHEIME", /^ferienheime?$/], ["ERKENNTNISSE", /^(erkenntnisse?|auswertung)$/]];
+/** Leiter der Bezirksverwaltungen und der zentralen Einheiten: { name, von, bis, wo, nr } */
+function alleLeiter(w) {
+  const jahre = t => (String(t).match(/\d{4}/g) || []).map(Number);
+  const eins = (name, zeit, wo, nr) => { const j = jahre(zeit); return { name, zeit, von: j[0] || 0, bis: j[1] || j[0] || 0, wo, nr }; };
+  return [].concat(...Object.keys(w.bv).sort().map(nr => w.bv[nr][1].map(l => eins(l[0], l[1], "BV " + bezirkName(nr), nr))),
+    ...Object.keys(WERDEN).map(nr => WERDEN[nr][3].split("|").filter(Boolean).map(l => { const m = l.match(/^(.+?) (\d{4}.*)$/); return m ? eins(m[1], m[2], einheitName(nr).split(" (")[0], nr) : null; }).filter(Boolean)));
+}
+const bezirkName = nr => (EINTRAEGE.find(e => e[1] === "BV" && e[0] === nr) || ["", "", ""])[2];
+const ueberlappt = l => l.some((a, i) => l.some((b, k) => k > i && a.von < b.bis && b.von < a.bis));
+const leiterWahl = (w, l, vorn) => [(vorn || "") + l.name + ", " + l.zeit + (w.biografien.some(b => b.name === l.name) ? " (LEBENSLAUF)" : ""), (w.biografien.some(b => b.name === l.name) ? "BIOGRAFIE " : "PERSON SUCHEN ") + l.name];
+const dienteIn = (w, kd) => { const ort = kd.replace(/^KD (?:Berlin-)?/, "").replace(/[-/]Stadt$/, x => (/^KD Karl-Marx/.test(kd) ? "-Stadt" : "")).replace("Karl-Marx-Stadt-Stadt", "Karl-Marx-Stadt");
+  if (/^OD Wismut/.test(kd)) return w.biografien.filter(b => JSON.stringify([b.leben, b.kapitel]).includes("Objektverwaltung Wismut"));
+  return /^OD|Land$/.test(kd) ? [] : w.biografien.filter(b => new RegExp("Kreisdienststelle (?:Berlin-)?" + ort.replace(/[.()]/g, "\\$&") + "(?![-\\wäöüß])").test(JSON.stringify([b.leben, b.kapitel]))); };
+const staerke = t => { const z = [...String(t).matchAll(/(\d[\d.]*)\s*(hauptamtliche|inoffizielle)/g)], n = a => { const m = z.find(x => x[2] === a); return m ? Number(m[1].replace(/\./g, "")) : 0; }; return { ha: n("hauptamtliche"), im: n("inoffizielle") }; };
+const imZahl = k => Number(String(k[3]).replace(/\D/g, "")) || 0, tausend = n => String(n).replace(/\B(?=(\d{3})+$)/g, "."), komma = n => n.toFixed(1).replace(".", ",");
+const schluss = (satz, grundlage) => { zeile(""); zeile("  " + satz); if (grundlage) zeile("  Grundlage: " + grundlage, "dim"); };
+const eigeneObjekte = (w, gruppe) => w.objekte.filter(o => gruppe.test(o.gruppe));
+const objektZeile = o => [o.name + ", " + o.daten.find(d => d[0] === "LAGE" || d[0] === "ZUSTÄNDIG" || d[0] === "ERÖFFNET")[1], "OBJEKTE " + o.name];
+const heimWahl = (w, h) => { const o = w.objekte.find(x => x.name === "Ferienheim " + h[0]); return [h[0] + ", " + h[1] + " (" + h[2] + ")", "OBJEKTE " + (o ? o.name : "BEZIRK " + h[2])]; };
+function objekte(eingabeText) {
+  const text = String(eingabeText || "").trim(), q = glatt(text);
+  mitWissen("OBJEKTE", text, w => {
+    const art = ARTEN.find(a => a[1].test(q));
+    if (!q) return objektArten(w);
+    if (art) return objektArt(w, art[0]);
+    const bezirke = Object.keys(w.bv).map(bezirkName), b = bezirke.find(x => glatt(x) === q.replace(/^(bezirk|bezirksverwaltung|bv) /, "")) || (/^frankfurt/.test(q) && "Frankfurt/Oder") || (/^(bezirk|bezirksverwaltung|bv) /.test(q) && bezirke.find(x => enthaelt(x, q.replace(/^\S+ /, ""))));
+    if (b) return objektBezirk(w, b);
+    if (w.objekte.some(o => q.split(" ").every(x => enthaelt(o.name, x)))) return sammlung(text, "OBJEKTE", "OBJEKT", "objekte", "OBJEKTE DES MFS");
+    const hat = (...t) => t.some(x => enthaelt(x || "", q)), funde = [
+      ...[].concat(...Object.keys(w.kreise).map(k => w.kreise[k].filter(x => hat(x[0], x[1])).map(x => [x[0] + (x[1] ? ", " + x[1] : ""), "KREIS " + x[0]]))),
+      ...Object.keys(w.haft).filter(n => hat(n, w.haft[n][0])).map(n => ["Haftanstalt " + n + ", " + w.haft[n][0], "HAFT " + n]),
+      ...w.sitze.filter(x => hat(x[1])).map(x => [einheitName(x[0]) + ", " + x[1], "ORGANISATION " + punkte(x[0])]),
+      ...LEHRE.filter(x => hat(x[0], x[1])).map(x => [x[0] + ", " + x[1], x[4] || "OBJEKTE BEZIRK " + x[3]]),
+      ...HEIME.filter(x => hat(x[0], x[1])).map(x => heimWahl(w, x)), ...AUSWEICH.filter(x => hat(x[0], x[1])).map(x => [x[0] + ", " + x[1], "OBJEKTE BUNKER"]), ...SCHLEUSEN.filter(x => hat(x[0], x[1])).map(x => ["Grenzschleuse „" + x[0] + "“, " + x[1], "OBJEKTE VERDECKT"]), ...w.objekte.filter(o => o.daten.some(d => hat(d[1]))).map(objektZeile)];
+    linie(); zeile(funde.length ? "OBJEKTE ZU " + text.toUpperCase() : "KEIN OBJEKT ZU " + text.toUpperCase() + ".");
+    wahl(funde); wieWeiter([["ALLE OBJEKTE", "OBJEKTE"]]);
+  });
+}
+function objektArten(w) {
+  const od = [].concat(...Object.values(w.kreise)).filter(k => /^OD/.test(k[0])).length, kd = [].concat(...Object.values(w.kreise)).length - od;
+  linie(); zeile("OBJEKTE DES MFS");
+  zeile(""); zeile("DIENSTSTELLEN", "dim");
+  wahl([["ZENTRALE DIENSTEINHEITEN NACH ANSCHRIFT (" + w.sitze.length + ")", "OBJEKTE ZENTRALE"], ["BEZIRKSVERWALTUNGEN (" + Object.keys(w.bv).length + ")", "OBJEKTE BEZIRKSVERWALTUNGEN"], ["KREISDIENSTSTELLEN (" + kd + ")", "KREIS"], ["OBJEKTDIENSTSTELLEN IN BETRIEBEN (" + od + ")", "OBJEKTE OBJEKTDIENSTSTELLEN"]]);
+  zeile(""); zeile("HAFT, AUSBILDUNG, SPERRGEBIETE", "dim");
+  wahl([["HAFTANSTALTEN (" + Object.keys(w.haft).length + ")", "HAFT"], ["SCHULEN (" + LEHRE.length + ")", "OBJEKTE SCHULEN"], ["GESPERRTE SIEDLUNGEN (" + (eigeneObjekte(w, /SIEDLUNG/).length + 1) + ")", "OBJEKTE SIEDLUNGEN"], ["GRENZSCHLEUSEN, VERDECKTE WOHNUNGEN", "OBJEKTE VERDECKT"]]);
+  zeile(""); zeile("BUNKER UND FERIENHEIME", "dim");
+  wahl([["BUNKER (" + (eigeneObjekte(w, /BUNKER/).length + AUSWEICH.length) + ")", "OBJEKTE BUNKER"], ["FERIENHEIME (" + HEIME.length + ")", "OBJEKTE FERIENHEIME"]]);
+  zeile(""); zeile("AUSWERTUNG", "dim");
+  wahl([["ERKENNTNISSE AUS ALLEN OBJEKTEN", "OBJEKTE ERKENNTNISSE"]]);
+  zeile("ALLES ZU EINEM BEZIRK ODER ORT:  OBJEKTE <NAME>", "dim");
+}
+function objektArt(w, art) {
+  linie();
+  const fertig = (text, mehr) => { zeile(""); quelle(text); wieWeiter([...(mehr || []), ["ALLE OBJEKTE", "OBJEKTE"]]); };
+  if (art === "ZENTRALE") {
+    zeile("ZENTRALE DIENSTEINHEITEN NACH ANSCHRIFT"); const orte = {};
+    w.sitze.forEach(x => { const o = x[1].replace(/,\s*$/, "").replace(/Rusche-\/Gotlinde-\/Normannenstraße|Normannen-\/Gotlindestraße.*/, "Normannen-/Gotlindestraße").replace(/^Berlin-Köpenick, Wuhlheide$|^Zentralobjekt Wuhlheide.*/, "Berlin-Köpenick, Zentralobjekt Wuhlheide"); (orte[o] = orte[o] || []).push(x[0]); });
+    Object.keys(orte).sort((a, b) => orte[b].length - orte[a].length).forEach(o => { zeile(""); zeile(o.toUpperCase(), "dim");
+      wahl(orte[o].map(nr => { const l = (kundeZu(nr) && kundeZu(nr).nr === nr ? kundeZu(nr).leiter : []).slice(-1)[0] || (nr === "9615" ? "Werner Großmann" : ""); return [einheitName(nr) + (l ? ", zuletzt " + l.replace(/ \d{4}.*$/, "") : ""), "ORGANISATION " + punkte(nr)]; })); });
+    return fertig("MfS-Handbuch, Organisationsstruktur 1989 und Wiedmann (Bundesarchiv).", [["BUNKER UNTER HAUS 9", "OBJEKTE Bunker unter Haus 9"], ["KGB-ZENTRALE KARLSHORST", "FÄLLE KGB-Zentrale Karlshorst"]]);
+  }
+  if (art === "BEZIRKSVERWALTUNGEN") {
+    zeile("BEZIRKSVERWALTUNGEN MIT ANSCHRIFT UND LETZTEM LEITER");
+    wahl(Object.keys(w.bv).sort((a, b) => bezirkName(a).localeCompare(bezirkName(b), "de")).map(nr => [bezirkName(nr) + ": " + w.bv[nr][0] + ". Zuletzt " + w.bv[nr][1].slice(-1)[0][0], "OBJEKTE BEZIRK " + bezirkName(nr)]));
+    return fertig("Regionalbände des Bundesarchivs.", [["ERKENNTNISSE AUS ALLEN OBJEKTEN", "OBJEKTE ERKENNTNISSE"]]);
+  }
+  if (art === "OBJEKTDIENSTSTELLEN") {
+    zeile("OBJEKTDIENSTSTELLEN IN BETRIEBEN UND EINRICHTUNGEN");
+    wahl([].concat(...Object.keys(w.kreise).map(b => w.kreise[b].filter(k => /^OD/.test(k[0])).map(k => [k[0].slice(3) + " (" + b + ")" + (k[1] ? ", " + k[1] : "") + (k[3] ? ", " + tausend(imZahl(k)) + " IM" : ""), "KREIS " + k[0]]))));
+    return fertig("Liste der Einrichtungen der Staatssicherheit (Wikipedia).");
+  }
+  if (art === "SCHULEN") {
+    zeile("SCHULEN DES MFS");
+    wahl(LEHRE.map(x => [x[0] + ", " + x[1] + ", " + x[2], x[4] || "OBJEKTE BEZIRK " + (x[3] || "Berlin")]).filter(x => !/^Fremdsprachen/.test(x[0])));
+    LEHRE.filter(x => !x[3]).forEach(x => zeile("  " + x[0] + ", " + x[1] + ", " + x[2]));
+    zeile(""); zeile("EIGENE SCHULEN EINZELNER HAUPTABTEILUNGEN (ORT NICHT BELEGT)", "dim");
+    wahl(Object.keys(SCHULEN).filter(nr => nr !== "9615").map(nr => [SCHULEN[nr], "ORGANISATION " + punkte(nr)]));
+    return fertig("Gieseke, Die hauptamtlichen Mitarbeiter (MfS-Handbuch, Bundesarchiv).", [["LEITER DER HOCHSCHULE: Willi Opitz", "BIOGRAFIE Willi Opitz"], ["DOKTORARBEITEN IN DER LISTE", "FUNDE DOKTORARBEIT"]]);
+  }
+  if (art === "SIEDLUNGEN") {
+    zeile("GESPERRTE SIEDLUNGEN UND OBJEKTE");
+    wahl([...eigeneObjekte(w, /SIEDLUNG/).map(objektZeile), ["KGB-Zentrale Karlshorst, Zwieseler Straße 40", "FÄLLE KGB-Zentrale Karlshorst"]]);
+    return fertig("steht bei jedem Objekt. Auswahl, nicht vollständig.");
+  }
+  if (art === "VERDECKT") {
+    zeile("GRENZSCHLEUSEN"); zeile("Geheime Übergänge für Personen und Material, den Grenztruppen nicht bekannt.", "dim");
+    SCHLEUSEN.forEach(x => zeile("  " + x[0] + ": " + x[1]));
+    zeile(""); zeile("KONSPIRATIVE WOHNUNGEN UND OBJEKTE JE BEZIRK", "dim"); wahl(Object.keys(WOHNUNGEN).map(b => [b + ": " + WOHNUNGEN[b], "OBJEKTE BEZIRK " + b]));
+    zeile("Für die übrigen Bezirke liegen keine Zahlen vor.", "dim");
+    return fertig("Liste der Einrichtungen (Wikipedia).");
+  }
+  if (art === "BUNKER") {
+    zeile("BUNKER"); wahl(eigeneObjekte(w, /BUNKER/).map(objektZeile));
+    zeile(""); zeile("WEITERE AUSWEICHFÜHRUNGSSTELLEN", "dim"); wahl(AUSWEICH.map(x => [x[0] + ", " + x[1] + " (" + x[2] + ")", "OBJEKTE BEZIRK " + x[2]]));
+    return fertig("steht bei jedem Objekt; weitere Stellen: Liste der Einrichtungen (Wikipedia).");
+  }
+  if (art === "FERIENHEIME") {
+    const o = w.objekte.find(x => x.name === "Ferienheime des MfS");
+    zeile("ZENTRALE FERIENHEIME, STAND 1989"); wahl(HEIME.map(h => heimWahl(w, h)));
+    zeile(""); o.daten.forEach(([k, t]) => zeile("  " + fuellen(k, 16, 16) + t)); zeile(""); o.text.slice(2).concat(o.offen.slice(-1)).forEach(t => zeile("  " + t));
+    return fertig(o.q + ".", [["ZUSTÄNDIG: VERWALTUNG RÜCKWÄRTIGE DIENSTE", "ORGANISATION 98 80"]]);
+  }
+  objektErkenntnisse(w);
+}
+/** Alles zu einem Bezirk: Anschrift, Leiter, Haft, Betriebe, Schulen, Bunker, Heime und was sich daraus schließen lässt. */
+function objektBezirk(w, b) {
+  const nr = Object.keys(w.bv).find(x => bezirkName(x) === b), [adresse, leiter, personal] = w.bv[nr], alle = alleLeiter(w), eigene = alle.filter(l => l.nr === nr), kreise = w.kreise[b] || [];
+  linie(); zeile("OBJEKTE IM BEZIRK " + b.toUpperCase(), "invers"); zeile("");
+  zeile("  " + fuellen("VERWALTUNG", 14, 14) + adresse); zeile("  " + fuellen("PERSONAL", 14, 14) + (personal || "nicht angegeben"));
+  if (WOHNUNGEN[b]) zeile("  " + fuellen("KONSPIRATIV", 14, 14) + WOHNUNGEN[b]);
+  zeile(""); zeile("LEITER DER BEZIRKSVERWALTUNG", "dim"); wahl(eigene.map(l => leiterWahl(w, l)));
+  const orte = [...Object.keys(w.haft).filter(n => n === b || (b === "Berlin" && /Hohenschönhausen|Lager X|Magdalenen/.test(n)) || (b === "Dresden" && n === "Bautzen II")).map(n => ["Haftanstalt " + (n === b ? "" : n + ", ") + w.haft[n][0], "HAFT " + n]),
+    ...kreise.filter(k => /^OD/.test(k[0])).map(k => [(/Wismut/.test(k[0]) ? "Objektverwaltung " : "Objektdienststelle ") + k[0].slice(3) + (k[1] ? ", " + k[1] : ""), "KREIS " + k[0]]), ...LEHRE.filter(x => x[3] === b).map(x => [x[0] + ", " + x[1] + ", " + x[2], x[4] || "OBJEKTE SCHULEN"]),
+    ...w.objekte.filter(o => o.bezirk === b && !/^Ferienheim/.test(o.name)).map(objektZeile), ...AUSWEICH.filter(x => x[2] === b).map(x => [x[0] + ", " + x[1], "OBJEKTE BUNKER"]), ...HEIME.filter(h => h[2] === b).map(h => { const x = heimWahl(w, h); return ["Ferienheim " + h[0] + ", " + h[1], /BEZIRK/.test(x[1]) ? "OBJEKTE FERIENHEIME" : x[1]]; }), ...(b === "Berlin" ? [["Zentrale und Dienstsitze", "OBJEKTE ZENTRALE"], ["KGB-Zentrale Karlshorst", "FÄLLE KGB-Zentrale Karlshorst"]] : [])];
+  zeile(""); zeile("WEITERE OBJEKTE MIT ANSCHRIFT", "dim"); wahl([["Kreisdienststellen (" + kreise.filter(k => /^KD/.test(k[0])).length + ")", "KREIS BEZIRK " + b], ...orte]);
+  const s = staerke(personal), im = kreise.filter(imZahl).sort((x, y) => imZahl(y) - imZahl(x)), lang = eigene.slice().sort((x, y) => y.bis - y.von - (x.bis - x.von))[0], wechsel = eigene.map(l => [l, alle.filter(x => x.name === l.name && x.nr !== nr)]).filter(x => x[1].length), aus = [].concat(...kreise.map(k => dienteIn(w, k[0]).map(p => [p, k[0]])));
+  zeile(""); zeile("ERKENNTNISSE (SCHLÜSSE, KEINE BELEGE)", "dim");
+  if (s.ha && s.im) schluss("Auf einen hauptamtlichen Mitarbeiter kamen rechnerisch " + komma(s.im / s.ha) + " inoffizielle.", "Personalangaben des Bezirks, teils gerundet.");
+  if (im.length) schluss("Das größte bekannte Netz inoffizieller Mitarbeiter führte " + im[0][0] + " mit " + tausend(imZahl(im[0])) + " Personen.", "Zahlen zu " + im.length + " von " + kreise.length + " Dienststellen.");
+  schluss("Am längsten leitete " + lang.name + " den Bezirk, " + (lang.bis - lang.von) + " Jahre. " + eigene.length + " Leiter sind verzeichnet.", "Amtszeiten nach Jahren.");
+  wechsel.forEach(([l, x]) => schluss(l.name + " leitete außerdem: " + x.map(y => y.wo + " (" + y.zeit + ")").join(", ") + "." + (ueberlappt([l, ...x]) ? " Die Amtszeiten überschneiden sich, es kann sich um zwei Personen gleichen Namens handeln." : ""), "Vergleich aller Leiterlisten nach Namen."));
+  aus.forEach(([p, k]) => schluss(p.name + ", " + p.kurz + ", war zuvor oder zeitweise in der Dienststelle " + k.slice(3) + " tätig.", "Lebenslauf in dieser App."));
+  zeile(""); quelle("Regionalbände des Bundesarchivs; Liste der Einrichtungen (Wikipedia); MfS-Handbuch.");
+  wieWeiter([["WER HIER ARBEITETE: ZAHLEN ZUM BEZIRK", "EINHEIT " + nr], ...[...new Set(aus.map(x => x[0].name))].map(n => ["LEBENSLAUF: " + n, "BIOGRAFIE " + n]), ["ANDERER BEZIRK", "OBJEKTE BEZIRKSVERWALTUNGEN"], ["VERGLEICH ALLER BEZIRKE", "OBJEKTE ERKENNTNISSE"], ["ALLE OBJEKTE", "OBJEKTE"]]);
+}
+function objektErkenntnisse(w) {
+  const alle = alleLeiter(w), nrn = Object.keys(w.bv), kd = [].concat(...Object.keys(w.kreise).map(b => w.kreise[b].map(k => k.concat(b))));
+  zeile("ERKENNTNISSE AUS ALLEN OBJEKTEN"); zeile("Schlüsse aus dem Vergleich der Daten, keine Belege.", "dim");
+  const dichte = nrn.map(n => [bezirkName(n), staerke(w.bv[n][2])]).filter(x => x[1].ha && x[1].im).map(x => [x[0], x[1].im / x[1].ha]).sort((a, b) => b[1] - a[1]);
+  zeile(""); zeile("INOFFIZIELLE JE HAUPTAMTLICHEM MITARBEITER", "dim"); wahl(dichte.map(x => [komma(x[1]) + "  " + x[0], "OBJEKTE BEZIRK " + x[0]]));
+  schluss(dichte[0][0] + " stützte sich am stärksten auf inoffizielle Mitarbeiter, " + dichte[dichte.length - 1][0] + " am wenigsten.", "Personalangaben von " + dichte.length + " der " + nrn.length + " Bezirke, teils gerundet und aus verschiedenen Stichjahren.");
+  zeile(""); zeile("GRÖSSTE BEKANNTE NETZE EINZELNER DIENSTSTELLEN", "dim"); wahl(kd.filter(imZahl).sort((a, b) => imZahl(b) - imZahl(a)).slice(0, 6).map(k => [tausend(imZahl(k)) + "  " + k[0] + " (" + k[4] + ")", "KREIS " + k[0]]));
+  const mehrere = {}; alle.forEach(l => { (mehrere[l.name] = mehrere[l.name] || []).push(l); });
+  zeile(""); zeile("PERSONEN MIT MEHREREN LEITUNGSÄMTERN", "dim");
+  const viele = Object.keys(mehrere).filter(n => new Set(mehrere[n].map(l => l.nr)).size > 1).sort((a, b) => mehrere[a][0].von - mehrere[b][0].von);
+  wahl(viele.map(n => [n + ": " + mehrere[n].slice().sort((a, b) => a.von - b.von).map(l => l.wo + " " + l.zeit).join(", ") + (ueberlappt(mehrere[n]) ? " (Zeiten überschneiden sich, Namensgleichheit möglich)" : ""), leiterWahl(w, mehrere[n][0])[1]]));
+  schluss(viele.length + " von " + Object.keys(mehrere).length + " verzeichneten Leitern führten mehr als eine Diensteinheit. Die Wechsel zwischen Bezirken liegen überwiegend in den Fünfzigerjahren.", "Leiterlisten aller Bezirke und der erfassten zentralen Einheiten, verglichen nach Namen.");
+  const lang = alle.filter(l => /^\d\d$/.test(l.nr) && w.bv[l.nr]).sort((a, b) => b.bis - b.von - (a.bis - a.von)).slice(0, 5);
+  zeile(""); zeile("LÄNGSTE AMTSZEITEN IN DEN BEZIRKEN", "dim"); wahl(lang.map(l => leiterWahl(w, l, (l.bis - l.von) + " Jahre  " + bezirkName(l.nr) + ": ")));
+  const auf = [].concat(...kd.filter(k => /^KD/.test(k[0])).map(k => dienteIn(w, k[0]).map(p => [p, k])));
+  zeile(""); zeile("VOM KREIS IN DIE FÜHRUNG", "dim"); wahl(auf.map(([p, k]) => [k[0] + ": " + p.name + ", " + p.kurz, "BIOGRAFIE " + p.name]));
+  zeile(""); quelle("Regionalbände und MfS-Handbuch (Bundesarchiv); Liste der Einrichtungen (Wikipedia).");
+  wieWeiter([["ALLE OBJEKTE", "OBJEKTE"], ["DRUCKEN", "DRUCKEN"]]);
+}
+const faelle = name => sammlung(name, "FÄLLE", "FALL", "faelle", "BEKANNTE FÄLLE");
 function sammlung(name, wort, einzahl, feldName, titel) {
   mitWissen(wort, name || "", w => {
     const alle = w[feldName];
@@ -1824,7 +1980,6 @@ function sammlung(name, wort, einzahl, feldName, titel) {
     if (!q) {
       zeile(titel);
       [...new Set(alle.map(f => f.gruppe))].forEach(g => { zeile(""); zeile(g, "dim"); wahl(alle.filter(f => f.gruppe === g).sort((a, b) => a.jahr - b.jahr).map(eintrag)); });
-      if (wort === "OBJEKTE") return zeile("Auswahl, nicht vollständig. Quellen stehen bei jedem Objekt.", "dim");
       const mehr = ["Günter Guillaume", "Werner Stiller", "Werner Teske"].map(n => w.biografien.find(b => b.name === n)).filter(Boolean);
       zeile(""); zeile("MIT EIGENEM LEBENSLAUF", "dim"); wahl(mehr.map(b => [b.name + ", " + b.kurz, "BIOGRAFIE " + b.name]));
       return zeile("Auswahl, nicht vollständig. Quellen stehen bei jedem Fall.", "dim");
@@ -1842,7 +1997,7 @@ function sammlung(name, wort, einzahl, feldName, titel) {
       ...(f.offen.length ? ["  WIDERSPRÜCHE UND OFFENE FRAGEN", ...f.offen.map(t => "  - " + t), strich("─")] : []),
       "  QUELLEN: " + f.q + ". Eigene Zusammenfassung.", strich("═")]), f.text);
     kommtVor(w, f.text.concat(f.offen, f.daten.map(d => d[1])).join(" "), f);
-    wieWeiter([...danachZu(w, f.name), ["ALLE " + wort, wort], ...(wort === "FÄLLE" ? [["CHRONIK " + f.jahr, "CHRONIK " + f.jahr]] : [["HAFTANSTALTEN DES MFS", "HAFT"]]), ["DRUCKEN", "DRUCKEN"]]);
+    wieWeiter([...danachZu(w, f.name), ["ALLE " + wort, wort], ...(wort === "FÄLLE" ? [["CHRONIK " + f.jahr, "CHRONIK " + f.jahr]] : f.bezirk ? [["BEZIRK " + f.bezirk.toUpperCase() + ": LEITER UND OBJEKTE", "OBJEKTE BEZIRK " + f.bezirk]] : []), ["DRUCKEN", "DRUCKEN"]]);
   });
 }
 /** Gefängnisse des MfS: ohne Ort die Liste, sonst ein Blatt. */
@@ -1863,7 +2018,7 @@ function haft(ort) {
     const stichwort = { Gera: "Haftanstalt Gera", "Hohenschönhausen": n, "Bautzen II": n }[n]; // andere Ortsnamen stehen auch in Texten ohne Bezug zum Gefängnis
     const hier = !stichwort ? [] : w.faelle.filter(f => f.text.concat(f.offen, f.daten.map(d => d[1])).some(t => t.includes(stichwort)));
     if (hier.length) { zeile(""); zeile("VORGÄNGE MIT BEZUG ZU DIESER HAFTANSTALT:", "dim"); wahl(hier.map(f => [f.jahr + "  " + f.name + ", " + f.kurz, "FÄLLE " + f.name])); }
-    wieWeiter([...(bezirk ? [["ABTEILUNG XIV IN " + n.toUpperCase(), "ORGANISATION " + punkte(bezirk[0] + "1400")], ["DIENSTSTELLEN IM BEZIRK " + n.toUpperCase(), "KREIS BEZIRK " + n]] : [["ABTEILUNG XIV IN BERLIN", "ORGANISATION 99 14"]]), ["ALLE HAFTANSTALTEN", "HAFT"], ["DRUCKEN", "DRUCKEN"]]);
+    wieWeiter([...(bezirk ? [["ABTEILUNG XIV IN " + n.toUpperCase(), "ORGANISATION " + punkte(bezirk[0] + "1400")], ["DIENSTSTELLEN IM BEZIRK " + n.toUpperCase(), "KREIS BEZIRK " + n], ["LEITER UND ALLE OBJEKTE IM BEZIRK", "OBJEKTE BEZIRK " + n]] : [["ABTEILUNG XIV IN BERLIN", "ORGANISATION 99 14"]]), ["ALLE HAFTANSTALTEN", "HAFT"], ["DRUCKEN", "DRUCKEN"]]);
   });
 }
 function chronik(jahr) {
@@ -2290,7 +2445,7 @@ function hilfe() {
     ["KREIS <ORT>", "Kreisdienststelle und Bezirk, z. B. KREIS GOTHA"],
     ["CHRONIK <JAHR>", "Geschichte des MfS (ohne Jahr: alles)"],
     ["FÄLLE <NAME>", "Entführungen, Übertritte, Spionage und Verfolgung, z. B. FÄLLE LINSE"],
-    ["OBJEKTE <NAME>", "Bunker, gesperrte Siedlungen und Ferienheime, z. B. OBJEKTE MACHERN"],
+    ["OBJEKTE <ORT>", "Dienstsitze, Haftanstalten, Schulen, Bunker, Ferienheime mit Anschrift und Leitern, z. B. OBJEKTE SUHL"],
     ["DANACH", "Was danach geschah: der weitere Lebensweg der Führung"],
     ["HAFT <ORT>", "Haftanstalten des MfS, z. B. HAFT GERA"],
     ["DIENSTGRADE", "Ränge des MfS, früher und später"],
@@ -2375,7 +2530,8 @@ const befehle = [
   [/^f(?:ä|ae)lle?(?:\s+(.+))?$/i, m => faelle(m[1])],
   [/^(?:haft|gef(?:ä|ae)ngniss?e?|haftanstalt(?:en)?)(?:\s+(.+))?$/i, m => haft(m[1])],
   [/^(?:objekte?)(?:\s+(.+))?$/i, m => objekte(m[1])],
-  [/^(bunker|ferienheime?)(?:\s+(.+))?$/i, m => objekte(m[2] ? m[2] : m[1].replace(/e$/i, ""))],
+  [/^grenzschleusen?$/i, () => objekte("grenzschleusen")],
+  [/^(bunker|ferienheime?)(?:\s+(.+))?$/i, m => objekte(m[2] || m[1])],
   [/^(?:was\s+)?danach(?:\s+geschah)?(?:\s+(.+))?$/i, m => danach(m[1])],
   [/^akteneinsicht$/i, akteneinsicht],
   [/^(?:men(?:ü|ue|u)|m)$/i, menue],
@@ -2430,7 +2586,7 @@ addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet 
 // Bei Tippfehlern im ersten Wort nachfragen (vertauschte, fehlende, falsche Buchstaben).
 const WOERTER = ["organisation", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
-  "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "fälle", "objekte", "bunker", "ferienheime", "danach", "haft", "gefängnisse", "haftanstalten", "akteneinsicht",
+  "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "fälle", "objekte", "bunker", "ferienheime", "grenzschleusen", "danach", "haft", "gefängnisse", "haftanstalten", "akteneinsicht",
   "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "dienstgrade", "quiz", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
   "merkmale", "namensliste", "abgleich", "umfeld", "ortsprofil", "archive", "laufbahn", "geschichte", "quellen", "lebensdaten", "funde", "sterbedaten", "mappe", "mappen", "ablegen"];
 function abstand(a, b) {
@@ -2563,7 +2719,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 28.12.26, 22:00", "dim");
+  zeile("STAND 28.12.26, 22:06", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
