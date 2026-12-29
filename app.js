@@ -1397,7 +1397,8 @@ function notizAendern(s, nr, n) {
   neueSeite();
   zeile("NOTIZ ÄNDERN  -  " + titel(s).toUpperCase(), "invers");
   zeile("VOM " + n[0] + (stationJahr(n[1]) ? ". Beginnt der Text mit Datum oder Jahr und Doppelpunkt, steht er im Lebensweg." : ""), "dim");
-  const speichern = text => server("webNotiz", [sitzung, person(s), text, { zeile: n[2], alt: n[1] }], r => {
+  if (n[3] === "FUND") zeile("Fund aus einer veröffentlichten Quelle. Nach dem Speichern steht er als eigene Notiz.", "dim");
+  const speichern = text => server("webNotiz", [sitzung, person(s), text, { zeile: n[2], alt: n[1], fund: n[3] === "FUND" }], r => {
     if (!klappt(r)) return;
     neueSeite();
     zeile(text ? "GEÄNDERT." : "GELÖSCHT.", "invers");
@@ -1410,7 +1411,7 @@ function notizenListe(s, nr, notizen) {
   zeile("NOTIZEN ZU " + titel(s).toUpperCase());
   if (!notizen.length) zeile("NOCH KEINE NOTIZ VORHANDEN.");
   else zeile("ZUM ÄNDERN ODER LÖSCHEN ANTIPPEN ODER ZAHL EINGEBEN.", "dim");
-  notizen.forEach(n => (n[2] ? wahl([[n[0] + "  " + n[1].replace(/\s+/g, " "), () => notizAendern(s, nr, n)]]) : zeile(notizZeilen([n])[0])));
+  notizen.forEach(n => (n[2] ? wahl([[n[0] + "  " + n[1].replace(/\s+/g, " "), () => notizAendern(s, nr, n)]]) : zeile(notizZeilen([n])[0] + "  (ANGELEGT VON " + n[3].toUpperCase() + ")")));
   wieWeiter([["NEUE NOTIZ SCHREIBEN", () => notizFragen(nr)], ["LEBENSDATEN ERGÄNZEN", "LEBENSDATEN " + nr], ["AUSKUNFT ZUR PERSON", "AUSKUNFT " + nr]]);
 }
 /* Lebensdaten: Sterbedatum, Beruf und Wohnort nach 1990. Gespeichert als Notiz, gezeigt im Lebensweg. */
@@ -1514,7 +1515,7 @@ function merkliste(art, wort) {
     linie();
     const funde = art === "FUNDE", notizen = funde || art === "NOTIZEN";
     zeile((funde ? "UNBESTÄTIGTE FUNDE" + (wort ? ": " + wort.toUpperCase() : "") : notizen ? "ALLE NOTIZEN" : "MERKLISTE") + "  -  " + (funde ? r.gesamt : treffer.length).toLocaleString("de-DE") + ((funde ? r.gesamt : treffer.length) === 1 ? " PERSON" : " PERSONEN"), "invers");
-    if (funde) zeile("Aus veröffentlichten Quellen. Zugeordnet nach Name und Geburtsdatum oder nach Name und Diensteinheit, Doktorarbeiten nur nach dem Namen. Unzutreffende Einträge sind im Blatt Funde zu löschen.", "dim");
+    if (funde) zeile("Aus veröffentlichten Quellen. Zugeordnet nach Name und Geburtsdatum oder nach Name und Diensteinheit, Doktorarbeiten nur nach dem Namen. Unzutreffende Einträge lassen sich mit NOTIZ und der Nummer der Person ändern oder löschen.", "dim");
     if (funde && !treffer.length && r.gesamt) {
       zeile("");
       zeile("WAS SOLL ICH ZEIGEN?");
@@ -2706,6 +2707,21 @@ $("eingabezeile").addEventListener("submit", e => {
 });
 addEventListener("click", e => { if (!String(getSelection()) && !e.target.closest("textarea") && !(handy && e.target.closest("button, a"))) fokus(); });
 
+// Datenbestand vorab bereitlegen. Die wöchentliche Sicherung kopiert alles und bremst jede Suche: Sie wartet auf eine Minute Pause, höchstens fünf Minuten.
+let zuletztBenutzt = 0, pflegeUhr = null;
+function imHintergrund() {
+  const beginn = zuletztBenutzt = Date.now(), fuer = sitzung;
+  aufruf("webVorbereiten", [sitzung]).catch(() => {});
+  clearInterval(pflegeUhr);
+  pflegeUhr = setInterval(() => {
+    if (sitzung !== fuer) return clearInterval(pflegeUhr);
+    if (wartet || (Date.now() - zuletztBenutzt < 60000 && Date.now() - beginn < 300000)) return;
+    clearInterval(pflegeUhr);
+    aufruf("webPflege", [sitzung]).catch(() => {});
+  }, 5000);
+}
+["keydown", "pointerdown"].forEach(art => addEventListener(art, () => { zuletztBenutzt = Date.now(); }));
+
 // Begrüßung nach der Anmeldung, Buchstabe für Buchstabe.
 function begruessen(name) {
   const stunde = new Date().getHours();
@@ -2713,8 +2729,7 @@ function begruessen(name) {
   const zeilen = [gruss + (name ? ", " + name.toUpperCase() : "") + ".",
     "WILLKOMMEN BEI KC2027 - SYSTEM ARGUS.",
     "WAS WOLLEN SIE TUN?  'HILFE' ZEIGT ALLE BEFEHLE."];
-  // Einmal je Woche: Sicherung und Bericht, ohne dass jemand warten muss.
-  aufruf("webPflege", [sitzung]).catch(() => {});
+  imHintergrund();
   wartet = true;
   $("eingabezeile").classList.add("wartet");
   let z = 0, i = 0, d = null;
@@ -2735,7 +2750,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 29.12.26, 07:53", "dim");
+  zeile("STAND 29.12.26, 15:21", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
@@ -2770,7 +2785,7 @@ if (gemerkt()) {
     $("status").textContent = "ANGEMELDET: " + benutzer.toUpperCase();
     uhrStarten(r.rest);
     zeile("SITZUNG FORTGESETZT, " + benutzer.toUpperCase() + ".");
-    aufruf("webPflege", [sitzung]).catch(() => {}); // neue Funde kommen auch ohne neue Anmeldung hinein
+    imHintergrund();
     menue();
   });
 } else if (codeGemerkt() && sperreBis <= Date.now()) {
