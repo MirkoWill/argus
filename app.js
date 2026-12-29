@@ -95,7 +95,7 @@ function wahl(liste) {
 const wieWeiter = liste => { zeile(""); zeile("WIE WEITER?  ZAHL EINGEBEN ODER ANTIPPEN", "dim"); wahl(liste); };
 function menue() {
   const w = [["PERSONEN", [["PERSON SUCHEN", "PERSON SUCHEN"], ["IM SUCHEN", "PERSON SUCHEN IM"], ["MERKLISTE", "MERKLISTE"], ["ALLE NOTIZEN", "NOTIZEN"]]],
-    ["RECHERCHE", [["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN BEIDEN LISTEN?", "ABGLEICH"], ["ORTSPROFIL", "ORTSPROFIL"], ["RECHERCHE-MAPPEN", "MAPPEN"], ["UNBESTÄTIGTE FUNDE", "FUNDE"], ["QUELLEN", "QUELLEN"]]],
+    ["RECHERCHE", [["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN BEIDEN LISTEN?", "ABGLEICH"], ["ORTSPROFIL", "ORTSPROFIL"], ["AUFFÄLLIGE EINTRÄGE", "AUFFÄLLIG"], ["RECHERCHE-MAPPEN", "MAPPEN"], ["UNBESTÄTIGTE FUNDE", "FUNDE"], ["QUELLEN", "QUELLEN"]]],
     ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["GESCHICHTE DER EINHEITEN", "GESCHICHTE ALLE"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"]]],
     ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["WAS DANACH GESCHAH", "DANACH"], ["CHRONIK DES MFS", "CHRONIK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["OBJEKTE: ANSCHRIFTEN UND LEITER", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"], ["QUIZ", "QUIZ"]]],
     ["BEDIENUNG", [["ALLE BEFEHLE", "HILFE"]]]];
@@ -153,7 +153,7 @@ const linie = () => zeile(strich("─"), "dim");
 function server(funktion, args, weiter) {
   wartet = true;
   $("eingabezeile").classList.add("wartet");
-  const text = ["webSuche", "webEinheit", "webOrganigramm", "webDossier", "webIm", "webMerkliste", "webStatistik", "webMerkmale", "webNamensliste", "webAbgleich", "webUmfeld", "webOrtsprofil"].includes(funktion) ? "SUCHE IM DATENBESTAND" : "SYSTEM ARBEITET";
+  const text = ["webSuche", "webEinheit", "webOrganigramm", "webDossier", "webIm", "webMerkliste", "webStatistik", "webMerkmale", "webNamensliste", "webAbgleich", "webUmfeld", "webOrtsprofil", "webAuffaellig"].includes(funktion) ? "SUCHE IM DATENBESTAND" : "SYSTEM ARBEITET";
   const anzeige = zeile("");
   const start = Date.now();
   let schritt = 0;
@@ -401,6 +401,8 @@ function namensliste(gruppen, zahlen, titelzeilen, holen) {
         b.onclick = () => { if (!wartet) befehl((liste.ziel || "AUSKUNFT ") + i); };
         knoepfe.push(b);
         platz.before(b);
+        const grund = feld(s, "Auffälligkeit");
+        if (grund) { const d = document.createElement("div"); d.className = "dim"; d.textContent = "      " + grund; einzug(d, d.textContent); platz.before(d); }
       });
     });
     platz.textContent = "... " + (gesamt - liste.length) + " WEITERE";
@@ -849,6 +851,12 @@ function erkenntnisse(s, v, r) {
   if (v && v.rang && v.rang[0] >= 10) {
     const p = Math.round(v.rang[1] / (v.rang[0] - 1) * 100);
     z.push("  - STELLUNG: Der Betrag ist höher als bei " + p + " % der " + (v.rang[0] - 1).toLocaleString("de-DE") + " anderen mit Betrag in dieser Einheit." + (p >= 90 ? " Dies deutet auf eine herausgehobene Dienststellung hin." : p <= 10 ? " Dies deutet auf eine nachgeordnete Dienststellung oder kurze Dienstzeit hin." : ""));
+  }
+  if (v && v.alter) {
+    const a = v.alter, mark = x => Math.round(x).toLocaleString("de-DE") + " Mark", um = Math.round((v.betrag / a.mitte - 1) * 100);
+    const wo = a.stufe === 6 ? "derselben Diensteinheit" : a.stufe === 2 && Number(nr.slice(0, 2)) <= 15 ? "derselben Bezirksverwaltung" : a.stufe ? "derselben übergeordneten Einheit" : "der gesamten Liste";
+    z.push("  - VERGÜTUNG IM ALTERSVERGLEICH: " + mark(v.betrag) + ". Der mittlere Betrag der " + a.anzahl.toLocaleString("de-DE") + " Gleichaltrigen (Unterschied höchstens 3 Jahre) in " + wo + " liegt bei " + mark(a.mitte) + ". Abweichung: " + (um > 0 ? "+" : "") + um + " %."
+      + (a.art === "HOCH" ? " AUFFÄLLIG HOCH. Dies deutet auf eine herausgehobene Dienststellung oder auf Zulagen hin." : a.art === "NIEDRIG" ? " AUFFÄLLIG NIEDRIG. In Betracht kommt eine Vergütung nur für einen Teil des Jahres, etwa bei Eintritt oder Ausscheiden." : ""));
   }
   if (l && l.dienst < 20 && l.von - jahr >= 30) z.push("  - SPÄTER DIENSTEINTRITT: im Alter von etwa " + (l.von - jahr) + " Jahren. Eine vorherige andere Berufstätigkeit ist anzunehmen.");
   if (/^18/.test(nr) && jahr >= 1967) z.push("  - DEM ALTER NACH vermutlich Soldat auf Zeit im Wachregiment.");
@@ -2097,6 +2105,40 @@ function personenZeigen(r, gruppenTitel, holen) {
   zumEnde();
 }
 
+/* Auffällige Einträge: Kürzel des Rechners, Kurzwort für den Befehl, Titel, Erläuterung */
+const AUFFAELLIGES = [["HOCH", "hoch", "VERGÜTUNG AUFFÄLLIG HOCH", "Mindestens das Eineinhalbfache des mittleren Betrags Gleichaltriger und höher als bei 95 % von ihnen. Dies deutet auf eine herausgehobene Dienststellung oder auf Zulagen hin."],
+  ["NIEDRIG", "niedrig", "VERGÜTUNG AUFFÄLLIG NIEDRIG", "Höchstens die Hälfte des mittleren Betrags Gleichaltriger. In Betracht kommt eine Vergütung nur für einen Teil des Jahres, etwa bei Eintritt oder Ausscheiden."],
+  ["ZWEIFACH", "zweifach", "ZWEI EINTRÄGE MIT GLEICHER PKZ", "Die Liste führt diese Personen in zwei Zeilen. Die Ursache ist nicht angegeben; denkbar ist eine geänderte Vergütung im Jahresverlauf."],
+  ["OHNE", "ohne", "OHNE VERGÜTUNG, KEIN OIBE", "Bei Offizieren im besonderen Einsatz fehlt der Betrag in der Regel. Diese Personen sind nicht als solche verzeichnet."],
+  ["DATUM", "datum", "ABWEICHENDES GEBURTSDATUM", "Name und Diensteinheit stimmen in beiden Listen überein, das Geburtsdatum weicht in einer Ziffer ab. Vermutlich handelt es sich um einen Schreibfehler."],
+  ["FRUEH", "früh", "SEHR FRÜH REGISTRIERT", "Nach der Reg.-Nr. läge die Erfassung vor dem 17. Lebensjahr. Die Nummer kann auch aus einem übernommenen Vorgang stammen."],
+  ["ALTER", "alter", "1989 IM RENTENALTER", "Männer ab 65, Frauen ab 60 Jahren."],
+  ["PKZ", "pkz", "PKZ FEHLERHAFT", "Die Prüfziffer ist falsch, oder die PKZ passt nicht zum Geburtsdatum."]];
+function auffaellig(wort) {
+  const a = wort && AUFFAELLIGES.find(x => glatt(x[1]) === glatt(wort));
+  if (a) return server("webAuffaellig", [sitzung, a[0], 0], r => {
+    if (!klappt(r)) return;
+    linie();
+    zeile(a[2] + ": " + r.gesamt.toLocaleString("de-DE"), "invers");
+    zeile(a[3], "dim");
+    if (r.gesamt) return personenZeigen(r, [], ab => aufruf("webAuffaellig", [sitzung, a[0], ab]));
+    zeile("KEIN EINTRAG.");
+    wieWeiter([["ALLE AUFFÄLLIGKEITEN", "AUFFÄLLIG"]]);
+  });
+  server("webAuffaellig", [sitzung], r => {
+    if (!klappt(r)) return;
+    linie();
+    zeile("AUFFÄLLIGE EINTRÄGE", "invers");
+    if (wort) zeile("NICHT BEKANNT: " + wort.toUpperCase() + ". ZUR AUSWAHL STEHEN:");
+    zeile("Geprüft: " + r.geprueft.toLocaleString("de-DE") + " Zeilen der Mitarbeiterliste.", "dim");
+    const zahl = Object.fromEntries(r.zahlen), da = AUFFAELLIGES.filter(x => zahl[x[0]]), leer = AUFFAELLIGES.filter(x => !zahl[x[0]]);
+    wahl(da.map(x => [x[2] + ": " + zahl[x[0]].toLocaleString("de-DE"), "AUFFÄLLIG " + x[1].toUpperCase()]));
+    if (leer.length) { zeile(""); zeile("OHNE BEFUND: " + leer.map(x => x[2]).join(", "), "dim"); }
+    zeile("");
+    zeile("Eine Auffälligkeit ist ein Anlass zur Prüfung, kein Beleg. Ursache kann auch ein Fehler der Liste sein.", "dim");
+  });
+}
+
 let merkmale = {};
 const merkmaleText = m => [m.ort && "STADT " + m.ort.toUpperCase(), jahreText(m) && "JAHRGANG " + jahreText(m), m.einheit && "EINHEIT " + punkte(m.einheit),
   m.geschlecht && m.geschlecht.toUpperCase(), m.vorname && "VORNAME " + m.vorname.toUpperCase()].filter(Boolean).join(", ");
@@ -2432,6 +2474,7 @@ function hilfe() {
     ["ABGLEICH", "Abgleich der Mitarbeiterliste mit dem Blatt IM"],
     ["UMFELD <NAME>", "Mitarbeiter derselben Einheit, Namensgleiche, Gleichaltrige; nach einer Auskunft genügt UMFELD"],
     ["ORTSPROFIL <STADT>", "Zahlen zu allen Mitarbeitern aus einer Stadt"],
+    ["AUFFÄLLIG", "ungewöhnliche Vergütung und Widersprüche in der Liste"],
     ["FUNDE <WORT>", "Leitungsposten, Doktorarbeiten, Lebensläufe und Sterbedaten aus veröffentlichten Quellen, unbestätigt"],
     ["QUELLEN", "Verzeichnis der ausgewerteten Bände des Bundesarchivs"],
     ["LEBENSDATEN <NUMMER>", "Sterbedatum, Beruf oder Wohnort ergänzen, Recherche nach Traueranzeigen"],
@@ -2501,6 +2544,7 @@ const befehle = [
   [/^abgleich(?:en)?$/i, abgleichen],
   [/^umfeld(?:\s+(?:von\s+)?(.+))?$/i, m => umfeld(m[1])],
   [/^ortsprofil(?:\s+(.+))?$/i, m => ortsprofil(m[1])],
+  [/^auff(?:ä|ae)llig(?:e|es|keiten)?(?:\s+(.{2,20}))?$/i, m => auffaellig(m[1])],
   [/^archive?(?:\s+(\d+))?$/i, m => archive(m[1])],
   [/^sterbedaten$/i, () => merkliste("FUNDE", "gestorben")],
   [/^funde(?:\s+(.{2,50}))?$/i, m => merkliste("FUNDE", m[1])],
@@ -2605,7 +2649,7 @@ const WOERTER = ["organisation", "diensteinheit", "einheiten", "einheit", "ausku
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
   "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "fälle", "objekte", "bunker", "ferienheime", "grenzschleusen", "danach", "haft", "gefängnisse", "haftanstalten", "akteneinsicht",
   "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "dienstgrade", "quiz", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
-  "merkmale", "namensliste", "abgleich", "umfeld", "ortsprofil", "archive", "laufbahn", "geschichte", "quellen", "lebensdaten", "funde", "sterbedaten", "mappe", "mappen", "ablegen"];
+  "merkmale", "namensliste", "abgleich", "umfeld", "ortsprofil", "auffällig", "archive", "laufbahn", "geschichte", "quellen", "lebensdaten", "funde", "sterbedaten", "mappe", "mappen", "ablegen"];
 function abstand(a, b) {
   const d = [];
   for (let i = 0; i <= a.length; i++) {
@@ -2750,7 +2794,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 29.12.26, 15:21", "dim");
+  zeile("STAND 29.12.26, 21:59", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
