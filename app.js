@@ -2164,6 +2164,22 @@ function auffaelligFilter(a, alle, filter, offen) {
     if (alle.length > AUFF_DIREKT) treffer.filtern = () => auffaelligFilter(a, alle, filter, true);
     zumEnde();
   });
+  // Namenssuche: immer in der ganzen Liste, gesetzte Filter entfallen.
+  const nameSuchen = () => {
+    neueSeite();
+    zeile(a[2], "invers");
+    zeile("Gesucht wird unter allen " + alle.length.toLocaleString("de-DE") + " Einträgen dieser Liste. Gesetzte Filter entfallen.", "dim");
+    zeile("NACHNAME ODER NACHNAME, VORNAME", "dim");
+    fragen("NAME:", name => server("webAuffaellig", [sitzung, a[0], null, name], r => {
+      if (!klappt(r)) return;
+      const nr = new Set(r.stellen), wer = name.toUpperCase();
+      if (nr.size) return auffaelligFilter(a, alle, { NAME: ["NAME " + wer, x => nr.has(x[0])] });
+      linie();
+      zeile(wer + ": NICHT IN DIESER LISTE", "invers");
+      zeile(r.da ? "Der Name ist in der Mitarbeiterliste verzeichnet, dieses Merkmal liegt dort aber nicht vor." : "Auch in der gesamten Mitarbeiterliste ist der Name so nicht verzeichnet.");
+      wieWeiter([[r.da ? "PERSON ANZEIGEN" : "NACH ÄHNLICHEN NAMEN SUCHEN", "PERSON SUCHEN " + name], ["ANDEREN NAMEN SUCHEN", nameSuchen], ["ZURÜCK ZUM FILTER", auf(filter)]]);
+    }));
+  };
   // Lange Listen (Dienststellen, Wohnkreise) auf eigener Seite, die häufigsten zuerst.
   const liste = (gruppe, wert, name, pruefung) => () => {
     neueSeite();
@@ -2179,7 +2195,7 @@ function auffaelligFilter(a, alle, filter, offen) {
   kopfzeilen();
   if (!passt.length) { zeile("KEIN EINTRAG."); return wieWeiter([...(gesetzt.length ? [["FILTER AUFHEBEN", auf({})]] : []), ["ALLE AUFFÄLLIGKEITEN", "AUFFÄLLIG"]]); }
   zeile("");
-  wahl([["NAMEN ANZEIGEN (" + passt.length.toLocaleString("de-DE") + ")", () => { neueSeite(); namen(); }], ...(gesetzt.length ? [["LETZTEN FILTER ZURÜCKNEHMEN: " + filter[gesetzt[gesetzt.length - 1]][0], auf(Object.fromEntries(Object.entries(filter).slice(0, -1)))], ["ALLE FILTER AUFHEBEN", auf({})]] : [])]);
+  wahl([["NAMEN ANZEIGEN (" + passt.length.toLocaleString("de-DE") + ")", () => { neueSeite(); namen(); }], ["NAMEN SUCHEN", nameSuchen], ...(gesetzt.length ? [["LETZTEN FILTER ZURÜCKNEHMEN: " + filter[gesetzt[gesetzt.length - 1]][0], auf(Object.fromEntries(Object.entries(filter).slice(0, -1)))], ["ALLE FILTER AUFHEBEN", auf({})]] : [])]);
   AUFF_FILTER.forEach(([gruppe, art, werte]) => {
     if ((art && art !== a[0]) || filter[gruppe]) return;
     const da = werte.map(([wert, f]) => [wert, f, passt.filter(f).length]).filter(w => w[2]);
@@ -2850,7 +2866,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 31.12.26, 16:02", "dim");
+  zeile("STAND 31.12.26, 16:08", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
