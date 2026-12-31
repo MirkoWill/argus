@@ -1,6 +1,7 @@
 
 "use strict";
 if (window.top !== window.self) { document.body.textContent = "ARGUS läuft nicht in fremden Seiten."; throw new Error("Rahmen"); }
+if (location.protocol === "http:" && location.hostname !== "localhost") { location.replace("https://" + location.host + location.pathname); throw new Error("Unverschlüsselt"); }
 
 const $ = id => document.getElementById(id);
 const schirm = $("schirm"), eingabe = $("eingabe");
@@ -2794,7 +2795,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 31.12.26, 15:43", "dim");
+  zeile("STAND 31.12.26, 15:47", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
