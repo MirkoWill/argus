@@ -98,7 +98,7 @@ function menue() {
   const w = [["PERSONEN", [["PERSON SUCHEN", "PERSON SUCHEN"], ["IM SUCHEN", "PERSON SUCHEN IM"], ["MERKLISTE", "MERKLISTE"], ["ALLE NOTIZEN", "NOTIZEN"]]],
     ["RECHERCHE", [["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN BEIDEN LISTEN?", "ABGLEICH"], ["ORTSPROFIL", "ORTSPROFIL"], ["AUFFÄLLIGE EINTRÄGE", "AUFFÄLLIG"], ["RECHERCHE-MAPPEN", "MAPPEN"], ["UNBESTÄTIGTE FUNDE", "FUNDE"], ["QUELLEN", "QUELLEN"]]],
     ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["GESCHICHTE DER EINHEITEN", "GESCHICHTE ALLE"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"]]],
-    ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["WAS DANACH GESCHAH", "DANACH"], ["DIE SED UND DAS MFS", "PARTEI"], ["CHRONIK DES MFS", "CHRONIK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["OBJEKTE: ANSCHRIFTEN UND LEITER", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"]]],
+    ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["WAS DANACH GESCHAH", "DANACH"], ["DIE SED UND DAS MFS", "PARTEI"], ["CHRONIK DES MFS", "CHRONIK"], ["MEDIATHEK: FILME, FOTOS, DOKUMENTE", "MEDIATHEK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["OBJEKTE: ANSCHRIFTEN UND LEITER", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"]]],
     ["BEDIENUNG", [["ALLE BEFEHLE", "HILFE"]]]];
   w.forEach(([kopfzeile, liste]) => { zeile(""); zeile(kopfzeile, "dim"); wahl(liste); });
   zeile("");
@@ -1766,6 +1766,7 @@ function biografie(name) {
     if (!eigene.length) return;
     const b = eigene[0], ganzerText = [b.vorspann, ...(b.kapitel || []).map(k => k[1])].join(" ");
     kommtVor(w, ganzerText, b);
+    mediathekZu(b.name);
     const stellen = Object.keys(LEBEN_ZU).filter(k => LEBEN_ZU[k].includes(b.name));
     wieWeiter([...stellen.map(k => (bezirkZu(k) ? ["SEIN BEZIRK: " + bezirkZu(k).toUpperCase(), "KREIS BEZIRK " + bezirkZu(k)] : ["SEINE DIENSTSTELLE: " + einheitName(k).split(" (")[0], "ORGANISATION " + punkte(k)])),
       ["IN DER MITARBEITERLISTE SUCHEN", "PERSON SUCHEN " + b.name], ...danachZu(w, b.name), ["ALLE LEBENSLÄUFE", "BIOGRAFIE"], ["DRUCKEN", "DRUCKEN"]]);
@@ -1859,6 +1860,35 @@ function danach(wort) {
     const i = w.danach.gruppen.indexOf(g), naechste = w.danach.gruppen[i + 1];
     wieWeiter([...(naechste ? [["NÄCHSTER ABSCHNITT: " + naechste[0], "DANACH " + naechste[0]]] : []), ["ÜBERSICHT", "DANACH"], ["DRUCKEN", "DRUCKEN"]]);
   });
+}
+/* Mediathek des Bundesarchivs: Die App liest dort nichts aus, sie öffnet nach dem Antippen deren eigene Suche. */
+const MEDIATHEK = "https://www.bundesarchiv.de/stasi-unterlagen-archiv/stasi-mediathek/";
+const mediathekWort = name => name.replace(/ und .*$/, "").replace(/[„“"]/g, "").trim();
+const mediathekSuche = name => ["MEDIATHEK: " + mediathekWort(name).toUpperCase().replace(/^(.{23}).{2,}$/, "$1…"), MEDIATHEK + "?q=" + encodeURIComponent(mediathekWort(name))];
+const BEITRAEGE = [["AKTENSCHRANK NACH STILLERS FLUCHT", "https://www.stasi-mediathek.de/medien/bildbericht-zum-diebstahl-von-geheimen-unterlagen-durch-werner-stiller/", "Werner Stiller"],
+  ["DISKUSSION IN DER BV COTTBUS (TON)", "https://www.stasi-mediathek.de/medien/diskussion-von-mitarbeitern-der-bv-cottbus-zu-aktuellen-politischen-problemen/"],
+  ["HAUS 7 DER ZENTRALE (FOTO)", "https://www.stasi-mediathek.de/medien/westfluegel-von-haus-7-in-der-stasi-zentrale/"], ["HAUS 15 DER ZENTRALE (FOTO)", "https://www.stasi-mediathek.de/medien/ansicht-von-haus-15-vom-innenhof/"],
+  ["OBSERVATION IN LEIPZIG (FILM)", "https://www.stasi-mediathek.de/medien/beobachtung-eines-mannes-auf-dem-leipziger-messegelaende/"],
+  ["SCHEMA EINER GRENZÜBERGANGSSTELLE", "https://www.stasi-mediathek.de/medien/zusammenwirken-der-sicherheitsorgane-bei-der-sicherung-der-grenzuebergangsstellen/"],
+  ["WOLF ZUR REFORM DES MFS 1989", "https://www.stasi-mediathek.de/medien/markus-wolf-ueber-eine-reform-des-ministeriums-fuer-staatssicherheit/", "Markus Wolf"]];
+function mediathekZu(name) {
+  zeile(""); zeile("DOKUMENTE, FOTOS, FILME, TON BEIM BUNDESARCHIV:", "dim");
+  linkKnoepfe([...BEITRAEGE.filter(b => b[2] === name).map(b => [b[0], b[1]]), mediathekSuche(name)]);
+}
+function mediathek(wort) {
+  vermerken("MEDIATHEK", wort || "");
+  linie();
+  zeile("MEDIATHEK DES BUNDESARCHIVS ZUM MFS", "invers");
+  auswahl = [];
+  if (wort) { zeile("Der Suchbegriff wird erst nach dem Antippen übermittelt.", "dim"); linkKnoepfe([mediathekSuche(wort)]); return wieWeiter([["ANDERER BEGRIFF", "MEDIATHEK"]]); }
+  zeile("1.626 Beiträge, Stand Dezember 2026. Sie öffnen sich beim Bundesarchiv in einem neuen Fenster.", "dim");
+  zeile(""); zeile("NACH ART, HÄUFIGSTE ZUERST", "dim");
+  linkKnoepfe([["DOKUMENTE (1.342)", "document"], ["FOTOS (164)", "image"], ["FILME (50)", "video"], ["TONAUFNAHMEN (42)", "audio"]].map(([t, art]) => [t, MEDIATHEK + "?tx_solr%5Bfilter%5D%5B0%5D=mediaType%3A" + art]));
+  zeile(""); zeile("EINZELNE BEITRÄGE, NACH TITEL SORTIERT", "dim");
+  linkKnoepfe(BEITRAEGE.map(b => [b[0], b[1]]));
+  zeile("");
+  const knoepfe = auswahl.slice();
+  fragen("ZAHL ODER SUCHBEGRIFF:", w => { const k = /^\d+$/.test(w.trim()) && knoepfe[w.trim() - 1]; if (!k) return befehl("MEDIATHEK " + w); k.click(); });
 }
 /** Die SED und das MfS: ohne Wort die Übersicht, sonst ein Abschnitt. */
 function partei(wort) {
@@ -2093,6 +2123,7 @@ function sammlung(name, wort, einzahl, feldName, titel) {
       ...(f.offen.length ? ["  WIDERSPRÜCHE UND OFFENE FRAGEN", ...f.offen.map(t => "  - " + t), strich("─")] : []),
       "  QUELLEN: " + f.q + ". Eigene Zusammenfassung.", strich("═")]), f.text);
     kommtVor(w, f.text.concat(f.offen, f.daten.map(d => d[1])).join(" "), f);
+    if (wort === "FÄLLE") mediathekZu(f.name);
     const da = wort === "OBJEKTE" && { "Waldsiedlung Wandlitz": ["9943", "Hauptabteilung Personenschutz"], "Ferienheime des MfS": ["9880", "Verwaltung Rückwärtige Dienste"] }[f.name];
     if (wort === "OBJEKTE" && !da) zeile("NAMEN: Die Mitarbeiterliste nennt zu diesem Standort keine Diensteinheit.", "dim");
     wieWeiter([...(da ? [standortWahl("NAMEN DER ZUSTÄNDIGEN EINHEIT", da[1], [da[0]], false, "Gezeigt wird die gesamte zuständige Einheit. Wer davon an diesem Standort tätig war, ist nicht verzeichnet.")] : []), ...danachZu(w, f.name), ...Object.keys(FALL_ZU).filter(k => wort === "FÄLLE" && FALL_ZU[k].includes(f.name)).map(k => { const stelle = k.length === 6 && KREISSTELLEN[k.slice(0, 2)].split("|")[k.slice(4) - 40]; return stelle ? ["ZUSTÄNDIG: " + einheitGanz(k), "KREIS " + (Object.keys(KREIS_ANDERS).find(x => KREIS_ANDERS[x] === stelle) || stelle)] : ["ZUSTÄNDIG: " + einheitName(k).split(" (")[0], "ORGANISATION " + punkte(k)]; }), ["ALLE " + wort, wort], ...(wort === "FÄLLE" ? [["CHRONIK " + f.jahr, "CHRONIK " + f.jahr]] : f.bezirk ? [["BEZIRK " + f.bezirk.toUpperCase() + ": LEITER UND OBJEKTE", "OBJEKTE BEZIRK " + f.bezirk]] : []), ["DRUCKEN", "DRUCKEN"]]);
@@ -2654,6 +2685,7 @@ function hilfe() {
     ["FÄLLE <NAME>", "Entführungen, Übertritte, Spionage und Verfolgung, z. B. FÄLLE LINSE"],
     ["OBJEKTE <ORT>", "Dienstsitze, Haftanstalten, Schulen, Bunker, Ferienheime mit Anschrift und Leitern, z. B. OBJEKTE SUHL oder Name eines Leiters"],
     ["DANACH", "Was danach geschah: der weitere Lebensweg der Führung"],
+    ["MEDIATHEK <WORT>", "Dokumente, Fotos, Filme und Tonaufnahmen beim Bundesarchiv suchen"],
     ["PARTEI", "Die SED und das MfS: Kreisleitung im Ministerium, Kreisleitungen in den Kreisen, Parteisekretäre (auch: SED)"],
     ["HAFT <ORT>", "Haftanstalten des MfS, z. B. HAFT GERA"],
     ["DIENSTGRADE", "Ränge des MfS, früher und später"],
@@ -2741,6 +2773,7 @@ const befehle = [
   [/^(bunker|ferienheime?)(?:\s+(.+))?$/i, m => objekte(m[2] || m[1])],
   [/^(?:was\s+)?danach(?:\s+geschah)?(?:\s+(.+))?$/i, m => danach(m[1])],
   [/^(?:partei|sed|sed-kreisleitung(?:en)?|kreisleitung(?:en)?)(?:\s+(.+))?$/i, m => partei(m[1])],
+  [/^mediathek(?:\s+(.+))?$/i, m => mediathek(m[1])],
   [/^akteneinsicht$/i, akteneinsicht],
   [/^(?:men(?:ü|ue|u)|m)$/i, menue],
   [/^(?:zur(?:ü|ue)ck|z)$/i, zurueck],
@@ -2794,7 +2827,7 @@ addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet 
 // Bei Tippfehlern im ersten Wort nachfragen (vertauschte, fehlende, falsche Buchstaben).
 const WOERTER = ["organisation", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
-  "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "fälle", "objekte", "bunker", "ferienheime", "grenzschleusen", "danach", "partei", "sed", "kreisleitung", "haft", "gefängnisse", "haftanstalten", "akteneinsicht",
+  "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "fälle", "objekte", "bunker", "ferienheime", "grenzschleusen", "danach", "partei", "mediathek", "sed", "kreisleitung", "haft", "gefängnisse", "haftanstalten", "akteneinsicht",
   "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "dienstgrade", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
   "merkmale", "namensliste", "abgleich", "umfeld", "ortsprofil", "auffällig", "archive", "laufbahn", "geschichte", "quellen", "lebensdaten", "funde", "sterbedaten", "mappe", "mappen", "ablegen"];
 function abstand(a, b) {
@@ -2941,7 +2974,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 31.12.26, 19:07", "dim");
+  zeile("STAND 31.12.26, 19:17", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
