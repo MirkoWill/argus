@@ -409,8 +409,8 @@ function namensliste(gruppen, zahlen, titelzeilen, holen, folge) {
         b.onclick = () => { if (!wartet) befehl((liste.ziel || "AUSKUNFT ") + i); };
         knoepfe.push(b);
         platz.before(b);
-        const grund = feld(s, "Auffälligkeit");
-        if (grund) { const d = document.createElement("div"); d.className = "dim"; d.textContent = "      " + (feld(s, "Diensteinheit-Nr.") ? auffEinheit(feld(s, "Diensteinheit-Nr.")) + ". " : "") + grund; einzug(d, d.textContent); platz.before(d); }
+        const grund = s.zusatz || feld(s, "Auffälligkeit");
+        if (grund) { const d = document.createElement("div"); d.className = "dim"; d.textContent = "      " + (!s.zusatz && feld(s, "Diensteinheit-Nr.") ? auffEinheit(feld(s, "Diensteinheit-Nr.")) + ". " : "") + grund; einzug(d, d.textContent); platz.before(d); }
       });
     });
     platz.textContent = "... " + (gesamt - liste.length) + " WEITERE";
@@ -1610,6 +1610,8 @@ function merkliste(art, wort) {
   server("webMerkliste", [sitzung, art + (wort ? ":" + wort : "")], r => {
     if (!r.ok) return r.abgemeldet ? abmelden(r.grund.toUpperCase()) : zeile(r.grund.toUpperCase());
     kopf = r.kopf;
+    const zusatz = t => t[0].replace(/\s+/g, " ").replace(/(Findbuch [\w-]+)\/[0-9a-f-]{36}$/, "$1") + (t[1] > 1 ? "  (+" + (t[1] - 1) + " WEITERE)" : "");
+    const mitZusatz = x => (x.ok && x.personen.forEach((s, i) => { s.zusatz = zusatz(x.texte[i]); }), x);
     treffer = r.personen;
     letzte = 0;
     linie();
@@ -1622,13 +1624,18 @@ function merkliste(art, wort) {
       wahl([["STERBEDATEN", "FUNDE GESTORBEN"], ["DOKTORARBEITEN IN POTSDAM", "FUNDE DOKTORARBEIT"], ["KURZBIOGRAFIEN (WER WAR WER)", "FUNDE WER WAR WER"], ["GENERÄLE", "FUNDE GENERALMAJOR"], ["LEITUNG DER KREISDIENSTSTELLEN", "FUNDE KREISDIENSTSTELLE"], ["LAUFBAHNEN DER HAUPTABTEILUNG IX (UNTERSUCHUNG)", "FUNDE PERSONENGLOSSAR"], ["PARTEISEKRETÄRE UND PARTEIFUNKTIONÄRE", "FUNDE SED PARTEIORGANISATION"], ["SPORTLER UND TRAINER (SV DYNAMO)", "FUNDE SPORT"], ["TÄTIGKEIT SUCHEN (BEZIRK DRESDEN)", () => { zeile("Für die Bezirksverwaltung Dresden ist die Tätigkeit im Herbst 1989 überliefert. Beispiele: PASSKONTROLLE, BEOBACHTER, FUNKER, KRANKENSCHWESTER, REFERATSLEITER GÖRLITZ.", "dim"); fragen("TÄTIGKEIT ODER DIENSTSTELLE:", w => befehl("FUNDE BV DRESDEN " + w)); }], ["IN DER FACHLITERATUR GENANNT", "FUNDE FACHLITERATUR"], ["IN AKTENTITELN GENANNT (BUNDESARCHIV)", "FUNDE ARCHIVGUT"], ["LEITUNG EINER EINHEIT 1989", "GESCHICHTE ALLE"]]);
       return zeile("Eingrenzung durch ein Stichwort, z. B.  FUNDE BV DRESDEN  oder  FUNDE HA XX", "dim");
     }
-    if (funde && r.gesamt > treffer.length) zeile("GEZEIGT WERDEN DIE ERSTEN " + treffer.length + ". GENAUER MIT EINEM WORT, Z. B.  FUNDE BV GERA", "dim");
     if (!treffer.length) return zeile(funde ? "NICHTS GEFUNDEN." : notizen ? "NOCH KEINE NOTIZ. SCHREIBEN MIT:  NOTIZ <NUMMER> <TEXT>" : "NOCH LEER. AUFNEHMEN MIT:  MERKEN <NUMMER>", "dim");
     zeile("EINZELHEITEN: ZAHL EINGEBEN ODER ANTIPPEN.", "dim");
-    if (treffer.length > 1) sortiert(funde ? NACH_NAMEN : "ZULETZT EINGETRAGENE ZUERST");
+    if (funde) { // vollständig: Beim Blättern kommen die nächsten Namen nach
+      treffer = [];
+      auswahl = [];
+      namensliste([mitZusatz(r).personen], [r.gesamt], [], ab => aufruf("webMerkliste", [sitzung, art + ":" + (wort || ""), ab]).then(mitZusatz));
+      return zumEnde();
+    }
+    if (treffer.length > 1) sortiert("ZULETZT EINGETRAGENE ZUERST");
     treffer.forEach((s, i) => {
       wahl([[titel(s), "AUSKUNFT " + (i + 1)]]);
-      if (notizen) zeile("      " + r.texte[i][0].replace(/\s+/g, " ").replace(/(Findbuch [\w-]+)\/[0-9a-f-]{36}$/, "$1") + (r.texte[i][1] > 1 ? "  (+" + (r.texte[i][1] - 1) + " WEITERE)" : ""), "dim");
+      if (notizen) zeile("      " + zusatz(r.texte[i]), "dim");
     });
     if (!notizen) zeile("STREICHEN MIT:  VERGESSEN <NUMMER>", "dim");
   });
@@ -2991,7 +2998,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 31.12.26, 20:37", "dim");
+  zeile("STAND 31.12.26, 21:48", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
