@@ -67,7 +67,7 @@ function leiste() {
   if (!sitzung) return;
   $("ja").hidden = $("nein").hidden = !dialog;
   $("zurueck").hidden = !seiten.length;
-  $("filter").hidden = !gefunden() || !!dialog;
+  $("filter").hidden = !(gefunden() || treffer.filtern) || !!dialog;
   $("zurueck").textContent = schmal() && !$("filter").hidden ? "◄" : "◄ ZURÜCK";
   const l = lage(), mehr = $("mehr");
   mehr.hidden = l.von < 2;
@@ -403,7 +403,7 @@ function namensliste(gruppen, zahlen, titelzeilen, holen) {
         knoepfe.push(b);
         platz.before(b);
         const grund = feld(s, "Auffälligkeit");
-        if (grund) { const d = document.createElement("div"); d.className = "dim"; d.textContent = "      " + grund; einzug(d, d.textContent); platz.before(d); }
+        if (grund) { const d = document.createElement("div"); d.className = "dim"; d.textContent = "      " + (feld(s, "Diensteinheit-Nr.") ? auffEinheit(feld(s, "Diensteinheit-Nr.")) + ". " : "") + grund; einzug(d, d.textContent); platz.before(d); }
       });
     });
     platz.textContent = "... " + (gesamt - liste.length) + " WEITERE";
@@ -445,6 +445,7 @@ function jahre(text) {
 }
 /** Ohne Text: nach dem Kriterium fragen. Mit Text gleich eingrenzen, z. B. HALLE 1950-1960. */
 function eingrenzen(text) {
+  if (treffer.filtern) return treffer.filtern();
   const l = gefunden();
   if (!l) return zeile("ZUERST EINE PERSON SUCHEN, DANN EINGRENZEN.");
   if (text) {
@@ -2117,15 +2118,7 @@ const AUFFAELLIGES = [["HOCH", "hoch", "VERGÜTUNG AUFFÄLLIG HOCH", "Mindestens
   ["PKZ", "pkz", "PKZ FEHLERHAFT", "Die Prüfziffer ist falsch, oder die PKZ passt nicht zum Geburtsdatum."]];
 function auffaellig(wort) {
   const a = wort && AUFFAELLIGES.find(x => glatt(x[1]) === glatt(wort));
-  if (a) return server("webAuffaellig", [sitzung, a[0], 0], r => {
-    if (!klappt(r)) return;
-    linie();
-    zeile(a[2] + ": " + r.gesamt.toLocaleString("de-DE"), "invers");
-    zeile(a[3], "dim");
-    if (r.gesamt) return personenZeigen(r, [], ab => aufruf("webAuffaellig", [sitzung, a[0], ab]));
-    zeile("KEIN EINTRAG.");
-    wieWeiter([["ALLE AUFFÄLLIGKEITEN", "AUFFÄLLIG"]]);
-  });
+  if (a) return server("webAuffaellig", [sitzung, a[0]], r => { if (klappt(r)) auffaelligFilter(a, r.merkmale, {}); });
   server("webAuffaellig", [sitzung], r => {
     if (!klappt(r)) return;
     linie();
@@ -2138,6 +2131,68 @@ function auffaellig(wort) {
     zeile("");
     zeile("Eine Auffälligkeit ist ein Anlass zur Prüfung, kein Beleg. Ursache kann auch ein Fehler der Liste sein.", "dim");
   });
+}
+
+/* Filter für auffällige Einträge. Er läuft im Browser: Der Rechner schickt je Person nur Merkmale, die Namen kommen erst mit der Auswahl.
+   Merkmal: [Zeile, Vielfaches, Rang, Einheit, Alter, Geschlecht, Wohnkreis, veröffentlichte Angaben] */
+const zwischen = (n, von, bis) => x => x[n] >= von && x[n] < bis;
+const AUFF_FILTER = [
+  ["HÖHE DES BETRAGS", "HOCH", [["DAS DOPPELTE ODER MEHR", zwischen(1, 2, 1e9)], ["DAS 1,75- BIS 2-FACHE", zwischen(1, 1.75, 2)], ["DAS 1,5- BIS 1,75-FACHE", zwischen(1, 0, 1.75)]]],
+  ["HÖHE DES BETRAGS", "NIEDRIG", [["BIS EIN VIERTEL", zwischen(1, 0, 0.25)], ["EIN VIERTEL BIS DIE HÄLFTE", zwischen(1, 0.25, 9)]]],
+  ["RANG IN DER EIGENEN DIENSTEINHEIT", "HOCH", [["HÖCHSTER BETRAG", zwischen(2, 1, 2)], ["PLATZ 2 BIS 10", zwischen(2, 2, 11)], ["AB PLATZ 11", zwischen(2, 11, 1e9)]]],
+  ["ALTER IM JAHR 1989", "", [["UNTER 30", zwischen(4, 1, 30)], ["30 BIS 39", zwischen(4, 30, 40)], ["40 BIS 49", zwischen(4, 40, 50)], ["50 BIS 59", zwischen(4, 50, 60)], ["AB 60", zwischen(4, 60, 200)]]],
+  ["VERÖFFENTLICHTE ANGABEN ZUR PERSON", "", [["VORHANDEN", x => x[7]], ["KEINE", x => !x[7]]]],
+  ["GESCHLECHT", "", [["MÄNNLICH", x => x[5] === "m"], ["WEIBLICH", x => x[5] === "w"]]]];
+const AUFF_DIREKT = 20; // so wenige Namen erscheinen gleich
+const auffEinheit = nr => einheitGanz(nr) || "EINHEIT " + punkte(nr);
+/** filter: { Gruppe: [Text, Prüfung] }; jede Gruppe höchstens einmal, alle gelten zusammen. offen: Filterseite auch bei wenigen Namen zeigen. */
+function auffaelligFilter(a, alle, filter, offen) {
+  const passt = alle.filter(x => Object.values(filter).every(f => f[1](x))), gesetzt = Object.keys(filter), text = gesetzt.map(k => filter[k][0]).join(", ");
+  const auf = neu => () => { neueSeite(); auffaelligFilter(a, alle, neu); }, dazu = (gruppe, wert, pruefung) => auf({ ...filter, [gruppe]: [wert, pruefung] });
+  const kopfzeilen = () => {
+    linie();
+    zeile(a[2] + ": " + passt.length.toLocaleString("de-DE") + (gesetzt.length ? " VON " + alle.length.toLocaleString("de-DE") : ""), "invers");
+    zeile(a[3], "dim");
+    if (text) zeile("FILTER: " + text);
+  };
+  // Die Namen kommen in Portionen zu 100, jede Anfrage bleibt so unter der Längengrenze.
+  const teil = ab => [sitzung, a[0], passt.slice(ab, ab + 100).map(x => x[0])], ganz = r => { if (r.ok) { r.gesamt = passt.length; r.zahlen = [passt.length]; } return r; };
+  const namen = () => server("webAuffaellig", teil(0), r => {
+    if (!klappt(ganz(r))) return;
+    kopfzeilen();
+    personenZeigen(r, [], ab => aufruf("webAuffaellig", teil(ab)).then(ganz));
+    if (alle.length > AUFF_DIREKT) treffer.filtern = () => auffaelligFilter(a, alle, filter, true);
+    zumEnde();
+  });
+  // Lange Listen (Dienststellen, Wohnkreise) auf eigener Seite, die häufigsten zuerst.
+  const liste = (gruppe, wert, name, pruefung) => () => {
+    neueSeite();
+    kopfzeilen();
+    zeile("");
+    zeile(gruppe, "dim");
+    const zahl = {};
+    passt.forEach(x => { const k = wert(x); if (k) zahl["_" + k] = (zahl["_" + k] || 0) + 1; });
+    wahl(Object.keys(zahl).map(k => k.slice(1)).sort((x, y) => zahl["_" + y] - zahl["_" + x] || name(x).localeCompare(name(y), "de")).map(k => [name(k) + ": " + zahl["_" + k], dazu(gruppe, name(k), pruefung(k))]));
+  };
+  // Beim ersten Öffnen kurzer Listen und nach einem Filter mit wenigen Treffern: gleich die Namen.
+  if (passt.length && passt.length <= AUFF_DIREKT && !offen) return namen();
+  kopfzeilen();
+  if (!passt.length) { zeile("KEIN EINTRAG."); return wieWeiter([...(gesetzt.length ? [["FILTER AUFHEBEN", auf({})]] : []), ["ALLE AUFFÄLLIGKEITEN", "AUFFÄLLIG"]]); }
+  zeile("");
+  wahl([["NAMEN ANZEIGEN (" + passt.length.toLocaleString("de-DE") + ")", () => { neueSeite(); namen(); }], ...(gesetzt.length ? [["LETZTEN FILTER ZURÜCKNEHMEN: " + filter[gesetzt[gesetzt.length - 1]][0], auf(Object.fromEntries(Object.entries(filter).slice(0, -1)))], ["ALLE FILTER AUFHEBEN", auf({})]] : [])]);
+  AUFF_FILTER.forEach(([gruppe, art, werte]) => {
+    if ((art && art !== a[0]) || filter[gruppe]) return;
+    const da = werte.map(([wert, f]) => [wert, f, passt.filter(f).length]).filter(w => w[2]);
+    if (da.length < 2) return;
+    zeile("");
+    zeile(gruppe, "dim");
+    wahl(da.map(([wert, f, n]) => [wert + ": " + n.toLocaleString("de-DE"), dazu(gruppe, wert, f)]));
+  });
+  const haupt = x => x[3].slice(0, x[3][0] === "9" ? 4 : 2), mehr = [];
+  if (!filter["DIENSTSTELLE"]) mehr.push(["DIENSTSTELLE (LISTE)", liste("DIENSTSTELLE", haupt, auffEinheit, k => x => x[3].startsWith(k))]);
+  else if (!filter["DIENSTEINHEIT"] && new Set(passt.map(x => x[3])).size > 1) mehr.push(["DIENSTEINHEIT (LISTE)", liste("DIENSTEINHEIT", x => x[3], auffEinheit, k => x => x[3] === k)]);
+  if (!filter["WOHNKREIS UM 1970"]) mehr.push(["WOHNKREIS UM 1970 (LISTE)", liste("WOHNKREIS UM 1970", x => x[6], k => k, k => x => x[6] === k)]);
+  if (mehr.length) { zeile(""); zeile("ORT UND DIENSTSTELLE", "dim"); wahl(mehr); }
 }
 
 let merkmale = {};
@@ -2795,7 +2850,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 31.12.26, 15:47", "dim");
+  zeile("STAND 31.12.26, 16:02", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
