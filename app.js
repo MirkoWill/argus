@@ -2794,7 +2794,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 29.12.26, 22:07", "dim");
+  zeile("STAND 31.12.26, 15:43", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
