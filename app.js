@@ -598,6 +598,8 @@ const ABT_HVA = {"01":"Leitung und Stab","05":"Rückwärtige Dienste","06":"Abt.
 /** Bände des Bundesarchivs, frei lesbar. */
 const PDF = "https://www.bundesarchiv.de/assets/bundesarchiv/de/Publikationen/";
 const GRUNDBAENDE = [["ALLE EINHEITEN 1950-1989","MfS-HB_27_Wiedmann_Diachrone-1950-1989_barrierefrei.pdf"],["AUFBAU 1989 MIT LEITERN","MfS-HB_01_Organisationsstruktur-1989_Auflage_03_barrierearm.pdf"],["WER WAR WER IM MFS","MfS-HB_09_Wer-war-wer_Auflage-03_barrierefrei.pdf"],["HAUPTAMTLICHE MITARBEITER","MfS-HB_02_Gieseke_Hauptamtliche_barrierearm.pdf"],["DOKTORARBEITEN IN POTSDAM","Reihe_A_02_1994_Foerster_Dissertationen_JHS_barrierefrei.pdf"],["ABSCHLUSSARBEITEN IN POTSDAM","Reihe_A_01_1998_Foerster_Bibliographie_barrierearm.pdf"],["OBJEKTDIENSTSTELLEN","HB_buthmann_objektdienststellen.pdf"],["BEZIRK NEUBRANDENBURG 1989","MfS-HB_29_Organisationsstruktur-NB-1989_barrierefrei.pdf"]];
+// Bände, in denen Personen der Liste genannt werden (Funde mit dem Vermerk „Fachliteratur“): Titel wie im Fund -> Datei.
+const LITERATUR = {"Findbuch zu den Sekretariaten Schwanitz, Neiber und Mittig":"AWR_10_Sekretariate_Inhalt.pdf","Selvage/Süß, KSZE-Prozess, Tabellenanhang":"AuD_54_Selvage_Suess_KSZE-Prozess_Tabellenanhang.pdf","Engelmann/Vollnhals (Hg.), Justiz im Dienste der Parteiherrschaft":"184_Engelmann_Justiz_A2_barrierefrei.pdf","Vollnhals (Hg.), Die Kirchenpolitik von SED und Staatssicherheit":"AuD_122_Vollnhals_Kirchenpolitik_barrierefrei.pdf","Suckut/Süß (Hg.), Staatspartei und Staatssicherheit":"AuD_131_Suckut_Staatspartei_barrierefrei.pdf","Buthmann, Kadersicherung im Kombinat VEB Carl Zeiss Jena":"AuD_153_Buthmann_Kadersicherung_barrierefrei.pdf","Süß, Politisch mißbraucht?":"AuD_173_Suess_Politischmissbraucht_A2_barrierefrei.pdf","Süß, Staatssicherheit am Ende":"AuD_181_Suess_Staatssicherheit_am_Ende_A2_barrierefrei.pdf","Vollnhals, Der Fall Havemann":"AuD_215_Vollnhals_FallHavemann_A2_barrierefrei.pdf","Löhn, Unsere Nerven lagen allmählich blank":"BFi13_Loehn_Nerven.pdf","Vollnhals, Die kirchenpolitische Abteilung des MfS":"BFi16_Vollnhals_Kirchenpolitische-Abteilung.pdf","Niemann/Süß, Gegen das Volk kann nichts mehr entschieden werden":"BFi_12_Niemann_Suess_Gegen-das-Volk_Auflage-02_barrierefrei.pdf","Selvage/Nehring, Die AIDS-Verschwörung":"BFi_33_Selvage_Nehring_AIDS_Auflage-02.pdf","Nehring, Kleine Brüder des großen Bruders":"BFi_42_Nehring_Kleine-Brueder_barrierefrei.pdf","Reichardt, Bibelschmuggel":"BFi_43_Reichardt_Bibelschmuggel_barrierefrei.pdf","Bericht zur Aktenvernichtung":"EV_Aktenvernichtung.pdf","Joestel, Strafrechtliche Verfolgung politischer Gegner 1988":"E_joestel_verfolgung.pdf","Labrenz-Weiß, Die Hauptabteilung II":"HB_Labrenz-Weiss_HA-II.pdf","Beleites, Abteilung XIV: Haftvollzug":"HB_beleites_abt-XIV.pdf","Eisenfeld, Die Zentrale Koordinierungsgruppe":"HB_eisenfeld_zkg_.pdf","Schmole, Hauptabteilung VIII":"HB_schmole_HA-VIII.pdf","Tantzscher, Hauptabteilung VI":"HB_tantzscher_HA-VI.pdf","Wolf, Hauptabteilung I":"HB_wolf_HA-I.pdf","Regionalband Dresden":"SIDR_02_Dresden_barrierefrei.pdf","Gieseke, Die hauptamtlichen Mitarbeiter":"MfS-HB_02_Gieseke_Hauptamtliche_barrierearm.pdf","Förster, Die Juristische Hochschule des MfS":"MfS-HB_05_JHS_Inhalt_Faksimilierter_Nachdruck_2023.pdf","Schumann, Die Parteiorganisation der SED im MfS":"MfS-HB_08_Schumann_Parteiorganisation_Auflage_03_barrierefrei.pdf","Die Arbeitsgruppe Bereich Kommerzielle Koordinierung":"MfS-HB_12_AG-BKK_barrierefrei.pdf","Labrenz-Weiß, Abteilung M":"MfS-HB_16_Abteilung_M_Inhalt_Internet_barrierefrei_2023.pdf","Engelmann/Joestel, Die Zentrale Auswertungs- und Informationsgruppe":"MfS-HB_22_Engelmann-Joestel_ZAIG_barrierefrei.pdf","Süß, Das MfS im letzten Jahrzehnt der DDR":"MfS-HB_23_Suess_Jahrzehnt_barrierearm.pdf","Schmidt, Hauptabteilung III":"MfS-HB_24_Schmidt_HA-III_Auflage-04_barrierearm.pdf","Wiedmann, Die Diensteinheiten des MfS 1950 bis 1989":"MfS-HB_27_Wiedmann_Diachrone-1950-1989_barrierefrei.pdf","Engelmann/Joestel, Hauptabteilung IX":"MfS-HB_28_Engelmann-Joestel_HA-IX_barrierefrei.pdf","Die DDR im Blick, Berichte der ZAIG 1989":"ZAIG_1989_Auswahledition_Auflage-06_barrierearm_reduziert.pdf","Haendcke-Hoppe-Arndt, Die Hauptabteilung XVIII":"mfs-hb_06_haendcke-hoppe-arndt_ha-xviii_volkswirtschaft_barrierefrei.pdf","Schmole, Abteilung 26":"MfS-HB_Schmole_Abteilung-26_barrierefrei.pdf","Auerbach u. a., Hauptabteilung XX":"MfS-HB_Auerbach-ua_HA-XX.pdf","Wunschik, Hauptabteilung VII":"HB_wunschik_HA-VII.pdf","Wunschik, Die Hauptabteilung XXII":"HB_wunschik_HA_XXII.pdf","Buthmann, Hochtechnologien und Staatssicherheit":"Reihe_B_01_2000_Buthmann_Hochtechnologie.pdf"};
 const BAENDE = {"9701":["HAUPTABTEILUNG I","HB_wolf_HA-I.pdf"],"9902":["HAUPTABTEILUNG II","HB_Labrenz-Weiss_HA-II.pdf"],"9403":["HAUPTABTEILUNG III","MfS-HB_24_Schmidt_HA-III_Auflage-04_barrierearm.pdf"],"9706":["HAUPTABTEILUNG VI","HB_tantzscher_HA-VI.pdf"],"9707":["HAUPTABTEILUNG VII","HB_wunschik_HA-VII.pdf"],"9708":["HAUPTABTEILUNG VIII","HB_schmole_HA-VIII.pdf"],"9909":["HAUPTABTEILUNG IX","MfS-HB_28_Engelmann-Joestel_HA-IX_barrierefrei.pdf"],"9818":["HAUPTABTEILUNG XVIII","mfs-hb_06_haendcke-hoppe-arndt_ha-xviii_volkswirtschaft_barrierefrei.pdf"],"9820":["HAUPTABTEILUNG XX","MfS-HB_Auerbach-ua_HA-XX.pdf"],"9722":["HAUPTABTEILUNG XXII","HB_wunschik_HA_XXII.pdf"],"9615":["HAUPTVERWALTUNG A","MfS-HB_25_BStU_HV-A.pdf"],"9951":["ABTEILUNG M","MfS-HB_16_Abteilung_M_Inhalt_Internet_barrierefrei_2023.pdf"],"9926":["ABTEILUNG 26","MfS-HB_Schmole_Abteilung-26_barrierefrei.pdf"],"9914":["ABTEILUNG XIV","HB_beleites_abt-XIV.pdf"],"9827":["BEREICH KOMMERZIELLE KOORDINIERUNG","MfS-HB_12_AG-BKK_barrierefrei.pdf"],"994100":["SED IM MFS","MfS-HB_08_Schumann_Parteiorganisation_Auflage_03_barrierefrei.pdf"],"9944":["RECHTSSTELLE","HB_knabe_rechtsstelle.pdf"],"9953":["ZAIG","MfS-HB_22_Engelmann-Joestel_ZAIG_barrierefrei.pdf"],"9729":["KOORDINIERUNGSGRUPPE (ZKG)","HB_eisenfeld_zkg_.pdf"],"17":["HOCHSCHULE POTSDAM","MfS-HB_05_JHS_Inhalt_Faksimilierter_Nachdruck_2023.pdf"],"01":["REGIONALBAND MECKLENBURG-VORPOMMERN","SIDR_05_M-V_barrierefrei.pdf"],"02":["REGIONALBAND MECKLENBURG-VORPOMMERN","SIDR_05_M-V_barrierefrei.pdf"],"03":["REGIONALBAND MECKLENBURG-VORPOMMERN","SIDR_05_M-V_barrierefrei.pdf"],"04":["REGIONALBAND BRANDENBURG","SIDR_06_BRB_barrierearm_reduziert.pdf"],"05":["REGIONALBAND BRANDENBURG","SIDR_06_BRB_barrierearm_reduziert.pdf"],"06":["REGIONALBAND BRANDENBURG","SIDR_06_BRB_barrierearm_reduziert.pdf"],"07":["REGIONALBAND SACHSEN-ANHALT","SIDR_01_Sachsen-Anhalt_barrierefrei.pdf"],"08":["REGIONALBAND SACHSEN-ANHALT","SIDR_01_Sachsen-Anhalt_barrierefrei.pdf"],"09":["REGIONALBAND THÜRINGEN","SIDR_04_Thueringen_barrierefrei.pdf"],"10":["REGIONALBAND THÜRINGEN","SIDR_04_Thueringen_barrierefrei.pdf"],"11":["REGIONALBAND THÜRINGEN","SIDR_04_Thueringen_barrierefrei.pdf"],"12":["REGIONALBAND SACHSEN","SIDR_03_Sachsen_Auflage-02_Inhalt_barrierefrei_reduziert.pdf"],"13":["REGIONALBAND SACHSEN","SIDR_03_Sachsen_Auflage-02_Inhalt_barrierefrei_reduziert.pdf"],"14":["REGIONALBAND SACHSEN","SIDR_03_Sachsen_Auflage-02_Inhalt_barrierefrei_reduziert.pdf"],"15":["REGIONALBAND BERLIN","SIDR_07_Berlin_barrierefrei_reduziert_korr_tri_220622.pdf"]};
 const abteilung = nr => (nr.length !== 6 ? "" : /^9615/.test(nr) ? ABT_HVA[nr.slice(4)] : /^(0[1-9]|1[0-5])/.test(nr) ? ABT_BV[nr.slice(2, 4)] : "") || "";
 /* Querverweise. Wer welche Einheit leitete: DOSSIERS und WISSEN.biografien. Fachabteilung im Bezirk -> dasselbe Fachgebiet in Berlin (gleiche Linie). */
@@ -1374,6 +1376,33 @@ function mitStationen(s, zeilen, notizen) {
   }
   return { zeilen: alle, rest: alle.length ? notizen.filter(n => !stationJahr(n[1])) : notizen };
 }
+/** Fund „Fachliteratur: genannt im Band ...“ -> { titel, seiten }, sonst null. */
+function literatur(text) {
+  const m = String(text).replace(/\s+/g, " ").match(/^Fachliteratur: .*Quelle: Bundesarchiv, (.+), PDF-S\. ([\d, ]*\d)( u\. a\.)?/);
+  return m ? { titel: m[1], seiten: m[2].split(", ").map(Number), mehr: !!m[3] } : null;
+}
+/** Je Band eine Zeile, je Seite ein Knopf, der das Buch dort öffnet. */
+function literaturZeigen(funde, vor, block) {
+  const dazu = (text, davor) => { const d = document.createElement("div"); d.textContent = text; einzug(d, text); block.insertBefore(d, davor); return d; };
+  dazu("  IN DER FACHLITERATUR GENANNT (UNBESTÄTIGT):", vor);
+  funde.forEach(f => {
+    const d = dazu("  - " + f.titel + ", PDF-Seite ", vor);
+    f.seiten.forEach((seite, i) => {
+      if (i) d.appendChild(document.createTextNode(" "));
+      if (!LITERATUR[f.titel]) return d.appendChild(document.createTextNode(seite));
+      const a = document.createElement("a");
+      a.className = "netz";
+      a.href = PDF + LITERATUR[f.titel] + "#page=" + seite;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = "[" + seite + "]";
+      d.appendChild(alsFenster(a));
+    });
+    if (f.mehr) d.appendChild(document.createTextNode(" u. a."));
+  });
+  dazu("  Zugeordnet nach Name und Diensteinheit. Verschiedene Personen gleichen Namens sind möglich.", vor);
+  dazu(strich("─"), vor);
+}
 // Notizen kommen nach: Stationen in den Lebensweg, der Rest vor den unteren Rand der Auskunft.
 function notizenZeigen(s, block) {
   return aufruf("webNotiz", [sitzung, person(s), ""]).then(r => {
@@ -1383,9 +1412,11 @@ function notizenZeigen(s, block) {
     const weg = kopfzeile < 0 ? [] : kinder.slice(kopfzeile, kinder.findIndex((e, i) => i > kopfzeile && !/^  \d{4}  /.test(e.textContent)));
     const m = mitStationen(s, weg.map(e => e.textContent), r.notizen);
     if (weg.length) { const danach = weg[weg.length - 1].nextSibling; weg.forEach(e => e.remove()); m.zeilen.forEach(t => block.insertBefore(neu(t), danach)); }
-    if (m.rest.length) {
+    const buecher = m.rest.map(n => literatur(n[1])).filter(Boolean), rest = m.rest.filter(n => !literatur(n[1]));
+    if (buecher.length) literaturZeigen(buecher, [...block.children].filter(e => /^─+$/.test(e.textContent)).pop().nextSibling, block);
+    if (rest.length) {
       const vor = [...block.children].filter(e => /^─+$/.test(e.textContent)).pop().nextSibling;
-      ["  EIGENE NOTIZEN:", ...notizZeilen(m.rest), strich("─")].forEach(t => block.insertBefore(neu(t), vor));
+      ["  EIGENE NOTIZEN:", ...notizZeilen(rest), strich("─")].forEach(t => block.insertBefore(neu(t), vor));
     }
     zumEnde();
     return r.notizen;
@@ -1529,7 +1560,7 @@ function merkliste(art, wort) {
     if (funde && !treffer.length && r.gesamt) {
       zeile("");
       zeile("WAS SOLL ICH ZEIGEN?");
-      wahl([["STERBEDATEN", "FUNDE GESTORBEN"], ["DOKTORARBEITEN IN POTSDAM", "FUNDE DOKTORARBEIT"], ["KURZBIOGRAFIEN (WER WAR WER)", "FUNDE WER WAR WER"], ["GENERÄLE", "FUNDE GENERALMAJOR"], ["LEITUNG DER KREISDIENSTSTELLEN", "FUNDE KREISDIENSTSTELLE"], ["LEITUNG EINER EINHEIT 1989", "GESCHICHTE ALLE"]]);
+      wahl([["STERBEDATEN", "FUNDE GESTORBEN"], ["DOKTORARBEITEN IN POTSDAM", "FUNDE DOKTORARBEIT"], ["KURZBIOGRAFIEN (WER WAR WER)", "FUNDE WER WAR WER"], ["GENERÄLE", "FUNDE GENERALMAJOR"], ["LEITUNG DER KREISDIENSTSTELLEN", "FUNDE KREISDIENSTSTELLE"], ["IN DER FACHLITERATUR GENANNT", "FUNDE FACHLITERATUR"], ["LEITUNG EINER EINHEIT 1989", "GESCHICHTE ALLE"]]);
       return zeile("Eingrenzung durch ein Stichwort, z. B.  FUNDE BV DRESDEN  oder  FUNDE HA XX", "dim");
     }
     if (funde && r.gesamt > treffer.length) zeile("GEZEIGT WERDEN DIE ERSTEN " + treffer.length + ". GENAUER MIT EINEM WORT, Z. B.  FUNDE BV GERA", "dim");
@@ -2525,7 +2556,7 @@ function hilfe() {
     ["UMFELD <NAME>", "Mitarbeiter derselben Einheit, Namensgleiche, Gleichaltrige; nach einer Auskunft genügt UMFELD"],
     ["ORTSPROFIL <STADT>", "Zahlen zu allen Mitarbeitern aus einer Stadt"],
     ["AUFFÄLLIG", "ungewöhnliche Vergütung und Widersprüche in der Liste"],
-    ["FUNDE <WORT>", "Leitungsposten, Abschluss- und Doktorarbeiten, Lebensläufe und Sterbedaten aus veröffentlichten Quellen, unbestätigt"],
+    ["FUNDE <WORT>", "Leitungsposten, Abschluss- und Doktorarbeiten, Nennungen in Fachbänden, Lebensläufe und Sterbedaten aus veröffentlichten Quellen, unbestätigt"],
     ["QUELLEN", "Verzeichnis der ausgewerteten Bände des Bundesarchivs"],
     ["LEBENSDATEN <NUMMER>", "Sterbedatum, Beruf oder Wohnort ergänzen, Recherche nach Traueranzeigen"],
     ["GESCHICHTE <EINHEIT>", "Entstehung, Personalbestand und Leitung einer Einheit, z. B. HA VI"],
@@ -2842,7 +2873,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 31.12.26, 16:37", "dim");
+  zeile("STAND 31.12.26, 16:51", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
