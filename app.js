@@ -695,7 +695,8 @@ function laufbahnRechnen(s) {
     if (!da) grade.push([name, i + 1, zulage]);
     else if (da[2] && !zulage) { da[1] = i + 1; da[2] = 0; }
   })));
-  return { dienst, prozent, von: Math.max(von, geboren + 18 > bis ? geboren + 17 : geboren + 18), bis, monat, wechsel: !glattweg, grade };
+  // Bei der SV Dynamo sagt die Höhe der Vergütung nichts über einen Dienstgrad aus.
+  return { dienst, prozent, von: Math.max(von, geboren + 18 > bis ? geboren + 17 : geboren + 18), bis, monat, wechsel: !glattweg, grade: istDynamo(feld(s, "Diensteinheit-Nr.")) ? [] : grade };
 }
 const beginnText = l => (l.dienst === 20 ? "spätestens 1969" : l.von === l.bis ? "etwa " + l.bis : "etwa " + l.von + " bis " + l.bis);
 function laufbahn(n) {
@@ -711,7 +712,8 @@ function laufbahn(n) {
     zeilen.push("  DIENSTBEGINN: " + beginnText(l), "  Enthalten sind " + (l.prozent - 100) + " % Dienstalterszuschlag, gewährt nach " + l.dienst + " Dienstjahren" + (l.dienst < 20 ? ", die nächsthöhere Stufe war noch nicht erreicht" : "") + ". Dienstzeiten bei Armee oder Polizei wurden angerechnet.",
       strich("─"), "  DIENSTGRAD, RECHNERISCH MÖGLICH");
     l.grade.forEach(([g, stufe, zulage]) => zeilen.push("  - " + g + (STUFE_TEXT[stufe] ? ", etwa als " + STUFE_TEXT[stufe] : "") + (zulage ? " mit 150 Mark Zulage" : "")));
-    if (!l.grade.length) zeilen.push("  Kein Dienstgrad entspricht dem Betrag genau, vermutlich aufgrund einer Zulage.");
+    if (istDynamo(feld(s, "Diensteinheit-Nr."))) zeilen.push("  SV Dynamo: Aus der Vergütung lässt sich kein Dienstgrad ableiten. Geführt wurden dort auch Sportler, Trainer und Personal der Klubs.");
+    else if (!l.grade.length) zeilen.push("  Kein Dienstgrad entspricht dem Betrag genau, vermutlich aufgrund einer Zulage.");
     else if (l.grade.length > 1) zeilen.push("  Mehrere Zuordnungen sind möglich, da verschiedene Kombinationen aus Dienstgrad und Dienststellung dieselbe Summe ergeben.");
     zeilen.push(strich("─"), "  RECHENWEG", "  " + fuellen("BETRAG IM JAHR", 26, 22) + mark(pfennig(betrag) / 100), "  " + fuellen("OHNE DIENSTZUSCHLAG", 26, 22) + mark(l.monat * 12), "  " + fuellen("DAVON IM MONAT", 26, 22) + mark(l.monat),
       ...(l.wechsel ? ["  Die Monatssumme ist nicht ganzzahlig. Dies deutet auf eine Änderung der Vergütung im Jahr 1989 hin, beispielsweise infolge einer Beförderung."] : []));
@@ -811,7 +813,7 @@ function lebensweg(s) {
   if (l) zeilen.splice(l.dienst === 20 && zeilen.length > 2 && jahr < 1970 ? zeilen.length - (wo ? 1 : 0) : zeilen.length, 0, "  " + l.bis + "  Dienstbeginn " + beginnText(l) + ", aus dem Betrag errechnet.");
   const werden = kundeZu(nr);
   if (l && werden && werden.ab > l.bis) zeilen.push("  " + werden.ab + "  " + (werden.aus ? "Einheit gebildet aus: " + werden.aus + "." : "Einheit neu gebildet.") + " Der Diensteintritt erfolgte demnach an anderer Stelle.");
-  if (nr) zeilen.push("  1989  " + (jahr ? "mit etwa " + alterIm(1989, tag) + " Jahren " : "") + "beim MfS: " + d.name + ". " + (d.ort ? "Sitz: " + d.ort + "." : "Der Sitz ist nicht bekannt.") + (d.wie === "kd" || abteilung(String(nr).replace(/\D/g, "")) ? " Aus der Nummer der Einheit erschlossen." : ""), "  1990  " + endeText(nr));
+  if (nr) zeilen.push("  1989  " + (jahr ? "mit etwa " + alterIm(1989, tag) + " Jahren " : "") + (istDynamo(nr) ? "geführt bei: " : "beim MfS: ") + d.name + ". " + (d.ort ? "Sitz: " + d.ort + "." : "Der Sitz ist nicht bekannt.") + (d.wie === "kd" || abteilung(String(nr).replace(/\D/g, "")) ? " Aus der Nummer der Einheit erschlossen." : ""), "  1990  " + endeText(nr));
   if (l && l.grade.length && l.grade.length < 4) zeilen.push("  DIENSTGRAD, RECHNERISCH MÖGLICH: " + l.grade.map(g => g[0]).join(", ") + ". Mehr mit LAUFBAHN.");
   if (ohneBezirk && d.ort) {
     const gleich = glatt(ohneBezirk).split(" ")[0] === glatt(d.ort).split(/[ -]/)[0] || glatt(ohneBezirk) === glatt(d.ort);
@@ -876,6 +878,7 @@ function erkenntnisse(s, v, r) {
       + (a.art === "HOCH" ? " AUFFÄLLIG HOCH. Dies deutet auf eine herausgehobene Dienststellung oder auf Zulagen hin." : a.art === "NIEDRIG" ? " AUFFÄLLIG NIEDRIG. In Betracht kommt eine Vergütung nur für einen Teil des Jahres, etwa bei Eintritt oder Ausscheiden." : ""));
   }
   if (l && l.dienst < 20 && l.von - jahr >= 30) z.push("  - SPÄTER DIENSTEINTRITT: im Alter von etwa " + (l.von - jahr) + " Jahren. Eine vorherige andere Berufstätigkeit ist anzunehmen.");
+  if (istDynamo(nr) && DYNAMO[nr]) z.push("  - EINHEIT: Zuordnung der Nummer " + punkte(nr) + " zu „" + DYNAMO[nr] + "“ selbst ermittelt, nicht amtlich. Grundlage: Wohnkreise der dort geführten Personen und veröffentlichte Sportlerbiografien.");
   if (/^18/.test(nr) && jahr >= 1967) z.push("  - DEM ALTER NACH vermutlich Soldat auf Zeit im Wachregiment.");
   if (v && v.haus.length) {
     const wer = h => h[0] + ", " + h[1] + " * " + h[2] + (einheitName(h[3]) ? " (" + einheitGanz(h[3]) + ")" : ""), eigen = v.haus.filter(h => h[4]), fremd = v.haus.filter(h => !h[4]), rest = v.hausZahl - v.haus.length;
@@ -893,9 +896,10 @@ function kurzbericht(s, r, notizen) {
   const frau = /^w/i.test(art), mann = /^m/i.test(art), er = frau ? "sie" : mann ? "er" : "die Person", Er = er[0].toUpperCase() + er.slice(1), Ihre = frau ? "Ihre" : mann ? "Seine" : "Die";
   const nr = String(feld(s, "Diensteinheit-Nr.")).replace(/\D/g, "") || v.einheit || "", l = laufbahnRechnen(s), kreis = feld(s, "Wohnkreis um 1970"), reg = v.reg || "", punkt = t => t.replace(/\.$/, "") + ".", teile = [];
   // Wer, wo, als was
-  let t = [feld(s, "Vorname"), feld(s, "Name")].filter(Boolean).join(" ") + (jahr ? ", geboren am " + tag + "," : "") + " war laut Liste hauptamtlich beim MfS" + (nr ? ": " + punkt(dienststelle(nr).name) : ".");
+  let t = [feld(s, "Vorname"), feld(s, "Name")].filter(Boolean).join(" ") + (jahr ? ", geboren am " + tag + "," : "") + (istDynamo(nr) ? " wird in der Liste des MfS geführt" : " war laut Liste hauptamtlich beim MfS") + (nr ? ": " + punkt(dienststelle(nr).name) : ".");
   if (v.oibe) t += " " + Er + " wurde als Offizier im besonderen Einsatz (OibE) geführt und war somit verdeckt in einer anderen Einrichtung tätig.";
   const chef = leitetHier(r, nr);
+  if (istDynamo(nr)) t += " Die SV Dynamo war die gemeinsame Sportvereinigung von MfS, Ministerium des Innern und Zollverwaltung. Nach dem Handbuch des Bundesarchivs war sie kein Bestandteil der Struktur des MfS, wurde aber in dessen Schlüssel der Diensteinheiten geführt. Hierzu zählen auch Sportler, Trainer und Personal der Klubs; der Eintrag allein belegt keine geheimdienstliche Tätigkeit." + (DYNAMO[nr] ? "" : " Welchem Klub oder Bereich diese Nummer zugeordnet war, ist nicht geklärt.");
   if (chef) t += " Eine veröffentlichte Liste der Einrichtungen (Wikipedia) führt eine Person dieses Namens als Leiter der " + chef.name + (chef.grad ? ", Dienstgrad " + chef.grad : "") + ". Name und Dienststelle stimmen überein; Personenidentität ist wahrscheinlich, jedoch nicht bestätigt.";
   teile.push(t);
   // Zeiten und Orte
@@ -907,7 +911,7 @@ function kurzbericht(s, r, notizen) {
   if (wohnt) z.push("Anschrift laut Liste: " + punkt(wohnt));
   if (z.length) teile.push(z.join(" "));
   // Abteilung nach dem Buchstaben, geprüft am Band des Bundesarchivs
-  const funde = (notizen || []).map(n => n[1].replace(/\s+/g, " ").match(/^([\d.]+): (.+?)\.? UNBESTÄTIGT, Quelle: (.+)$/)).filter(Boolean);
+  const funde = (notizen || []).map(n => n[1].replace(/\s+/g, " ").match(/^([\d.]+|Sport|Laufbahn): (.+?)\.? UNBESTÄTIGT, Quelle: (.+)$/)).filter(Boolean);
   const b = v.oibe && /^9615/.test(nr) && (reg.match(/, ?([A-Z])$/) || [])[1], abt = b && OIBE_BUCHSTABEN[b], name = abt && (abt === "SWT" ? "Leitung Wissenschaft und Technik" : ABT_HVA[abt]), ort = v.oibe ? oibeEinsatz(nr) : "";
   const band = funde.find(f => /^im Band zur HV A genannt bei /.test(f[2])), stelle = band && band[2].replace("im Band zur HV A genannt bei ", ""), q = [];
   if (name) q.push("Der Buchstabe " + b + " hinter der Nummer deutet auf: " + name + "." + (stelle ? stelle.includes(name) ? " Dies stimmt mit dem Band des Bundesarchivs zur HV A überein, der den Namen an derselben Stelle nennt." : " Der Band des Bundesarchivs zur HV A nennt den Namen dagegen bei: " + stelle + "." : ""));
@@ -1086,10 +1090,15 @@ const GLIEDERUNG = [
 const LEITUNG = { "949411": "Sekretariat StM Schwanitz", "949907": "StM Schwanitz", "979711": "Sekretariat StM Neiber",
   "979904": "StM Neiber", "989811": "Sekretariat StM Mittig", "989903": "StM Mittig", "999901": "Minister", "906540": "Abt. N X (Diplomatenfunk)", "994100": "SED-Kreisleitung im MfS" };
 const EINTRAEGE = [].concat(...GLIEDERUNG.map(g => g[1]));
+// Einheiten 30 xx xx: Sportvereinigung Dynamo. Selbst ermittelt aus Wohnkreisen und veröffentlichten Sportlerbiografien, nicht amtlich.
+const DYNAMO = Object.fromEntries("31 Berlin|32 Leipzig|33 Dresden|34 Karl-Marx-Stadt|35 Erfurt|36 Gera|37 Suhl|38 Halle|39 Magdeburg|40 Potsdam|41 Cottbus|42 Frankfurt/Oder|43 Rostock|44 Schwerin|45 Neubrandenburg".split("|").map(t => ["30" + t.slice(0, 2) + "00", "Bezirk " + t.slice(3)])
+  .concat([["304700", "SC Dynamo Berlin"], ["304800", "SC Dynamo Klingenthal"], ["305100", "SG Dynamo Weißwasser"], ["305300", "SG Dynamo Zinnwald"], ["305400", "SG Dynamo Luckenwalde"], ["305500", "BFC Dynamo"], ["305600", "SG Dynamo Potsdam"], ["305700", "SG Dynamo Dresden"]]));
+const istDynamo = nr => /^30\d{4}$/.test(String(nr).replace(/\D/g, ""));
 function einheitName(nr) {
   const n = String(nr).replace(/\D/g, "");
   if (!n) return "";
   if (LEITUNG[n]) return LEITUNG[n];
+  if (istDynamo(n)) return "SV Dynamo" + (DYNAMO[n] ? " (" + DYNAMO[n] + ")" : "");
   // Längste passende Schlüsselnummer
   const e = EINTRAEGE.filter(x => n.indexOf(x[0]) === 0).sort((a, b) => b[0].length - a[0].length)[0];
   if (e) return e[1] === "BV" ? "BV " + e[2] : e[1] + " (" + e[2] + ")";
@@ -1610,7 +1619,7 @@ function merkliste(art, wort) {
     if (funde && !treffer.length && r.gesamt) {
       zeile("");
       zeile("WAS SOLL ICH ZEIGEN?");
-      wahl([["STERBEDATEN", "FUNDE GESTORBEN"], ["DOKTORARBEITEN IN POTSDAM", "FUNDE DOKTORARBEIT"], ["KURZBIOGRAFIEN (WER WAR WER)", "FUNDE WER WAR WER"], ["GENERÄLE", "FUNDE GENERALMAJOR"], ["LEITUNG DER KREISDIENSTSTELLEN", "FUNDE KREISDIENSTSTELLE"], ["LAUFBAHNEN DER HAUPTABTEILUNG IX (UNTERSUCHUNG)", "FUNDE PERSONENGLOSSAR"], ["PARTEISEKRETÄRE UND PARTEIFUNKTIONÄRE", "FUNDE SED PARTEIORGANISATION"], ["TÄTIGKEIT SUCHEN (BEZIRK DRESDEN)", () => { zeile("Für die Bezirksverwaltung Dresden ist die Tätigkeit im Herbst 1989 überliefert. Beispiele: PASSKONTROLLE, BEOBACHTER, FUNKER, KRANKENSCHWESTER, REFERATSLEITER GÖRLITZ.", "dim"); fragen("TÄTIGKEIT ODER DIENSTSTELLE:", w => befehl("FUNDE BV DRESDEN " + w)); }], ["IN DER FACHLITERATUR GENANNT", "FUNDE FACHLITERATUR"], ["IN AKTENTITELN GENANNT (BUNDESARCHIV)", "FUNDE ARCHIVGUT"], ["LEITUNG EINER EINHEIT 1989", "GESCHICHTE ALLE"]]);
+      wahl([["STERBEDATEN", "FUNDE GESTORBEN"], ["DOKTORARBEITEN IN POTSDAM", "FUNDE DOKTORARBEIT"], ["KURZBIOGRAFIEN (WER WAR WER)", "FUNDE WER WAR WER"], ["GENERÄLE", "FUNDE GENERALMAJOR"], ["LEITUNG DER KREISDIENSTSTELLEN", "FUNDE KREISDIENSTSTELLE"], ["LAUFBAHNEN DER HAUPTABTEILUNG IX (UNTERSUCHUNG)", "FUNDE PERSONENGLOSSAR"], ["PARTEISEKRETÄRE UND PARTEIFUNKTIONÄRE", "FUNDE SED PARTEIORGANISATION"], ["SPORTLER UND TRAINER (SV DYNAMO)", "FUNDE SPORT"], ["TÄTIGKEIT SUCHEN (BEZIRK DRESDEN)", () => { zeile("Für die Bezirksverwaltung Dresden ist die Tätigkeit im Herbst 1989 überliefert. Beispiele: PASSKONTROLLE, BEOBACHTER, FUNKER, KRANKENSCHWESTER, REFERATSLEITER GÖRLITZ.", "dim"); fragen("TÄTIGKEIT ODER DIENSTSTELLE:", w => befehl("FUNDE BV DRESDEN " + w)); }], ["IN DER FACHLITERATUR GENANNT", "FUNDE FACHLITERATUR"], ["IN AKTENTITELN GENANNT (BUNDESARCHIV)", "FUNDE ARCHIVGUT"], ["LEITUNG EINER EINHEIT 1989", "GESCHICHTE ALLE"]]);
       return zeile("Eingrenzung durch ein Stichwort, z. B.  FUNDE BV DRESDEN  oder  FUNDE HA XX", "dim");
     }
     if (funde && r.gesamt > treffer.length) zeile("GEZEIGT WERDEN DIE ERSTEN " + treffer.length + ". GENAUER MIT EINEM WORT, Z. B.  FUNDE BV GERA", "dim");
@@ -2982,7 +2991,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 31.12.26, 20:09", "dim");
+  zeile("STAND 31.12.26, 20:37", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
