@@ -379,7 +379,14 @@ const angaben = (s, ohne, rand) => kopf
   .filter(Boolean).join("\n");
 // Gruppen von Treffern als Knöpfe. holen(ab, weiter) fragt den Rechner nach den nächsten.
 // Alles hängt an diesen Variablen, damit es auch stimmt, wenn inzwischen eine andere Seite offen ist.
-function namensliste(gruppen, zahlen, titelzeilen, holen) {
+// Jede Liste von Personen steht nach Nachnamen oder nennt ihre Reihenfolge.
+const NACH_NAMEN = "NACHNAME, A BIS Z";
+const sortiert = folge => zeile("SORTIERUNG: " + folge, "dim");
+const mitNachname = name => name.replace(/^(.+) (\S+)$/, "$2, $1");
+const nachNachname = (a, b) => mitNachname(a).localeCompare(mitNachname(b), "de");
+const abc = liste => liste.slice().sort((a, b) => a[0].localeCompare(b[0], "de", { numeric: true }));
+function namensliste(gruppen, zahlen, titelzeilen, holen, folge) {
+  if (zahlen.reduce((a, b) => a + b, 0) > 1) sortiert((folge || NACH_NAMEN) + (istIm() ? "; OHNE KLARNAMEN: DECKNAME" : "") + (zahlen.filter(Boolean).length > 1 ? ", JE GRUPPE" : ""));
   const liste = treffer, knoepfe = auswahl, gesamt = zahlen.reduce((a, b) => a + b, 0), begonnen = {};
   const platz = document.createElement("button");
   platz.type = "button";
@@ -496,6 +503,7 @@ function nachOrt(ort) {
     zeile("WO WOHNTE DIE PERSON?", "invers");
     zeile(l.funktion === "webIm" ? "Ort laut Liste." : "Wohnkreis um 1970, abgeleitet aus der PKZ. Spätere Umzüge sind nicht erfasst, der Dienstort kann abweichen.", "dim");
     zeile("ANTIPPEN ODER EINGEBEN, Z. B.  ORT HALLE", "dim");
+    sortiert("HÄUFIGSTE ZUERST");
     r.werte.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "de"));
     wahl(r.werte.map(([ort, n]) => [ort.toUpperCase() + " (" + n + ")", () => { neueSeite(); enger({ ...l.grenzen, ort: ort, genau: true }); }]));
   });
@@ -556,7 +564,7 @@ function abfrage(name, funktion = "webSuche", grenzen = {}) {
     if (!r.gesamt && fuehrung.length) {
       zeile("GEHÖRT ZUR FÜHRUNG DES MFS. LEBENSLAUF VORHANDEN.", "invers");
       zeile("Die Person ist in der Mitarbeiterliste nicht enthalten. Der Lebenslauf beruht auf veröffentlichten Quellen.", "dim");
-      return wahl(fuehrung.map(f => [f[0] + ", " + f[1], "BIOGRAFIE " + f[0]]));
+      return wahl(fuehrung.sort((a, b) => nachNachname(a[0], b[0])).map(f => [f[0] + ", " + f[1], "BIOGRAFIE " + f[0]]));
     }
     if (!r.gesamt) {
       zeile("KEIN EINTRAG IM DATENBESTAND.", "invers");
@@ -565,7 +573,7 @@ function abfrage(name, funktion = "webSuche", grenzen = {}) {
       return;
     }
     if (fuehrung.length) zeile("FÜHRUNG DES MFS, LEBENSLAUF (ANTIPPEN):", "dim");
-    fuehrung.forEach(f => lebenslaufKnopf(f[0], f[0] + ", " + f[1]));
+    fuehrung.sort((a, b) => nachNachname(a[0], b[0])).forEach(f => lebenslaufKnopf(f[0], f[0] + ", " + f[1]));
     auswahl = [];
     zeile("EINZELHEITEN: ZAHL EINGEBEN ODER ANTIPPEN.", "dim");
     if (r.gesamt > 5) zeile("ZU VIELE?  EINGRENZEN  NACH STADT ODER JAHRGANG.", "dim");
@@ -1229,7 +1237,7 @@ function einheit(nr, dann) {
     zeile("EINTRÄGE: " + r.gesamt.toLocaleString("de-DE") + (r.mittel ? "    BETRAG IM MITTEL (LAUT LISTE): " + r.mittel.toLocaleString("de-DE") : ""));
     if (r.gruppen.length) {
       zeile("");
-      zeile("VERTEILUNG (ANKLICKEN ODER  EINHEIT <NUMMER>):");
+      zeile("VERTEILUNG, GRÖSSTE ZUERST (ANKLICKEN ODER  EINHEIT <NUMMER>):");
       const oben = r.gruppen.slice(0, 20);
       balken(oben, r.gesamt, k => (punkte(k) + "  " + (r.nr && einheitGanz(k).split(", ")[1] || einheitName(k))).trim(), k => befehl("EINHEIT " + punkte(k)));
       const rest = r.gruppen.slice(20);
@@ -1600,6 +1608,7 @@ function merkliste(art, wort) {
     if (funde && r.gesamt > treffer.length) zeile("GEZEIGT WERDEN DIE ERSTEN " + treffer.length + ". GENAUER MIT EINEM WORT, Z. B.  FUNDE BV GERA", "dim");
     if (!treffer.length) return zeile(funde ? "NICHTS GEFUNDEN." : notizen ? "NOCH KEINE NOTIZ. SCHREIBEN MIT:  NOTIZ <NUMMER> <TEXT>" : "NOCH LEER. AUFNEHMEN MIT:  MERKEN <NUMMER>", "dim");
     zeile("EINZELHEITEN: ZAHL EINGEBEN ODER ANTIPPEN.", "dim");
+    if (treffer.length > 1) sortiert(funde ? NACH_NAMEN : "ZULETZT EINGETRAGENE ZUERST");
     treffer.forEach((s, i) => {
       wahl([[titel(s), "AUSKUNFT " + (i + 1)]]);
       if (notizen) zeile("      " + r.texte[i][0].replace(/\s+/g, " ").replace(/(Findbuch [\w-]+)\/[0-9a-f-]{36}$/, "$1") + (r.texte[i][1] > 1 ? "  (+" + (r.texte[i][1] - 1) + " WEITERE)" : ""), "dim");
@@ -1735,8 +1744,8 @@ function biografie(name) {
     linie();
     if (!name) {
       zeile("BIOGRAFIEN DER MFS-FÜHRUNG");
-      const nach = n => n.replace(/^(.+) (\S+)$/, "$2, $1");
-      wahl(w.biografien.slice().sort((a, b) => nach(a.name).localeCompare(nach(b.name), "de")).map(b => [nach(b.name) + ": " + b.kurz, "BIOGRAFIE " + b.name]));
+      sortiert(NACH_NAMEN);
+      wahl(w.biografien.slice().sort((a, b) => nachNachname(a.name, b.name)).map(b => [mitNachname(b.name) + ": " + b.kurz, "BIOGRAFIE " + b.name]));
       zeile("Zu " + w.personen.length + " Personen gibt es Verweise zum Bundesarchiv.", "dim");
       return zeile("LEBENSLAUF MIT:  BIOGRAFIE <NAME>", "dim");
     }
@@ -1749,7 +1758,7 @@ function biografie(name) {
       return zeile("Enthalten sind nur Führungskräfte. Andere Personen: PERSON SUCHEN <NAME>.", "dim");
     }
     if (eigene.length > 1) {
-      return wahl(eigene.map(b => [b.name + ", " + b.kurz, "BIOGRAFIE " + b.name]));
+      return wahl(eigene.sort((a, b) => nachNachname(a.name, b.name)).map(b => [mitNachname(b.name) + ", " + b.kurz, "BIOGRAFIE " + b.name]));
     }
     eigene.forEach(b => lebensbild(b));
     if (!eigene.length) zeile("HIER NUR ALS VERWEIS VORHANDEN:");
@@ -1792,7 +1801,7 @@ function kreis(ort) {
     const quellen = () => quelle("Liste der Einrichtungen der Staatssicherheit (Wikipedia). Adressen und Zahlen sind lückenhaft, die Leitung ist ohne Jahr angegeben.");
     if (!ort) {
       zeile("KREIS- UND OBJEKTDIENSTSTELLEN NACH BEZIRKEN");
-      wahl(bezirke.map(b => [b + " (" + w.kreise[b].length + ")", "KREIS BEZIRK " + b]));
+      wahl(abc(bezirke.map(b => [b + " (" + w.kreise[b].length + ")", "KREIS BEZIRK " + b])));
       return quellen();
     }
     const nurBezirk = /^bezirk\s+/i.test(ort), q = glatt(ort.replace(/^bezirk\s+/i, ""));
@@ -1803,7 +1812,7 @@ function kreis(ort) {
     const bezirk = bezirke.filter(b => enthaelt(b, q));
     if (funde.length > 3) {
       zeile("MEHRERE DIENSTSTELLEN PASSEN:");
-      wahl(funde.map(k => [k[0] + " (" + k[4] + ")", "KREIS " + k[0]]));
+      wahl(abc(funde.map(k => [k[0] + " (" + k[4] + ")", "KREIS " + k[0]])));
       return quellen();
     }
     funde.forEach(k => {
@@ -1815,7 +1824,7 @@ function kreis(ort) {
     if (nurBezirk) bezirk.forEach(b => {
       const nr = EINTRAEGE.find(e => e[1] === "BV" && e[2] === b);
       zeile("BEZIRKSVERWALTUNG " + b.toUpperCase() + (nr ? "  (SCHLÜSSEL " + nr[0] + (nr[2].includes("*") ? ", VERMUTET" : "") + ")" : ""));
-      wahl(w.kreise[b].map(k => [k[0], "KREIS " + k[0]]));
+      wahl(abc(w.kreise[b].map(k => [k[0], "KREIS " + k[0]])));
       if (nr) wieWeiter([["ZAHLEN ZUM GANZEN BEZIRK", "EINHEIT " + nr[0]], ...querZu(nr[0]).slice(1)]);
     });
     if (!funde.length && !(nurBezirk && bezirk.length)) {
@@ -1843,9 +1852,10 @@ function danach(wort) {
       wahl(w.danach.gruppen.map(x => [x[0] + " (" + x[2].length + ")", "DANACH " + x[0]]));
       return quelle("eigene Zusammenstellung aus den Lebensläufen und Fällen, Belege stehen dort. Auswahl, nicht vollständig.");
     }
-    absaetze(blatt([strich("═"), "  WAS DANACH GESCHAH", "  " + g[0], strich("═"), g[1], strich("─"), ...[].concat(...g[2].map(([name, text]) => ["  " + name.toUpperCase(), text, ""])).slice(0, -1), strich("═")]), [g[1], ...g[2].map(x => x[1])]);
-    zeile(""); zeile("LEBENSLÄUFE DAZU", "dim");
-    wahl(g[2].map(([name]) => [name, (w.biografien.some(b => b.name === name) ? "BIOGRAFIE " : "FÄLLE ") + name]));
+    const personen = g[2].slice().sort((a, b) => nachNachname(a[0], b[0]));
+    absaetze(blatt([strich("═"), "  WAS DANACH GESCHAH", "  " + g[0], "  SORTIERUNG: " + NACH_NAMEN, strich("═"), g[1], strich("─"), ...[].concat(...personen.map(([name, text]) => ["  " + name.toUpperCase(), text, ""])).slice(0, -1), strich("═")]), [g[1], ...g[2].map(x => x[1])]);
+    zeile(""); zeile("LEBENSLÄUFE DAZU, " + NACH_NAMEN, "dim");
+    wahl(personen.map(([name]) => [name, (w.biografien.some(b => b.name === name) ? "BIOGRAFIE " : "FÄLLE ") + name]));
     const i = w.danach.gruppen.indexOf(g), naechste = w.danach.gruppen[i + 1];
     wieWeiter([...(naechste ? [["NÄCHSTER ABSCHNITT: " + naechste[0], "DANACH " + naechste[0]]] : []), ["ÜBERSICHT", "DANACH"], ["DRUCKEN", "DRUCKEN"]]);
   });
@@ -1947,7 +1957,7 @@ function objektArt(w, art) {
   linie();
   const fertig = (text, mehr) => { zeile(""); quelle(text); wieWeiter([...(mehr || []), ["ALLE OBJEKTE", "OBJEKTE"]]); };
   if (art === "ZENTRALE") {
-    zeile("ZENTRALE DIENSTEINHEITEN NACH ANSCHRIFT"); const orte = {};
+    zeile("ZENTRALE DIENSTEINHEITEN NACH ANSCHRIFT"); sortiert("ANSCHRIFT MIT DEN MEISTEN EINHEITEN ZUERST"); const orte = {};
     w.sitze.forEach(x => { const o = x[1].replace(/,\s*$/, "").replace(/Rusche-\/Gotlinde-\/Normannenstraße|Normannen-\/Gotlindestraße.*/, "Normannen-/Gotlindestraße").replace(/^Berlin-Köpenick, Wuhlheide$|^Zentralobjekt Wuhlheide.*/, "Berlin-Köpenick, Zentralobjekt Wuhlheide"); (orte[o] = orte[o] || []).push(x[0]); });
     Object.keys(orte).sort((a, b) => orte[b].length - orte[a].length).forEach(o => { zeile(""); zeile(o.toUpperCase(), "dim");
       wahl([standortWahl("WER HIER ARBEITETE (NAMEN)", o, orte[o])].concat(orte[o].map(nr => { const l = (kundeZu(nr) && kundeZu(nr).nr === nr ? kundeZu(nr).leiter : []).slice(-1)[0] || (nr === "9615" ? "Werner Großmann" : ""); return [einheitName(nr) + (l ? ", zuletzt " + l.replace(/ \d{4}.*$/, "") : ""), "ORGANISATION " + punkte(nr)]; }))); });
@@ -1965,32 +1975,32 @@ function objektArt(w, art) {
   }
   if (art === "SCHULEN") {
     zeile("SCHULEN DES MFS");
-    wahl(LEHRE.map(x => [x[0] + ", " + x[1] + ", " + x[2], x[4] || "OBJEKTE BEZIRK " + (x[3] || "Berlin")]).filter(x => !/^Fremdsprachen/.test(x[0])));
+    wahl(abc(LEHRE.map(x => [x[0] + ", " + x[1] + ", " + x[2], x[4] || "OBJEKTE BEZIRK " + (x[3] || "Berlin")]).filter(x => !/^Fremdsprachen/.test(x[0]))));
     LEHRE.filter(x => !x[3]).forEach(x => zeile("  " + x[0] + ", " + x[1] + ", " + x[2]));
     zeile(""); zeile("EIGENE SCHULEN EINZELNER HAUPTABTEILUNGEN (ORT NICHT BELEGT)", "dim");
-    wahl(Object.keys(SCHULEN).filter(nr => nr !== "9615").map(nr => [SCHULEN[nr], "ORGANISATION " + punkte(nr)]));
+    wahl(abc(Object.keys(SCHULEN).filter(nr => nr !== "9615").map(nr => [SCHULEN[nr], "ORGANISATION " + punkte(nr)])));
     return fertig("Gieseke, Die hauptamtlichen Mitarbeiter (MfS-Handbuch, Bundesarchiv).", [standortWahl("WER AN DER HOCHSCHULE ARBEITETE (NAMEN)", "Hochschule Potsdam-Eiche", ["17"]), ["LEITER DER HOCHSCHULE: Willi Opitz", "BIOGRAFIE Willi Opitz"], ["ABSCHLUSSARBEITEN IN DER LISTE", "FUNDE ABSCHLUSSARBEIT"], ["DOKTORARBEITEN IN DER LISTE", "FUNDE DOKTORARBEIT"]]);
   }
   if (art === "SIEDLUNGEN") {
     zeile("GESPERRTE SIEDLUNGEN UND OBJEKTE");
-    wahl([...eigeneObjekte(w, /SIEDLUNG/).map(objektZeile), ["KGB-Zentrale Karlshorst, Zwieseler Straße 40", "FÄLLE KGB-Zentrale Karlshorst"]]);
+    wahl(abc([...eigeneObjekte(w, /SIEDLUNG/).map(objektZeile), ["KGB-Zentrale Karlshorst, Zwieseler Straße 40", "FÄLLE KGB-Zentrale Karlshorst"]]));
     return fertig("steht bei jedem Objekt. Auswahl, nicht vollständig.");
   }
   if (art === "VERDECKT") {
     zeile("GRENZSCHLEUSEN"); zeile("Geheime Übergänge für Personen und Material, den Grenztruppen nicht bekannt.", "dim");
-    SCHLEUSEN.forEach(x => zeile("  " + x[0] + ": " + x[1]));
+    abc(SCHLEUSEN).forEach(x => zeile("  " + x[0] + ": " + x[1]));
     zeile(""); zeile("KONSPIRATIVE WOHNUNGEN UND OBJEKTE JE BEZIRK", "dim"); wahl(Object.keys(WOHNUNGEN).map(b => [b + ": " + WOHNUNGEN[b], "OBJEKTE BEZIRK " + b]));
     zeile("Für die übrigen Bezirke liegen keine Zahlen vor.", "dim");
     return fertig("Liste der Einrichtungen (Wikipedia).");
   }
   if (art === "BUNKER") {
-    zeile("BUNKER"); wahl(eigeneObjekte(w, /BUNKER/).map(objektZeile));
-    zeile(""); zeile("WEITERE AUSWEICHFÜHRUNGSSTELLEN", "dim"); wahl(AUSWEICH.map(x => [x[0] + ", " + x[1] + " (" + x[2] + ")", "OBJEKTE BEZIRK " + x[2]]));
+    zeile("BUNKER"); wahl(abc(eigeneObjekte(w, /BUNKER/).map(objektZeile)));
+    zeile(""); zeile("WEITERE AUSWEICHFÜHRUNGSSTELLEN", "dim"); wahl(abc(AUSWEICH.map(x => [x[0] + ", " + x[1] + " (" + x[2] + ")", "OBJEKTE BEZIRK " + x[2]])));
     return fertig("steht bei jedem Objekt; weitere Stellen: Liste der Einrichtungen (Wikipedia).");
   }
   if (art === "FERIENHEIME") {
     const o = w.objekte.find(x => x.name === "Ferienheime des MfS");
-    zeile("ZENTRALE FERIENHEIME, STAND 1989"); wahl(HEIME.map(h => heimWahl(w, h)));
+    zeile("ZENTRALE FERIENHEIME, STAND 1989"); wahl(abc(HEIME.map(h => heimWahl(w, h))));
     zeile(""); o.daten.forEach(([k, t]) => zeile("  " + fuellen(k, 16, 16) + t)); zeile(""); o.text.slice(2).concat(o.offen.slice(-1)).forEach(t => zeile("  " + t));
     return fertig(o.q + ".", [["ZUSTÄNDIG: VERWALTUNG RÜCKWÄRTIGE DIENSTE", "ORGANISATION 98 80"]]);
   }
@@ -2003,7 +2013,7 @@ function objektBezirk(w, b) {
   zeile("  " + fuellen("VERWALTUNG", 14, 14) + adresse); zeile("  " + fuellen("PERSONAL", 14, 14) + (personal || "nicht angegeben"));
   if (WOHNUNGEN[b]) zeile("  " + fuellen("KONSPIRATIV", 14, 14) + WOHNUNGEN[b]);
   zeile(""); zeile("NAMEN", "dim"); wahl([standortWahl("WER IN DER BEZIRKSVERWALTUNG ARBEITETE", "Bezirksverwaltung " + b, [nr], true, "Ohne Kreis- und Objektdienststellen; deren Namen stehen auf der Seite der jeweiligen Dienststelle.")]);
-  zeile(""); zeile("LEITER DER BEZIRKSVERWALTUNG", "dim"); wahl(eigene.map(l => leiterWahl(w, l)));
+  zeile(""); zeile("LEITER DER BEZIRKSVERWALTUNG, NACH AMTSZEIT", "dim"); wahl(eigene.slice().sort((x, y) => x.von - y.von).map(l => leiterWahl(w, l)));
   const orte = [...Object.keys(w.haft).filter(n => n === b || (b === "Berlin" && /Hohenschönhausen|Lager X|Magdalenen/.test(n)) || (b === "Dresden" && n === "Bautzen II")).map(n => ["Haftanstalt " + (n === b ? "" : n + ", ") + w.haft[n][0], "HAFT " + n]),
     ...kreise.filter(k => /^OD/.test(k[0])).map(k => [(/Wismut/.test(k[0]) ? "Objektverwaltung " : "Objektdienststelle ") + k[0].slice(3) + (k[1] ? ", " + k[1] : ""), "KREIS " + k[0]]), ...LEHRE.filter(x => x[3] === b).map(x => [x[0] + ", " + x[1] + ", " + x[2], x[4] || "OBJEKTE SCHULEN"]),
     ...w.objekte.filter(o => o.bezirk === b && !/^Ferienheim/.test(o.name)).map(objektZeile), ...AUSWEICH.filter(x => x[2] === b).map(x => [x[0] + ", " + x[1], "OBJEKTE BUNKER"]), ...HEIME.filter(h => h[2] === b).map(h => { const x = heimWahl(w, h); return ["Ferienheim " + h[0] + ", " + h[1], /BEZIRK/.test(x[1]) ? "OBJEKTE FERIENHEIME" : x[1]]; }), ...(b === "Berlin" ? [["Zentrale und Dienstsitze", "OBJEKTE ZENTRALE"], ["KGB-Zentrale Karlshorst", "FÄLLE KGB-Zentrale Karlshorst"]] : [])];
@@ -2022,18 +2032,18 @@ function objektErkenntnisse(w) {
   const alle = alleLeiter(w), nrn = Object.keys(w.bv), kd = [].concat(...Object.keys(w.kreise).map(b => w.kreise[b].map(k => k.concat(b))));
   zeile("ERKENNTNISSE AUS ALLEN OBJEKTEN"); zeile("Schlüsse aus dem Vergleich der Daten, keine Belege.", "dim");
   const dichte = nrn.map(n => [bezirkName(n), staerke(w.bv[n][2])]).filter(x => x[1].ha && x[1].im).map(x => [x[0], x[1].im / x[1].ha]).sort((a, b) => b[1] - a[1]);
-  zeile(""); zeile("INOFFIZIELLE JE HAUPTAMTLICHEM MITARBEITER", "dim"); wahl(dichte.map(x => [komma(x[1]) + "  " + x[0], "OBJEKTE BEZIRK " + x[0]]));
+  zeile(""); zeile("INOFFIZIELLE JE HAUPTAMTLICHEM MITARBEITER, HÖCHSTER WERT ZUERST", "dim"); wahl(dichte.map(x => [komma(x[1]) + "  " + x[0], "OBJEKTE BEZIRK " + x[0]]));
   schluss(dichte[0][0] + " stützte sich am stärksten auf inoffizielle Mitarbeiter, " + dichte[dichte.length - 1][0] + " am wenigsten.", "Personalangaben von " + dichte.length + " der " + nrn.length + " Bezirke, teils gerundet und aus verschiedenen Stichjahren.");
-  zeile(""); zeile("GRÖSSTE BEKANNTE NETZE EINZELNER DIENSTSTELLEN", "dim"); wahl(kd.filter(imZahl).sort((a, b) => imZahl(b) - imZahl(a)).slice(0, 6).map(k => [tausend(imZahl(k)) + "  " + k[0] + " (" + k[4] + ")", "KREIS " + k[0]]));
+  zeile(""); zeile("GRÖSSTE BEKANNTE NETZE EINZELNER DIENSTSTELLEN, GRÖSSTES ZUERST", "dim"); wahl(kd.filter(imZahl).sort((a, b) => imZahl(b) - imZahl(a)).slice(0, 6).map(k => [tausend(imZahl(k)) + "  " + k[0] + " (" + k[4] + ")", "KREIS " + k[0]]));
   const mehrere = {}; alle.forEach(l => { (mehrere[l.name] = mehrere[l.name] || []).push(l); });
-  zeile(""); zeile("PERSONEN MIT MEHREREN LEITUNGSÄMTERN", "dim");
-  const viele = Object.keys(mehrere).filter(n => new Set(mehrere[n].map(l => l.nr)).size > 1).sort((a, b) => mehrere[a][0].von - mehrere[b][0].von);
-  wahl(viele.map(n => [n + ": " + mehrere[n].slice().sort((a, b) => a.von - b.von).map(l => l.wo + " " + l.zeit).join(", ") + (ueberlappt(mehrere[n]) ? " (Zeiten überschneiden sich, Namensgleichheit möglich)" : ""), leiterWahl(w, mehrere[n][0])[1]]));
+  zeile(""); zeile("PERSONEN MIT MEHREREN LEITUNGSÄMTERN, " + NACH_NAMEN, "dim");
+  const viele = Object.keys(mehrere).filter(n => new Set(mehrere[n].map(l => l.nr)).size > 1).sort(nachNachname);
+  wahl(viele.map(n => [mitNachname(n) + ": " + mehrere[n].slice().sort((a, b) => a.von - b.von).map(l => l.wo + " " + l.zeit).join(", ") + (ueberlappt(mehrere[n]) ? " (Zeiten überschneiden sich, Namensgleichheit möglich)" : ""), leiterWahl(w, mehrere[n][0])[1]]));
   schluss(viele.length + " von " + Object.keys(mehrere).length + " verzeichneten Leitern führten mehr als eine Diensteinheit. Die Wechsel zwischen Bezirken liegen überwiegend in den Fünfzigerjahren.", "Leiterlisten aller Bezirke und der erfassten zentralen Einheiten, verglichen nach Namen.");
   const lang = alle.filter(l => /^\d\d$/.test(l.nr) && w.bv[l.nr]).sort((a, b) => b.bis - b.von - (a.bis - a.von)).slice(0, 5);
-  zeile(""); zeile("LÄNGSTE AMTSZEITEN IN DEN BEZIRKEN", "dim"); wahl(lang.map(l => leiterWahl(w, l, (l.bis - l.von) + " Jahre  " + bezirkName(l.nr) + ": ")));
+  zeile(""); zeile("LÄNGSTE AMTSZEITEN IN DEN BEZIRKEN, LÄNGSTE ZUERST", "dim"); wahl(lang.map(l => leiterWahl(w, l, (l.bis - l.von) + " Jahre  " + bezirkName(l.nr) + ": ")));
   const auf = [].concat(...kd.filter(k => /^KD/.test(k[0])).map(k => dienteIn(w, k[0]).map(p => [p, k])));
-  zeile(""); zeile("VOM KREIS IN DIE FÜHRUNG", "dim"); wahl(auf.map(([p, k]) => [k[0] + ": " + p.name + ", " + p.kurz, "BIOGRAFIE " + p.name]));
+  zeile(""); zeile("VOM KREIS IN DIE FÜHRUNG, " + NACH_NAMEN, "dim"); wahl(auf.sort((a, b) => nachNachname(a[0].name, b[0].name)).map(([p, k]) => [mitNachname(p.name) + " (" + k[0] + "): " + p.kurz, "BIOGRAFIE " + p.name]));
   zeile(""); quelle("Regionalbände und MfS-Handbuch (Bundesarchiv); Liste der Einrichtungen (Wikipedia).");
   wieWeiter([["ALLE OBJEKTE", "OBJEKTE"], ["DRUCKEN", "DRUCKEN"]]);
 }
@@ -2046,9 +2056,10 @@ function sammlung(name, wort, einzahl, feldName, titel) {
     const eintrag = f => [(wort === "FÄLLE" ? f.jahr + "  " : "") + f.name + ", " + f.kurz, wort + " " + f.name];
     if (!q) {
       zeile(titel);
-      [...new Set(alle.map(f => f.gruppe))].forEach(g => { zeile(""); zeile(g, "dim"); wahl(alle.filter(f => f.gruppe === g).sort((a, b) => a.jahr - b.jahr).map(eintrag)); });
+      sortiert(wort === "FÄLLE" ? "JAHR, JE GRUPPE" : "NAME, JE GRUPPE");
+      [...new Set(alle.map(f => f.gruppe))].forEach(g => { zeile(""); zeile(g, "dim"); wahl(alle.filter(f => f.gruppe === g).sort((a, b) => (wort === "FÄLLE" ? a.jahr - b.jahr : 0) || a.name.localeCompare(b.name, "de")).map(eintrag)); });
       const mehr = ["Günter Guillaume", "Werner Stiller", "Werner Teske"].map(n => w.biografien.find(b => b.name === n)).filter(Boolean);
-      zeile(""); zeile("MIT EIGENEM LEBENSLAUF", "dim"); wahl(mehr.map(b => [b.name + ", " + b.kurz, "BIOGRAFIE " + b.name]));
+      zeile(""); zeile("MIT EIGENEM LEBENSLAUF, " + NACH_NAMEN, "dim"); wahl(mehr.map(b => [mitNachname(b.name) + ", " + b.kurz, "BIOGRAFIE " + b.name]));
       return zeile("Auswahl, nicht vollständig. Quellen stehen bei jedem Fall.", "dim");
     }
     if (!passt.length) {
@@ -2077,7 +2088,7 @@ function haft(ort) {
     const passt = genau.length ? genau : namen.filter(n => q && (enthaelt(n, q) || enthaelt(w.haft[n][0], q)));
     if (passt.length !== 1) {
       zeile(!q ? "HAFTANSTALTEN DES MFS" : passt.length ? "MEHRERE PASSEN:" : "KEINE HAFTANSTALT ZU " + ort.toUpperCase() + ". ES GIBT:");
-      wahl((passt.length ? passt : namen).map(n => [n + (w.haft[n][2] ? ", " + w.haft[n][2] : ""), "HAFT " + n]));
+      wahl((passt.length ? passt : namen).slice().sort((a, b) => a.localeCompare(b, "de")).map(n => [n + (w.haft[n][2] ? ", " + w.haft[n][2] : ""), "HAFT " + n]));
       return quelle("Abteilung XIV: Haftvollzug (MfS-Handbuch, Bundesarchiv).");
     }
     const n = passt[0], [wo, wann, platz, text] = w.haft[n], bezirk = EINTRAEGE.find(e => e[1] === "BV" && e[2] === n);
@@ -2086,7 +2097,7 @@ function haft(ort) {
       "  QUELLE: Abteilung XIV: Haftvollzug (MfS-Handbuch, Bundesarchiv)" + (n === "Lager X" ? "; Wikipedia" : "") + ". Eigene Zusammenfassung.", strich("═")]), [text]);
     const stichwort = { Gera: "Haftanstalt Gera", "Karl-Marx-Stadt": "Haftanstalt Karl-Marx-Stadt", "Hohenschönhausen": n, "Bautzen II": n }[n]; // andere Ortsnamen stehen auch in Texten ohne Bezug zum Gefängnis
     const hier = !stichwort ? [] : w.faelle.filter(f => f.text.concat(f.offen, f.daten.map(d => d[1])).some(t => t.includes(stichwort)));
-    if (hier.length) { zeile(""); zeile("VORGÄNGE MIT BEZUG ZU DIESER HAFTANSTALT:", "dim"); wahl(hier.map(f => [f.jahr + "  " + f.name + ", " + f.kurz, "FÄLLE " + f.name])); }
+    if (hier.length) { zeile(""); zeile("VORGÄNGE MIT BEZUG ZU DIESER HAFTANSTALT, NACH JAHR:", "dim"); wahl(hier.slice().sort((a, b) => a.jahr - b.jahr).map(f => [f.jahr + "  " + f.name + ", " + f.kurz, "FÄLLE " + f.name])); }
     const haftNr = bezirk ? bezirk[0] + "14" : n === "Bautzen II" ? "" : "9914";
     wieWeiter([...(haftNr ? [standortWahl("WER IM HAFTVOLLZUG ARBEITETE (NAMEN)", "Abteilung XIV, " + n, [haftNr], false, bezirk ? "" : "Die Liste trennt die Berliner Haftanstalten des Ministeriums nicht; gezeigt wird die gesamte Abteilung XIV.")] : []), ...(bezirk ? [["ABTEILUNG XIV IN " + n.toUpperCase(), "ORGANISATION " + punkte(bezirk[0] + "1400")], ["DIENSTSTELLEN IM BEZIRK " + n.toUpperCase(), "KREIS BEZIRK " + n], ["LEITER UND ALLE OBJEKTE IM BEZIRK", "OBJEKTE BEZIRK " + n]] : [["ABTEILUNG XIV IN BERLIN", "ORGANISATION 99 14"]]), ["ALLE HAFTANSTALTEN", "HAFT"], ["DRUCKEN", "DRUCKEN"]]);
   });
@@ -2140,13 +2151,13 @@ function imSuchen(name) {
 // Wer aus dem Blatt IM stammt, wird nicht zur Suche im Netz angeboten.
 const ausIm = s => istIm() || !!feld(s, "Abgleich") || !!feld(s, "Angaben aus dem Blatt IM");
 const klappt = r => r.ok || (r.abgemeldet ? abmelden(r.grund.toUpperCase()) : zeile(r.grund.toUpperCase()), false);
-function personenZeigen(r, gruppenTitel, holen) {
+function personenZeigen(r, gruppenTitel, holen, folge) {
   kopf = r.kopf;
   treffer = [];
   letzte = 0;
   auswahl = [];
   if (r.gesamt) zeile("EINZELHEITEN: ZAHL EINGEBEN ODER ANTIPPEN.", "dim");
-  namensliste(r.gruppen, r.zahlen, gruppenTitel, holen);
+  namensliste(r.gruppen, r.zahlen, gruppenTitel, holen, folge);
   zumEnde();
 }
 
@@ -2186,6 +2197,7 @@ const AUFF_FILTER = [
   ["ALTER IM JAHR 1989", "", [["UNTER 30", zwischen(4, 1, 30)], ["30 BIS 39", zwischen(4, 30, 40)], ["40 BIS 49", zwischen(4, 40, 50)], ["50 BIS 59", zwischen(4, 50, 60)], ["AB 60", zwischen(4, 60, 200)]]],
   ["VERÖFFENTLICHTE ANGABEN ZUR PERSON", "", [["VORHANDEN", x => x[7]], ["KEINE", x => !x[7]]]],
   ["GESCHLECHT", "", [["MÄNNLICH", x => x[5] === "m"], ["WEIBLICH", x => x[5] === "w"]]]];
+const AUFF_FOLGE = { HOCH: "HÖCHSTES VIELFACHES DES MITTLEREN BETRAGS ZUERST", NIEDRIG: "NIEDRIGSTER ANTEIL AM MITTLEREN BETRAG ZUERST", ALTER: "ÄLTESTE ZUERST" };
 const AUFF_DIREKT = 20; // so wenige Namen erscheinen gleich
 const auffEinheit = nr => einheitGanz(nr) || "EINHEIT " + punkte(nr);
 /** filter: { Gruppe: [Text, Prüfung] }; jede Gruppe höchstens einmal, alle gelten zusammen. offen: Filterseite auch bei wenigen Namen zeigen. */
@@ -2203,7 +2215,7 @@ function auffaelligFilter(a, alle, filter, offen) {
   const namen = () => server("webAuffaellig", teil(0), r => {
     if (!klappt(ganz(r))) return;
     kopfzeilen();
-    personenZeigen(r, [], ab => aufruf("webAuffaellig", teil(ab)).then(ganz));
+    personenZeigen(r, [], ab => aufruf("webAuffaellig", teil(ab)).then(ganz), AUFF_FOLGE[a[0]]);
     if (alle.length > AUFF_DIREKT) treffer.filtern = () => auffaelligFilter(a, alle, filter, true);
     zumEnde();
   });
@@ -2229,6 +2241,7 @@ function auffaelligFilter(a, alle, filter, offen) {
     kopfzeilen();
     zeile("");
     zeile(gruppe, "dim");
+    sortiert("HÄUFIGSTE ZUERST");
     const zahl = {};
     passt.forEach(x => { const k = wert(x); if (k) zahl["_" + k] = (zahl["_" + k] || 0) + 1; });
     wahl(Object.keys(zahl).map(k => k.slice(1)).sort((x, y) => zahl["_" + y] - zahl["_" + x] || name(x).localeCompare(name(y), "de")).map(k => [name(k) + ": " + zahl["_" + k], dazu(gruppe, name(k), pruefung(k))]));
@@ -2337,20 +2350,21 @@ function namenslistePruefen() {
   };
 }
 function namenslisteZeigen(namen, zahlen) {
-  const mit = art => namen.map((n, i) => [n, zahlen[i][art]]).filter(x => x[1]);
+  const mit = art => namen.map((n, i) => [n, zahlen[i][art]]).filter(x => x[1]).sort((a, b) => ordnen(a[0], b[0]));
   const ohne = namen.filter((n, i) => !zahlen[i][0] && !zahlen[i][1]);
+  const wie = n => (/,/.test(n) ? n : mitNachname(n.replace(/\s+\d[\d.]*$/, ""))), ordnen = (a, b) => wie(a).localeCompare(wie(b), "de");
   zeile(namen.length + (namen.length === 1 ? " NAME" : " NAMEN") + " GEPRÜFT, " + (namen.length - ohne.length) + " MIT TREFFER", "invers");
   zeile("Ein Treffer belegt lediglich das Vorkommen des Namens. Personenidentität ist damit nicht festgestellt.", "dim");
   [["MITARBEITERLISTE", mit(0), "PERSON SUCHEN "], ["BLATT IM", mit(1), "PERSON SUCHEN IM "]].forEach(([ueber, liste, befehlText]) => {
     if (!liste.length) return;
     zeile("");
-    zeile(ueber + " (" + liste.length + ")");
+    zeile(ueber + " (" + liste.length + ")" + (liste.length > 1 ? ", " + NACH_NAMEN : ""));
     wahl(liste.map(([n, zahl]) => [n.toUpperCase() + " (" + zahl + ")", befehlText + n]));
   });
   if (!ohne.length) return;
   zeile("");
   zeile("OHNE GENAUEN TREFFER (" + ohne.length + ")");
-  ohne.forEach(n => zeile("  " + n, "dim"));
+  ohne.sort(ordnen).forEach(n => zeile("  " + n, "dim"));
   zeile("Abweichende Schreibweisen sind über die Einzelsuche zu ermitteln.", "dim");
 }
 
@@ -2505,7 +2519,7 @@ function mappen(wohin) {
     if (!klappt(r)) return;
     zeile(wohin ? "IN WELCHE MAPPE?" : "RECHERCHE-MAPPEN", "invers");
     if (!r.mappen.length) zeile("NOCH KEINE MAPPE VORHANDEN.");
-    wahl(r.mappen.map(([name, n]) => [name.toUpperCase() + " (" + n + ")", () => { if (!wohin) return mappeOeffnen(name); neueSeite(); wohin(name); }])
+    wahl(abc(r.mappen).map(([name, n]) => [name.toUpperCase() + " (" + n + ")", () => { if (!wohin) return mappeOeffnen(name); neueSeite(); wohin(name); }])
       .concat([["NEUE MAPPE ANLEGEN", () => { neueSeite(); mappeAnlegen(wohin || mappeOeffnen); }]]));
   });
 }
@@ -2536,7 +2550,7 @@ function mappe(name) {
     linie();
     zeile("MAPPE " + r.mappe.toUpperCase(), "invers");
     if (!treffer.length && !r.texte.length) zeile("NOCH LEER. PERSONEN KOMMEN AUS DER AUSKUNFT MIT:  ABLEGEN", "dim");
-    if (treffer.length) zeile("PERSONEN (" + treffer.length + ")");
+    if (treffer.length) zeile("PERSONEN (" + treffer.length + ")" + (treffer.length > 1 ? ", " + NACH_NAMEN : ""));
     treffer.forEach((s, i) => wahl([[titel(s) + (ausIm(s) ? "  [IM-LISTE]" : ""), "AUSKUNFT " + (i + 1)]]));
     if (r.texte.length) { zeile(""); zeile("TEXTE UND FUNDSTELLEN (" + r.texte.length + ")"); }
     r.texte.forEach(([tag, text], i) => zeile("  T" + (i + 1) + "  " + tag + "  " + text));
@@ -2907,7 +2921,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 31.12.26, 18:36", "dim");
+  zeile("STAND 31.12.26, 18:48", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
