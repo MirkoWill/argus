@@ -98,7 +98,7 @@ function menue() {
   const w = [["PERSONEN", [["PERSON SUCHEN", "PERSON SUCHEN"], ["IM SUCHEN", "PERSON SUCHEN IM"], ["MERKLISTE", "MERKLISTE"], ["ALLE NOTIZEN", "NOTIZEN"]]],
     ["RECHERCHE", [["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN BEIDEN LISTEN?", "ABGLEICH"], ["ORTSPROFIL", "ORTSPROFIL"], ["AUFFÄLLIGE EINTRÄGE", "AUFFÄLLIG"], ["RECHERCHE-MAPPEN", "MAPPEN"], ["UNBESTÄTIGTE FUNDE", "FUNDE"], ["QUELLEN", "QUELLEN"]]],
     ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["GESCHICHTE DER EINHEITEN", "GESCHICHTE ALLE"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"]]],
-    ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["WAS DANACH GESCHAH", "DANACH"], ["CHRONIK DES MFS", "CHRONIK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["OBJEKTE: ANSCHRIFTEN UND LEITER", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"]]],
+    ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["WAS DANACH GESCHAH", "DANACH"], ["DIE SED UND DAS MFS", "PARTEI"], ["CHRONIK DES MFS", "CHRONIK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["OBJEKTE: ANSCHRIFTEN UND LEITER", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"]]],
     ["BEDIENUNG", [["ALLE BEFEHLE", "HILFE"]]]];
   w.forEach(([kopfzeile, liste]) => { zeile(""); zeile(kopfzeile, "dim"); wahl(liste); });
   zeile("");
@@ -798,7 +798,7 @@ function geschichte(wort) {
   zeile("");
   auswahl = [];
   linkKnoepfe([...(BAENDE[k.nr] ? [BAENDE[k.nr]] : []), GRUNDBAENDE[0]].map(b => ["BAND: " + b[0], PDF + b[1]]).concat(findbuecher(k.nr)));
-  wieWeiter([["PERSONALBESTAND DER EINHEIT", "EINHEIT " + punkte(k.nr)], ["LEITUNG 1989", "FUNDE " + ({ "17": "Hochschule", "18": "Wachregiment", "999911": "Sekretariat des Ministers", "994100": "SED-Kreisleitung" }[k.nr] || kurz(k.nr).replace(/ \(.*/, ""))], ...(person ? [["LAUFBAHN DIESER PERSON", "LAUFBAHN"]] : []), ["ANDERE EINHEIT", "GESCHICHTE ALLE"], ["DRUCKEN", "DRUCKEN"]]);
+  wieWeiter([["PERSONALBESTAND DER EINHEIT", "EINHEIT " + punkte(k.nr)], ["LEITUNG 1989", "FUNDE " + ({ "17": "Hochschule", "18": "Wachregiment", "999911": "Sekretariat des Ministers", "994100": "SED-Kreisleitung" }[k.nr] || kurz(k.nr).replace(/ \(.*/, ""))], ...(k.nr === "994100" ? [["DIE SED UND DAS MFS", "PARTEI"]] : []), ...(person ? [["LAUFBAHN DIESER PERSON", "LAUFBAHN"]] : []), ["ANDERE EINHEIT", "GESCHICHTE ALLE"], ["DRUCKEN", "DRUCKEN"]]);
 }
 function lebensweg(s) {
   const tag = String(feld(s, "Geburtsdatum")), kreis = feld(s, "Wohnkreis um 1970"), nr = feld(s, "Diensteinheit-Nr."), d = dienststelle(nr);
@@ -1602,7 +1602,7 @@ function merkliste(art, wort) {
     if (funde && !treffer.length && r.gesamt) {
       zeile("");
       zeile("WAS SOLL ICH ZEIGEN?");
-      wahl([["STERBEDATEN", "FUNDE GESTORBEN"], ["DOKTORARBEITEN IN POTSDAM", "FUNDE DOKTORARBEIT"], ["KURZBIOGRAFIEN (WER WAR WER)", "FUNDE WER WAR WER"], ["GENERÄLE", "FUNDE GENERALMAJOR"], ["LEITUNG DER KREISDIENSTSTELLEN", "FUNDE KREISDIENSTSTELLE"], ["TÄTIGKEIT SUCHEN (BEZIRK DRESDEN)", () => { zeile("Für die Bezirksverwaltung Dresden ist die Tätigkeit im Herbst 1989 überliefert. Beispiele: PASSKONTROLLE, BEOBACHTER, FUNKER, KRANKENSCHWESTER, REFERATSLEITER GÖRLITZ.", "dim"); fragen("TÄTIGKEIT ODER DIENSTSTELLE:", w => befehl("FUNDE BV DRESDEN " + w)); }], ["IN DER FACHLITERATUR GENANNT", "FUNDE FACHLITERATUR"], ["IN AKTENTITELN GENANNT (BUNDESARCHIV)", "FUNDE ARCHIVGUT"], ["LEITUNG EINER EINHEIT 1989", "GESCHICHTE ALLE"]]);
+      wahl([["STERBEDATEN", "FUNDE GESTORBEN"], ["DOKTORARBEITEN IN POTSDAM", "FUNDE DOKTORARBEIT"], ["KURZBIOGRAFIEN (WER WAR WER)", "FUNDE WER WAR WER"], ["GENERÄLE", "FUNDE GENERALMAJOR"], ["LEITUNG DER KREISDIENSTSTELLEN", "FUNDE KREISDIENSTSTELLE"], ["PARTEISEKRETÄRE UND PARTEIFUNKTIONÄRE", "FUNDE SED PARTEIORGANISATION"], ["TÄTIGKEIT SUCHEN (BEZIRK DRESDEN)", () => { zeile("Für die Bezirksverwaltung Dresden ist die Tätigkeit im Herbst 1989 überliefert. Beispiele: PASSKONTROLLE, BEOBACHTER, FUNKER, KRANKENSCHWESTER, REFERATSLEITER GÖRLITZ.", "dim"); fragen("TÄTIGKEIT ODER DIENSTSTELLE:", w => befehl("FUNDE BV DRESDEN " + w)); }], ["IN DER FACHLITERATUR GENANNT", "FUNDE FACHLITERATUR"], ["IN AKTENTITELN GENANNT (BUNDESARCHIV)", "FUNDE ARCHIVGUT"], ["LEITUNG EINER EINHEIT 1989", "GESCHICHTE ALLE"]]);
       return zeile("Eingrenzung durch ein Stichwort, z. B.  FUNDE BV DRESDEN  oder  FUNDE HA XX", "dim");
     }
     if (funde && r.gesamt > treffer.length) zeile("GEZEIGT WERDEN DIE ERSTEN " + treffer.length + ". GENAUER MIT EINEM WORT, Z. B.  FUNDE BV GERA", "dim");
@@ -1834,7 +1834,7 @@ function kreis(ort) {
     quellen();
     const eine = funde.length === 1 ? funde[0] : null, eineNr = eine ? kreisNummer(eine[0], eine[4]) : "";
     if (funde.length) wieWeiter([...funde.filter(k => w.kreisleiter[k[0]]).map(k => kreisleiterWahl(w, k)), ...(eineNr ? [["WER HIER ARBEITETE (NAMEN)", "MITGLIEDER " + punkte(eineNr)], ["ZAHLEN ZU DIESER DIENSTSTELLE", "EINHEIT " + punkte(eineNr)]] : []),
-      ...(eine && /^KD/.test(eine[0]) ? [["WER HIER WOHNTE (ORTSPROFIL)", "ORTSPROFIL " + eine[0].slice(3)]] : []), ...(eine ? dienteIn(w, eine[0]).map(b => ["HIER ZEITWEISE TÄTIG: " + b.name, "BIOGRAFIE " + b.name]) : []), ...(eineNr ? querZu(eineNr).slice(1) : [])].concat([...new Set(funde.map(k => k[4]))].map(b => ["ALLE OBJEKTE IM BEZIRK " + b.toUpperCase(), "OBJEKTE BEZIRK " + b])));
+      ...(eine && /^KD/.test(eine[0]) ? [["WER HIER WOHNTE (ORTSPROFIL)", "ORTSPROFIL " + eine[0].slice(3)], ["ROLLE DER SED-KREISLEITUNG", "PARTEI KREISLEITUNGEN IN DEN KREISEN"]] : []), ...(eine ? dienteIn(w, eine[0]).map(b => ["HIER ZEITWEISE TÄTIG: " + b.name, "BIOGRAFIE " + b.name]) : []), ...(eineNr ? querZu(eineNr).slice(1) : [])].concat([...new Set(funde.map(k => k[4]))].map(b => ["ALLE OBJEKTE IM BEZIRK " + b.toUpperCase(), "OBJEKTE BEZIRK " + b])));
   });
 }
 /** Absätze eines Blatts als Fließtext zeigen, ohne hängenden Einzug. */
@@ -1858,6 +1858,24 @@ function danach(wort) {
     wahl(personen.map(([name]) => [name, (w.biografien.some(b => b.name === name) ? "BIOGRAFIE " : "FÄLLE ") + name]));
     const i = w.danach.gruppen.indexOf(g), naechste = w.danach.gruppen[i + 1];
     wieWeiter([...(naechste ? [["NÄCHSTER ABSCHNITT: " + naechste[0], "DANACH " + naechste[0]]] : []), ["ÜBERSICHT", "DANACH"], ["DRUCKEN", "DRUCKEN"]]);
+  });
+}
+/** Die SED und das MfS: ohne Wort die Übersicht, sonst ein Abschnitt. */
+function partei(wort) {
+  mitWissen("PARTEI", wort || "", w => {
+    linie();
+    const g = wort && w.partei.gruppen.find(x => enthaelt(x[0], glatt(wort)));
+    if (!g) {
+      absaetze(blatt([strich("═"), "  DIE SED UND DAS MFS", strich("═"), w.partei.vorspann, strich("═")]), [w.partei.vorspann]);
+      wahl(w.partei.gruppen.map(x => [x[0], "PARTEI " + x[0]]));
+      zeile("");
+      return linkKnoepfe([["BAND: DIE SED IM MFS", PDF + BAENDE["994100"][1]], ["FINDBUCH DER KREISLEITUNG", FINDBUCH_ADRESSE + "SED-KL/index.htm"]]);
+    }
+    const texte = [].concat(...g[1].map(t => [t, ""])).filter((t, i, a) => t || !/^\d{4}: [\d.]+( |$)/.test(a[i - 1])).slice(0, -1);
+    absaetze(blatt([strich("═"), "  DIE SED UND DAS MFS", "  " + g[0], strich("═"), ...texte, strich("═")]), g[1]);
+    quelle(g[3] + ".");
+    const i = w.partei.gruppen.indexOf(g), naechste = w.partei.gruppen[i + 1], leben = w.biografien.filter(b => g[1].some(t => t.includes(b.name)) && !g[2].some(x => x[1].startsWith("BIOGRAFIE"))).map(b => b.name).sort(nachNachname);
+    wieWeiter([...g[2], ...leben.map(n => ["LEBENSLAUF: " + n, "BIOGRAFIE " + n]), ...(naechste ? [["NÄCHSTER ABSCHNITT: " + naechste[0], "PARTEI " + naechste[0]]] : []), ["ÜBERSICHT", "PARTEI"], ["DRUCKEN", "DRUCKEN"]]);
   });
 }
 /** Bekannte Fälle: ohne Name die Übersicht nach Gruppen, sonst ein Blatt zum Fall. */
@@ -2636,6 +2654,7 @@ function hilfe() {
     ["FÄLLE <NAME>", "Entführungen, Übertritte, Spionage und Verfolgung, z. B. FÄLLE LINSE"],
     ["OBJEKTE <ORT>", "Dienstsitze, Haftanstalten, Schulen, Bunker, Ferienheime mit Anschrift und Leitern, z. B. OBJEKTE SUHL oder Name eines Leiters"],
     ["DANACH", "Was danach geschah: der weitere Lebensweg der Führung"],
+    ["PARTEI", "Die SED und das MfS: Kreisleitung im Ministerium, Kreisleitungen in den Kreisen, Parteisekretäre (auch: SED)"],
     ["HAFT <ORT>", "Haftanstalten des MfS, z. B. HAFT GERA"],
     ["DIENSTGRADE", "Ränge des MfS, früher und später"],
     ["AKTENEINSICHT", "Antrag auf Einsicht in Unterlagen des Staatssicherheitsdienstes"],
@@ -2721,6 +2740,7 @@ const befehle = [
   [/^grenzschleusen?$/i, () => objekte("grenzschleusen")],
   [/^(bunker|ferienheime?)(?:\s+(.+))?$/i, m => objekte(m[2] || m[1])],
   [/^(?:was\s+)?danach(?:\s+geschah)?(?:\s+(.+))?$/i, m => danach(m[1])],
+  [/^(?:partei|sed|sed-kreisleitung(?:en)?|kreisleitung(?:en)?)(?:\s+(.+))?$/i, m => partei(m[1])],
   [/^akteneinsicht$/i, akteneinsicht],
   [/^(?:men(?:ü|ue|u)|m)$/i, menue],
   [/^(?:zur(?:ü|ue)ck|z)$/i, zurueck],
@@ -2774,7 +2794,7 @@ addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet 
 // Bei Tippfehlern im ersten Wort nachfragen (vertauschte, fehlende, falsche Buchstaben).
 const WOERTER = ["organisation", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
-  "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "fälle", "objekte", "bunker", "ferienheime", "grenzschleusen", "danach", "haft", "gefängnisse", "haftanstalten", "akteneinsicht",
+  "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "fälle", "objekte", "bunker", "ferienheime", "grenzschleusen", "danach", "partei", "sed", "kreisleitung", "haft", "gefängnisse", "haftanstalten", "akteneinsicht",
   "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "dienstgrade", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
   "merkmale", "namensliste", "abgleich", "umfeld", "ortsprofil", "auffällig", "archive", "laufbahn", "geschichte", "quellen", "lebensdaten", "funde", "sterbedaten", "mappe", "mappen", "ablegen"];
 function abstand(a, b) {
@@ -2921,7 +2941,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 31.12.26, 18:48", "dim");
+  zeile("STAND 31.12.26, 19:07", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
