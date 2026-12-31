@@ -569,7 +569,7 @@ function abfrage(name, funktion = "webSuche", grenzen = {}) {
     auswahl = [];
     zeile("EINZELHEITEN: ZAHL EINGEBEN ODER ANTIPPEN.", "dim");
     if (r.gesamt > 5) zeile("ZU VIELE?  EINGRENZEN  NACH STADT ODER JAHRGANG.", "dim");
-    namensliste(r.gruppen, r.zahlen, ["EXAKTE NAMENSTREFFER", "TEILTREFFER", "ÄHNLICHE SCHREIBWEISEN", "TREFFER ÜBER DEN DECKNAMEN"],
+    namensliste(r.gruppen, r.zahlen, ["EXAKTE NAMENSTREFFER", "TEILTREFFER", "ÄHNLICHE SCHREIBWEISEN", "DECKNAME, DIENSTSTELLE, FÜHRUNGSOFFIZIER"],
       ab => aufruf(funktion, [sitzung, name, ab, grenzen]));
     zumEnde();
   });
@@ -611,7 +611,7 @@ function querZu(nr) {
   nr = String(nr).replace(/\D/g, "");
   const kd = nr.length === 6 && nr.slice(2, 4) === "00" && (KREISSTELLEN[nr.slice(0, 2)] || "").split("|")[nr.slice(4) - 40], bezirk = bezirkZu(nr), linie = nr.length === 6 && bezirk && LINIE[nr.slice(2, 4)];
   const leiter = [].concat(...Object.keys(LEBEN_ZU).filter(k => nr.startsWith(k)).map(k => LEBEN_ZU[k]));
-  return [...(kd ? [["KREISDIENSTSTELLE " + kd.toUpperCase() + ": ADRESSE, STÄRKE", "KREIS " + kd]] : bezirk ? [["KREISDIENSTSTELLEN IM BEZIRK " + bezirk.toUpperCase(), "KREIS BEZIRK " + bezirk]] : []),
+  return [...(nr === "090048" ? [["ERFASSTE IM UND GMS DIESER DIENSTSTELLE", "PERSON SUCHEN IM KD Nordhausen"]] : []), ...(kd ? [["KREISDIENSTSTELLE " + kd.toUpperCase() + ": ADRESSE, STÄRKE", "KREIS " + kd]] : bezirk ? [["KREISDIENSTSTELLEN IM BEZIRK " + bezirk.toUpperCase(), "KREIS BEZIRK " + bezirk]] : []),
     ...(linie ? [["DASSELBE FACHGEBIET IN BERLIN: " + einheitName(linie).split(" (")[0], "ORGANISATION " + punkte(linie)]] : []),
     ...(bezirk && (nr.length === 2 || nr.slice(2, 4) === "14") ? [["HAFTANSTALT IM BEZIRK " + bezirk.toUpperCase(), "HAFT " + bezirk]] : nr.startsWith("9914") ? [["HAFTANSTALTEN DES MFS", "HAFT"]] : []),
     ...leiter.map(n => ["LEITUNG " + (bezirk ? "DES BEZIRKS" : "DER EINHEIT") + ": " + n, "BIOGRAFIE " + n]),
@@ -978,7 +978,7 @@ function auskunft(nr) {
     };
     zeigen();
     stationen.then(antwort => { r = antwort || Object.assign(r, { ohne: true }); if (r.biografie) lebenslaufKnopf(r.biografie, "LEBENSLAUF: " + r.biografie, block); const chef = leitetHier(r, String(s[spalten.indexOf("Diensteinheit-Nr.")] || "").replace(/\D/g, "") || (r.vergleich || {}).einheit || ""); if (chef) lebenslaufKnopf(chef.stelle, "DIENSTSTELLE: " + chef.stelle, block, "KREIS "); zeigen(); });
-    notizen.then(antwort => { n = antwort; if (n.length) zeigen(); });
+    notizen.then(antwort => { n = antwort; if (n.some(z => /als Führungsoffizier bei/.test(z[1]))) lebenslaufKnopf(feld(s, "Name") || String(s[spalten.indexOf("Name")]), "VORGÄNGE DIESES FÜHRUNGSOFFIZIERS", block, "PERSON SUCHEN IM "); if (n.length) zeigen(); });
   }
   letzte = nr;
   naechste(s, nr, "AKTE");
@@ -2068,7 +2068,7 @@ function suchen(name) {
 }
 function imSuchen(name) {
   if (name) return imAbfrage(name);
-  zeile("NAME ODER DECKNAME. GESUCHT WIRD IM BLATT 'IM' IHRER TABELLE.", "dim");
+  zeile("NAME, DECKNAME, DIENSTSTELLE ODER FÜHRUNGSOFFIZIER. GESUCHT WIRD IM BLATT 'IM' IHRER TABELLE.", "dim");
   fragen("NAME DES IM:", imAbfrage);
 }
 /* ---------- Recherche ---------- */
@@ -2514,7 +2514,7 @@ function hilfe() {
     ["ZURÜCK", "vorige Seite (auch: Z oder ESC)"],
     ["PERSON SUCHEN <NAME>", "Person suchen, z. B. PERSON SUCHEN MEIER, HANS (auch: NAME SUCHEN)"],
     ["NAME SUCHEN <NAME> <JAHR>", "eingrenzen, auch mit 12.03.1950"],
-    ["PERSON SUCHEN IM <NAME>", "im Blatt IM suchen, auch nach Deckname (auch: IM SUCHEN)"],
+    ["PERSON SUCHEN IM <NAME>", "im Blatt IM suchen, auch nach Deckname, Dienststelle oder Führungsoffizier (auch: IM SUCHEN)"],
     ["EINGRENZEN", "Treffer nach Stadt oder Jahrgang eingrenzen (zurück: EINGRENZEN AUFHEBEN)"],
     ["EINGRENZEN HALLE 1950-1960", "beides in einem Schritt, auch einzeln möglich"],
     ["FILTER", "alle Orte und Altersgruppen der Suche mit Trefferzahlen (aufheben: FILTER AUS)"],
@@ -2842,7 +2842,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 31.12.26, 16:19", "dim");
+  zeile("STAND 31.12.26, 16:37", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
