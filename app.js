@@ -597,7 +597,7 @@ const ABT_BV = {"01":"Referat AWK (Wehrkommandos)","02":"Abt. II (Spionageabwehr
 const ABT_HVA = {"01":"Leitung und Stab","05":"Rückwärtige Dienste","06":"Abt. A I (Staatsapparat der Bundesrepublik)","07":"Abt. A II (Parteien und Organisationen der Bundesrepublik)","08":"Abt. A III (Botschaften, Entwicklungsländer)","09":"Abt. A IV (Militär der Bundesrepublik)","10":"Abt. A V (Auswertung Wissenschaft, Technik)","11":"Abt. A VI (Reiseverkehr, Übersiedlung)","12":"Abt. A VII (Auswertung)","13":"Abt. A VIII (Technik und Funk)","14":"Abt. A IX (Gegenspionage)","15":"Abt. A X (Aktive Maßnahmen)","16":"Abt. A XI (Nordamerika)","17":"Abt. A XII (NATO, EG)","18":"Abt. A XIII (Grundlagenforschung)","19":"Abt. A XIV (Elektronik)","20":"Abt. A XV (Wehrtechnik)","21":"Abt. A XX (Datenverarbeitung)","22":"Schule der HV A","25":"Abt. A XVIII (Infrastruktur, Sabotage)","26":"Abt. A XVII (Grenzschleusungen)","27":"Abt. A XVI (Legale Beziehungen)","30":"AG XV/BV (Anleitung der Bezirke)","31":"Abt. A XIX (Schulung und Betreuung)","33":"AG Sicherheit"};
 /** Bände des Bundesarchivs, frei lesbar. */
 const PDF = "https://www.bundesarchiv.de/assets/bundesarchiv/de/Publikationen/";
-const GRUNDBAENDE = [["ALLE EINHEITEN 1950-1989","MfS-HB_27_Wiedmann_Diachrone-1950-1989_barrierefrei.pdf"],["AUFBAU 1989 MIT LEITERN","MfS-HB_01_Organisationsstruktur-1989_Auflage_03_barrierearm.pdf"],["WER WAR WER IM MFS","MfS-HB_09_Wer-war-wer_Auflage-03_barrierefrei.pdf"],["HAUPTAMTLICHE MITARBEITER","MfS-HB_02_Gieseke_Hauptamtliche_barrierearm.pdf"],["DOKTORARBEITEN IN POTSDAM","Reihe_A_02_1994_Foerster_Dissertationen_JHS_barrierefrei.pdf"],["OBJEKTDIENSTSTELLEN","HB_buthmann_objektdienststellen.pdf"],["BEZIRK NEUBRANDENBURG 1989","MfS-HB_29_Organisationsstruktur-NB-1989_barrierefrei.pdf"]];
+const GRUNDBAENDE = [["ALLE EINHEITEN 1950-1989","MfS-HB_27_Wiedmann_Diachrone-1950-1989_barrierefrei.pdf"],["AUFBAU 1989 MIT LEITERN","MfS-HB_01_Organisationsstruktur-1989_Auflage_03_barrierearm.pdf"],["WER WAR WER IM MFS","MfS-HB_09_Wer-war-wer_Auflage-03_barrierefrei.pdf"],["HAUPTAMTLICHE MITARBEITER","MfS-HB_02_Gieseke_Hauptamtliche_barrierearm.pdf"],["DOKTORARBEITEN IN POTSDAM","Reihe_A_02_1994_Foerster_Dissertationen_JHS_barrierefrei.pdf"],["ABSCHLUSSARBEITEN IN POTSDAM","Reihe_A_01_1998_Foerster_Bibliographie_barrierearm.pdf"],["OBJEKTDIENSTSTELLEN","HB_buthmann_objektdienststellen.pdf"],["BEZIRK NEUBRANDENBURG 1989","MfS-HB_29_Organisationsstruktur-NB-1989_barrierefrei.pdf"]];
 const BAENDE = {"9701":["HAUPTABTEILUNG I","HB_wolf_HA-I.pdf"],"9902":["HAUPTABTEILUNG II","HB_Labrenz-Weiss_HA-II.pdf"],"9403":["HAUPTABTEILUNG III","MfS-HB_24_Schmidt_HA-III_Auflage-04_barrierearm.pdf"],"9706":["HAUPTABTEILUNG VI","HB_tantzscher_HA-VI.pdf"],"9707":["HAUPTABTEILUNG VII","HB_wunschik_HA-VII.pdf"],"9708":["HAUPTABTEILUNG VIII","HB_schmole_HA-VIII.pdf"],"9909":["HAUPTABTEILUNG IX","MfS-HB_28_Engelmann-Joestel_HA-IX_barrierefrei.pdf"],"9818":["HAUPTABTEILUNG XVIII","mfs-hb_06_haendcke-hoppe-arndt_ha-xviii_volkswirtschaft_barrierefrei.pdf"],"9820":["HAUPTABTEILUNG XX","MfS-HB_Auerbach-ua_HA-XX.pdf"],"9722":["HAUPTABTEILUNG XXII","HB_wunschik_HA_XXII.pdf"],"9615":["HAUPTVERWALTUNG A","MfS-HB_25_BStU_HV-A.pdf"],"9951":["ABTEILUNG M","MfS-HB_16_Abteilung_M_Inhalt_Internet_barrierefrei_2023.pdf"],"9926":["ABTEILUNG 26","MfS-HB_Schmole_Abteilung-26_barrierefrei.pdf"],"9914":["ABTEILUNG XIV","HB_beleites_abt-XIV.pdf"],"9827":["BEREICH KOMMERZIELLE KOORDINIERUNG","MfS-HB_12_AG-BKK_barrierefrei.pdf"],"994100":["SED IM MFS","MfS-HB_08_Schumann_Parteiorganisation_Auflage_03_barrierefrei.pdf"],"9944":["RECHTSSTELLE","HB_knabe_rechtsstelle.pdf"],"9953":["ZAIG","MfS-HB_22_Engelmann-Joestel_ZAIG_barrierefrei.pdf"],"9729":["KOORDINIERUNGSGRUPPE (ZKG)","HB_eisenfeld_zkg_.pdf"],"17":["HOCHSCHULE POTSDAM","MfS-HB_05_JHS_Inhalt_Faksimilierter_Nachdruck_2023.pdf"],"01":["REGIONALBAND MECKLENBURG-VORPOMMERN","SIDR_05_M-V_barrierefrei.pdf"],"02":["REGIONALBAND MECKLENBURG-VORPOMMERN","SIDR_05_M-V_barrierefrei.pdf"],"03":["REGIONALBAND MECKLENBURG-VORPOMMERN","SIDR_05_M-V_barrierefrei.pdf"],"04":["REGIONALBAND BRANDENBURG","SIDR_06_BRB_barrierearm_reduziert.pdf"],"05":["REGIONALBAND BRANDENBURG","SIDR_06_BRB_barrierearm_reduziert.pdf"],"06":["REGIONALBAND BRANDENBURG","SIDR_06_BRB_barrierearm_reduziert.pdf"],"07":["REGIONALBAND SACHSEN-ANHALT","SIDR_01_Sachsen-Anhalt_barrierefrei.pdf"],"08":["REGIONALBAND SACHSEN-ANHALT","SIDR_01_Sachsen-Anhalt_barrierefrei.pdf"],"09":["REGIONALBAND THÜRINGEN","SIDR_04_Thueringen_barrierefrei.pdf"],"10":["REGIONALBAND THÜRINGEN","SIDR_04_Thueringen_barrierefrei.pdf"],"11":["REGIONALBAND THÜRINGEN","SIDR_04_Thueringen_barrierefrei.pdf"],"12":["REGIONALBAND SACHSEN","SIDR_03_Sachsen_Auflage-02_Inhalt_barrierefrei_reduziert.pdf"],"13":["REGIONALBAND SACHSEN","SIDR_03_Sachsen_Auflage-02_Inhalt_barrierefrei_reduziert.pdf"],"14":["REGIONALBAND SACHSEN","SIDR_03_Sachsen_Auflage-02_Inhalt_barrierefrei_reduziert.pdf"],"15":["REGIONALBAND BERLIN","SIDR_07_Berlin_barrierefrei_reduziert_korr_tri_220622.pdf"]};
 const abteilung = nr => (nr.length !== 6 ? "" : /^9615/.test(nr) ? ABT_HVA[nr.slice(4)] : /^(0[1-9]|1[0-5])/.test(nr) ? ABT_BV[nr.slice(2, 4)] : "") || "";
 /* Querverweise. Wer welche Einheit leitete: DOSSIERS und WISSEN.biografien. Fachabteilung im Bezirk -> dasselbe Fachgebiet in Berlin (gleiche Linie). */
@@ -721,7 +721,7 @@ function laufbahn(n) {
   zeile("ZUM NACHLESEN UND WEITERSUCHEN", "dim");
   auswahl = [];
   linkKnoepfe((ausIm(s) ? [] : [["DIPLOMARBEIT IM NETZ SUCHEN", "https://www.startpage.com/sp/search?query=" + encodeURIComponent('"' + name + '" Diplomarbeit "Juristische Hochschule" MfS')]])
-    .concat([["DOKTORARBEITEN DER HOCHSCHULE (PDF)", pdf + "Reihe_A_02_1994_Foerster_Dissertationen_JHS_barrierefrei.pdf"], ["DIE HOCHSCHULE POTSDAM (PDF)", pdf + "MfS-HB_05_JHS_Inhalt_Faksimilierter_Nachdruck_2023.pdf"],
+    .concat([["ABSCHLUSSARBEITEN DER HOCHSCHULE (PDF)", pdf + "Reihe_A_01_1998_Foerster_Bibliographie_barrierearm.pdf"], ["DOKTORARBEITEN DER HOCHSCHULE (PDF)", pdf + "Reihe_A_02_1994_Foerster_Dissertationen_JHS_barrierefrei.pdf"], ["DIE HOCHSCHULE POTSDAM (PDF)", pdf + "MfS-HB_05_JHS_Inhalt_Faksimilierter_Nachdruck_2023.pdf"],
       ["GEHALT UND DIENSTGRADE (PDF)", pdf + "MfS-HB_02_Gieseke_Hauptamtliche_barrierearm.pdf"]]));
   if (!ausIm(s)) zeile("Bei 1 wird der Name erst nach dem Antippen an Startpage übermittelt.", "dim");
   wieWeiter([["AUSKUNFT ZU DIESER PERSON", "AUSKUNFT"], ...(werden ? [["GESCHICHTE DER EINHEIT", "GESCHICHTE " + punkte(werden.nr)]] : []), ["DRUCKEN", "DRUCKEN"]]);
@@ -1525,7 +1525,7 @@ function merkliste(art, wort) {
     linie();
     const funde = art === "FUNDE", notizen = funde || art === "NOTIZEN";
     zeile((funde ? "UNBESTÄTIGTE FUNDE" + (wort ? ": " + wort.toUpperCase() : "") : notizen ? "ALLE NOTIZEN" : "MERKLISTE") + "  -  " + (funde ? r.gesamt : treffer.length).toLocaleString("de-DE") + ((funde ? r.gesamt : treffer.length) === 1 ? " PERSON" : " PERSONEN"), "invers");
-    if (funde) zeile("Aus veröffentlichten Quellen. Zugeordnet nach Name und Geburtsdatum oder nach Name und Diensteinheit, Doktorarbeiten nur nach dem Namen. Unzutreffende Einträge lassen sich mit NOTIZ und der Nummer der Person ändern oder löschen.", "dim");
+    if (funde) zeile("Aus veröffentlichten Quellen. Zugeordnet nach Name und Geburtsdatum oder nach Name und Diensteinheit, Doktorarbeiten nur nach dem Namen. Titel der Abschlussarbeiten im Wortlaut des MfS. Unzutreffende Einträge lassen sich mit NOTIZ und der Nummer der Person ändern oder löschen.", "dim");
     if (funde && !treffer.length && r.gesamt) {
       zeile("");
       zeile("WAS SOLL ICH ZEIGEN?");
@@ -1838,6 +1838,33 @@ function objekte(eingabeText) {
     wahl(funde); wieWeiter([["ALLE OBJEKTE", "OBJEKTE"]]);
   });
 }
+/** Wer an einem Standort arbeitete: alle Namen der Diensteinheiten mit Sitz dort. nrn: Nummern; filter: { name, von, bis } */
+const NAMEN_HINWEIS = "Zugeordnet über den Sitz der Diensteinheit 1989. Einzelne Referate können in anderen Gebäuden untergebracht gewesen sein. Offiziere im besonderen Einsatz sind nicht enthalten.";
+function standort(titelText, nrn, ohneKreise, filter = {}, hinweis = "") {
+  const anfrage = { einheiten: nrn, ohneKreise: !!ohneKreise, ...filter }, neu = (f, n) => { neueSeite(); standort(titelText, n || nrn, ohneKreise, f, hinweis); };
+  const text = [filter.name && "NAME " + filter.name.toUpperCase(), jahreText(filter) && "JAHRGANG " + jahreText(filter)].filter(Boolean).join(", ");
+  const eingrenzenHier = () => {
+    zeile("NAMEN: " + titelText.toUpperCase(), "invers");
+    zeile("WONACH EINGRENZEN?", "dim");
+    const jahrgang = () => { neueSeite(); zeile("BEISPIEL:  1950  ODER  1950-1960", "dim"); const stellen = () => fragen("JAHRGANG:", t => { const j = jahre(t); if (j) return neu({ ...filter, ...j }); zeile("DAS IST KEIN JAHRGANG: " + t.toUpperCase()); stellen(); }); stellen(); };
+    wahl([["NACHNAME ODER ANFANG DAVON", () => { neueSeite(); fragen("NACHNAME:", t => neu({ ...filter, name: t })); }], ["JAHRGANG", jahrgang], ...(text ? [["EINGRENZUNG AUFHEBEN", () => neu({})]] : [])]);
+    if (nrn.length > 1) { zeile(""); zeile("EINZELNE DIENSTEINHEIT", "dim"); wahl(nrn.map(nr => [einheitName(nr) || punkte(nr), () => neu(filter, [nr])])); }
+  };
+  server("webMerkmale", [sitzung, anfrage, 0], r => {
+    if (!klappt(r)) return;
+    linie();
+    zeile("NAMEN: " + titelText.toUpperCase() + "  -  " + r.gesamt.toLocaleString("de-DE"), "invers");
+    zeile("DIENSTEINHEITEN: " + nrn.map(nr => (einheitGanz(nr) || punkte(nr)).split(" (")[0]).join(", "));
+    zeile((hinweis ? hinweis + " " : "") + NAMEN_HINWEIS, "dim");
+    if (text) zeile("EINGEGRENZT: " + text);
+    if (r.gesamt > 20) zeile("ZU VIELE?  EINGRENZEN  NACH NAME, JAHRGANG" + (nrn.length > 1 ? " ODER EINHEIT." : "."), "dim");
+    personenZeigen(r, [], ab => aufruf("webMerkmale", [sitzung, anfrage, ab]));
+    treffer.filtern = eingrenzenHier;
+    if (!r.gesamt) { zeile("KEIN EINTRAG."); eingrenzenHier(); }
+    leiste();
+  });
+}
+const standortWahl = (text, titelText, nrn, ohneKreise, hinweis) => [text, () => { neueSeite(); standort(titelText, nrn, ohneKreise, {}, hinweis); }];
 function objektArten(w) {
   const od = [].concat(...Object.values(w.kreise)).filter(k => /^OD/.test(k[0])).length, kd = [].concat(...Object.values(w.kreise)).length - od;
   linie(); zeile("OBJEKTE DES MFS");
@@ -1858,7 +1885,7 @@ function objektArt(w, art) {
     zeile("ZENTRALE DIENSTEINHEITEN NACH ANSCHRIFT"); const orte = {};
     w.sitze.forEach(x => { const o = x[1].replace(/,\s*$/, "").replace(/Rusche-\/Gotlinde-\/Normannenstraße|Normannen-\/Gotlindestraße.*/, "Normannen-/Gotlindestraße").replace(/^Berlin-Köpenick, Wuhlheide$|^Zentralobjekt Wuhlheide.*/, "Berlin-Köpenick, Zentralobjekt Wuhlheide"); (orte[o] = orte[o] || []).push(x[0]); });
     Object.keys(orte).sort((a, b) => orte[b].length - orte[a].length).forEach(o => { zeile(""); zeile(o.toUpperCase(), "dim");
-      wahl(orte[o].map(nr => { const l = (kundeZu(nr) && kundeZu(nr).nr === nr ? kundeZu(nr).leiter : []).slice(-1)[0] || (nr === "9615" ? "Werner Großmann" : ""); return [einheitName(nr) + (l ? ", zuletzt " + l.replace(/ \d{4}.*$/, "") : ""), "ORGANISATION " + punkte(nr)]; })); });
+      wahl([standortWahl("WER HIER ARBEITETE (NAMEN)", o, orte[o])].concat(orte[o].map(nr => { const l = (kundeZu(nr) && kundeZu(nr).nr === nr ? kundeZu(nr).leiter : []).slice(-1)[0] || (nr === "9615" ? "Werner Großmann" : ""); return [einheitName(nr) + (l ? ", zuletzt " + l.replace(/ \d{4}.*$/, "") : ""), "ORGANISATION " + punkte(nr)]; }))); });
     return fertig("MfS-Handbuch, Organisationsstruktur 1989 und Wiedmann (Bundesarchiv).", [["BUNKER UNTER HAUS 9", "OBJEKTE Bunker unter Haus 9"], ["KGB-ZENTRALE KARLSHORST", "FÄLLE KGB-Zentrale Karlshorst"]]);
   }
   if (art === "BEZIRKSVERWALTUNGEN") {
@@ -1877,7 +1904,7 @@ function objektArt(w, art) {
     LEHRE.filter(x => !x[3]).forEach(x => zeile("  " + x[0] + ", " + x[1] + ", " + x[2]));
     zeile(""); zeile("EIGENE SCHULEN EINZELNER HAUPTABTEILUNGEN (ORT NICHT BELEGT)", "dim");
     wahl(Object.keys(SCHULEN).filter(nr => nr !== "9615").map(nr => [SCHULEN[nr], "ORGANISATION " + punkte(nr)]));
-    return fertig("Gieseke, Die hauptamtlichen Mitarbeiter (MfS-Handbuch, Bundesarchiv).", [["LEITER DER HOCHSCHULE: Willi Opitz", "BIOGRAFIE Willi Opitz"], ["DOKTORARBEITEN IN DER LISTE", "FUNDE DOKTORARBEIT"]]);
+    return fertig("Gieseke, Die hauptamtlichen Mitarbeiter (MfS-Handbuch, Bundesarchiv).", [standortWahl("WER AN DER HOCHSCHULE ARBEITETE (NAMEN)", "Hochschule Potsdam-Eiche", ["17"]), ["LEITER DER HOCHSCHULE: Willi Opitz", "BIOGRAFIE Willi Opitz"], ["ABSCHLUSSARBEITEN IN DER LISTE", "FUNDE ABSCHLUSSARBEIT"], ["DOKTORARBEITEN IN DER LISTE", "FUNDE DOKTORARBEIT"]]);
   }
   if (art === "SIEDLUNGEN") {
     zeile("GESPERRTE SIEDLUNGEN UND OBJEKTE");
@@ -1910,6 +1937,7 @@ function objektBezirk(w, b) {
   linie(); zeile("OBJEKTE IM BEZIRK " + b.toUpperCase(), "invers"); zeile("");
   zeile("  " + fuellen("VERWALTUNG", 14, 14) + adresse); zeile("  " + fuellen("PERSONAL", 14, 14) + (personal || "nicht angegeben"));
   if (WOHNUNGEN[b]) zeile("  " + fuellen("KONSPIRATIV", 14, 14) + WOHNUNGEN[b]);
+  zeile(""); zeile("NAMEN", "dim"); wahl([standortWahl("WER IN DER BEZIRKSVERWALTUNG ARBEITETE", "Bezirksverwaltung " + b, [nr], true, "Ohne Kreis- und Objektdienststellen; deren Namen stehen auf der Seite der jeweiligen Dienststelle.")]);
   zeile(""); zeile("LEITER DER BEZIRKSVERWALTUNG", "dim"); wahl(eigene.map(l => leiterWahl(w, l)));
   const orte = [...Object.keys(w.haft).filter(n => n === b || (b === "Berlin" && /Hohenschönhausen|Lager X|Magdalenen/.test(n)) || (b === "Dresden" && n === "Bautzen II")).map(n => ["Haftanstalt " + (n === b ? "" : n + ", ") + w.haft[n][0], "HAFT " + n]),
     ...kreise.filter(k => /^OD/.test(k[0])).map(k => [(/Wismut/.test(k[0]) ? "Objektverwaltung " : "Objektdienststelle ") + k[0].slice(3) + (k[1] ? ", " + k[1] : ""), "KREIS " + k[0]]), ...LEHRE.filter(x => x[3] === b).map(x => [x[0] + ", " + x[1] + ", " + x[2], x[4] || "OBJEKTE SCHULEN"]),
@@ -1971,7 +1999,9 @@ function sammlung(name, wort, einzahl, feldName, titel) {
       ...(f.offen.length ? ["  WIDERSPRÜCHE UND OFFENE FRAGEN", ...f.offen.map(t => "  - " + t), strich("─")] : []),
       "  QUELLEN: " + f.q + ". Eigene Zusammenfassung.", strich("═")]), f.text);
     kommtVor(w, f.text.concat(f.offen, f.daten.map(d => d[1])).join(" "), f);
-    wieWeiter([...danachZu(w, f.name), ...Object.keys(FALL_ZU).filter(k => wort === "FÄLLE" && FALL_ZU[k].includes(f.name)).map(k => { const stelle = k.length === 6 && KREISSTELLEN[k.slice(0, 2)].split("|")[k.slice(4) - 40]; return stelle ? ["ZUSTÄNDIG: " + einheitGanz(k), "KREIS " + (Object.keys(KREIS_ANDERS).find(x => KREIS_ANDERS[x] === stelle) || stelle)] : ["ZUSTÄNDIG: " + einheitName(k).split(" (")[0], "ORGANISATION " + punkte(k)]; }), ["ALLE " + wort, wort], ...(wort === "FÄLLE" ? [["CHRONIK " + f.jahr, "CHRONIK " + f.jahr]] : f.bezirk ? [["BEZIRK " + f.bezirk.toUpperCase() + ": LEITER UND OBJEKTE", "OBJEKTE BEZIRK " + f.bezirk]] : []), ["DRUCKEN", "DRUCKEN"]]);
+    const da = wort === "OBJEKTE" && { "Waldsiedlung Wandlitz": ["9943", "Hauptabteilung Personenschutz"], "Ferienheime des MfS": ["9880", "Verwaltung Rückwärtige Dienste"] }[f.name];
+    if (wort === "OBJEKTE" && !da) zeile("NAMEN: Die Mitarbeiterliste nennt zu diesem Standort keine Diensteinheit.", "dim");
+    wieWeiter([...(da ? [standortWahl("NAMEN DER ZUSTÄNDIGEN EINHEIT", da[1], [da[0]], false, "Gezeigt wird die gesamte zuständige Einheit. Wer davon an diesem Standort tätig war, ist nicht verzeichnet.")] : []), ...danachZu(w, f.name), ...Object.keys(FALL_ZU).filter(k => wort === "FÄLLE" && FALL_ZU[k].includes(f.name)).map(k => { const stelle = k.length === 6 && KREISSTELLEN[k.slice(0, 2)].split("|")[k.slice(4) - 40]; return stelle ? ["ZUSTÄNDIG: " + einheitGanz(k), "KREIS " + (Object.keys(KREIS_ANDERS).find(x => KREIS_ANDERS[x] === stelle) || stelle)] : ["ZUSTÄNDIG: " + einheitName(k).split(" (")[0], "ORGANISATION " + punkte(k)]; }), ["ALLE " + wort, wort], ...(wort === "FÄLLE" ? [["CHRONIK " + f.jahr, "CHRONIK " + f.jahr]] : f.bezirk ? [["BEZIRK " + f.bezirk.toUpperCase() + ": LEITER UND OBJEKTE", "OBJEKTE BEZIRK " + f.bezirk]] : []), ["DRUCKEN", "DRUCKEN"]]);
   });
 }
 /** Gefängnisse des MfS: ohne Ort die Liste, sonst ein Blatt. */
@@ -1992,7 +2022,8 @@ function haft(ort) {
     const stichwort = { Gera: "Haftanstalt Gera", "Karl-Marx-Stadt": "Haftanstalt Karl-Marx-Stadt", "Hohenschönhausen": n, "Bautzen II": n }[n]; // andere Ortsnamen stehen auch in Texten ohne Bezug zum Gefängnis
     const hier = !stichwort ? [] : w.faelle.filter(f => f.text.concat(f.offen, f.daten.map(d => d[1])).some(t => t.includes(stichwort)));
     if (hier.length) { zeile(""); zeile("VORGÄNGE MIT BEZUG ZU DIESER HAFTANSTALT:", "dim"); wahl(hier.map(f => [f.jahr + "  " + f.name + ", " + f.kurz, "FÄLLE " + f.name])); }
-    wieWeiter([...(bezirk ? [["ABTEILUNG XIV IN " + n.toUpperCase(), "ORGANISATION " + punkte(bezirk[0] + "1400")], ["DIENSTSTELLEN IM BEZIRK " + n.toUpperCase(), "KREIS BEZIRK " + n], ["LEITER UND ALLE OBJEKTE IM BEZIRK", "OBJEKTE BEZIRK " + n]] : [["ABTEILUNG XIV IN BERLIN", "ORGANISATION 99 14"]]), ["ALLE HAFTANSTALTEN", "HAFT"], ["DRUCKEN", "DRUCKEN"]]);
+    const haftNr = bezirk ? bezirk[0] + "14" : n === "Bautzen II" ? "" : "9914";
+    wieWeiter([...(haftNr ? [standortWahl("WER IM HAFTVOLLZUG ARBEITETE (NAMEN)", "Abteilung XIV, " + n, [haftNr], false, bezirk ? "" : "Die Liste trennt die Berliner Haftanstalten des Ministeriums nicht; gezeigt wird die gesamte Abteilung XIV.")] : []), ...(bezirk ? [["ABTEILUNG XIV IN " + n.toUpperCase(), "ORGANISATION " + punkte(bezirk[0] + "1400")], ["DIENSTSTELLEN IM BEZIRK " + n.toUpperCase(), "KREIS BEZIRK " + n], ["LEITER UND ALLE OBJEKTE IM BEZIRK", "OBJEKTE BEZIRK " + n]] : [["ABTEILUNG XIV IN BERLIN", "ORGANISATION 99 14"]]), ["ALLE HAFTANSTALTEN", "HAFT"], ["DRUCKEN", "DRUCKEN"]]);
   });
 }
 function chronik(jahr) {
@@ -2494,7 +2525,7 @@ function hilfe() {
     ["UMFELD <NAME>", "Mitarbeiter derselben Einheit, Namensgleiche, Gleichaltrige; nach einer Auskunft genügt UMFELD"],
     ["ORTSPROFIL <STADT>", "Zahlen zu allen Mitarbeitern aus einer Stadt"],
     ["AUFFÄLLIG", "ungewöhnliche Vergütung und Widersprüche in der Liste"],
-    ["FUNDE <WORT>", "Leitungsposten, Doktorarbeiten, Lebensläufe und Sterbedaten aus veröffentlichten Quellen, unbestätigt"],
+    ["FUNDE <WORT>", "Leitungsposten, Abschluss- und Doktorarbeiten, Lebensläufe und Sterbedaten aus veröffentlichten Quellen, unbestätigt"],
     ["QUELLEN", "Verzeichnis der ausgewerteten Bände des Bundesarchivs"],
     ["LEBENSDATEN <NUMMER>", "Sterbedatum, Beruf oder Wohnort ergänzen, Recherche nach Traueranzeigen"],
     ["GESCHICHTE <EINHEIT>", "Entstehung, Personalbestand und Leitung einer Einheit, z. B. HA VI"],
@@ -2811,7 +2842,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 31.12.26, 16:10", "dim");
+  zeile("STAND 31.12.26, 16:19", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
