@@ -98,7 +98,7 @@ function menue() {
   const w = [["PERSONEN", [["PERSON SUCHEN", "PERSON SUCHEN"], ["IM SUCHEN", "PERSON SUCHEN IM"], ["MERKLISTE", "MERKLISTE"], ["ALLE NOTIZEN", "NOTIZEN"]]],
     ["RECHERCHE", [["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN BEIDEN LISTEN?", "ABGLEICH"], ["ORTSPROFIL", "ORTSPROFIL"], ["AUFFÄLLIGE EINTRÄGE", "AUFFÄLLIG"], ["RECHERCHE-MAPPEN", "MAPPEN"], ["UNBESTÄTIGTE FUNDE", "FUNDE"], ["QUELLEN", "QUELLEN"]]],
     ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["GESCHICHTE DER EINHEITEN", "GESCHICHTE ALLE"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"]]],
-    ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["WAS DANACH GESCHAH", "DANACH"], ["CHRONIK DES MFS", "CHRONIK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["OBJEKTE: ANSCHRIFTEN UND LEITER", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"], ["QUIZ", "QUIZ"]]],
+    ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["WAS DANACH GESCHAH", "DANACH"], ["CHRONIK DES MFS", "CHRONIK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["OBJEKTE: ANSCHRIFTEN UND LEITER", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"]]],
     ["BEDIENUNG", [["ALLE BEFEHLE", "HILFE"]]]];
   w.forEach(([kopfzeile, liste]) => { zeile(""); zeile(kopfzeile, "dim"); wahl(liste); });
   zeile("");
@@ -1579,7 +1579,7 @@ function statistik() {
   });
 }
 
-/* ---------- Dienstgrade und Quiz ---------- */
+/* ---------- Dienstgrade ---------- */
 // Quelle: Wikipedia, "Ministerium für Staatssicherheit" (Dienstgrade) und "Dienstgrade der Nationalen Volksarmee".
 const GRADE = [["GENERALE", [["Armeegeneral", ""], ["Generaloberst", ""], ["Generalleutnant", "Generalinspekteur"], ["Generalmajor", "Chefinspekteur"]]],
   ["OFFIZIERE", [["Oberst", "Inspekteur"], ["Oberstleutnant", "Kommandeur"], ["Major", "Oberrat"], ["Hauptmann", "Rat"],
@@ -1600,59 +1600,6 @@ function dienstgrade() {
   zeile("Ab 1952 führte das MfS militärische Dienstgrade entsprechend der späteren Nationalen Volksarmee. Dort bestanden zusätzlich Stabsgefreite, Unter- und Stabsfeldwebel sowie seit 1974 Fähnriche.", "dim");
   zeile("Armeegeneral war beim MfS nur Erich Mielke.", "dim");
   quelle("Wikipedia (Ministerium für Staatssicherheit, Dienstgrade der NVA).");
-}
-const QUIZ_FRAGEN = 10;
-const mischen = liste => liste.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-// Eine Frage: [Überschrift, Text, richtige Antwort, drei falsche, Erklärung]
-function quizFrage(w, art) {
-  const falsche = (alle, richtig) => mischen([...new Set(alle)].filter(x => x !== richtig)).slice(0, 3);
-  if (art === 0) {
-    const kurz = w.lexikon.filter(e => e[0] !== e[1].toUpperCase()), e = mischen(kurz)[0];
-    return ["WOFÜR STEHT DIE ABKÜRZUNG?", e[0], e[1], falsche(kurz.map(x => x[1]), e[1]), e[2]];
-  }
-  if (art === 1) {
-    const e = mischen(w.lexikon.filter(x => !glatt(x[2]).includes(glatt(x[1])) && !enthaelt(x[2], glatt(x[0]))))[0];
-    return ["WELCHER BEGRIFF IST GEMEINT?", e[2], e[1], falsche(w.lexikon.map(x => x[1]), e[1]), ""];
-  }
-  if (art === 2) {
-    const c = mischen(w.chronik.filter(x => !x[1].includes(x[0].slice(-4))))[0], jahr = c[0].slice(-4);
-    return ["IN WELCHEM JAHR WAR DAS?", c[1], jahr, falsche(w.chronik.map(x => x[0].slice(-4)), jahr), ""];
-  }
-  const b = mischen(w.biografien)[0];
-  return ["WER WAR DAS?", b.amt, b.name, falsche(w.biografien.map(x => x.name), b.name), ""];
-}
-function quiz() {
-  mitWissen("QUIZ", "", w => {
-    let nr = 0, gut = 0;
-    const gefragt = new Set();
-    const naechsteFrage = () => {
-      let f;
-      do f = quizFrage(w, nr % 4); while (gefragt.has(f[1]));
-      gefragt.add(f[1]);
-      nr++;
-      zeile("QUIZ  -  FRAGE " + nr + " VON " + QUIZ_FRAGEN + "   RICHTIG: " + gut, "invers");
-      zeile("");
-      zeile(f[0], "dim");
-      zeile(f[1]);
-      zeile("");
-      let offen = true;
-      wahl(mischen([f[2], ...f[3]]).map(antwort => [antwort, () => {
-        if (!offen) return;
-        offen = false;
-        const richtig = antwort === f[2];
-        if (richtig) gut++;
-        auswahl = [];
-        zeile("");
-        ankern(zeile(richtig ? "RICHTIG: " + f[2] : "NICHT ZUTREFFEND. RICHTIG: " + f[2], "invers"));
-        if (f[4]) zeile(f[4], "dim");
-        if (nr < QUIZ_FRAGEN) return wahl([["NÄCHSTE FRAGE", () => { neueSeite(); naechsteFrage(); }]]);
-        zeile("");
-        zeile("ERGEBNIS: " + gut + " VON " + QUIZ_FRAGEN + " RICHTIG.  " + (gut > 8 ? "AUSGEZEICHNET." : gut > 5 ? "GUT." : "AUSBAUFÄHIG."));
-        wahl([["NOCH EINMAL", "QUIZ"], ["MENÜ", "MENÜ"]]);
-      }]));
-    };
-    naechsteFrage();
-  });
 }
 
 /* ---------- Nachschlagewerk ---------- */
@@ -2581,7 +2528,6 @@ function hilfe() {
     ["DANACH", "Was danach geschah: der weitere Lebensweg der Führung"],
     ["HAFT <ORT>", "Haftanstalten des MfS, z. B. HAFT GERA"],
     ["DIENSTGRADE", "Ränge des MfS, früher und später"],
-    ["QUIZ", "zehn Fragen zum MfS"],
     ["AKTENEINSICHT", "Antrag auf Einsicht in Unterlagen des Staatssicherheitsdienstes"],
     ["FARBE", "Zwischen Grün und Gelb wechseln"],
     ["PFEIL HOCH", "letzten Befehl wiederholen"],
@@ -2640,7 +2586,6 @@ const befehle = [
   [/^vergleich(?:en)?(?:\s+(\d+)\s*(?:und|mit|,)?\s+(\d+))?$/i, m => vergleich(Number(m[1]), Number(m[2]))],
   [/^statistik$/i, statistik],
   [/^dienstgrade?$/i, dienstgrade],
-  [/^quiz$/i, quiz],
   [/^ger(?:ä|ae)t\s+merken$/i, geraetMerken],
   [/^ger(?:ä|ae)t\s+vergessen$/i, geraetVergessen],
   [/^auskunft\s+(\d+)$/i, m => auskunft(Number(m[1]))],
@@ -2720,7 +2665,7 @@ addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet 
 const WOERTER = ["organisation", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
   "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "fälle", "objekte", "bunker", "ferienheime", "grenzschleusen", "danach", "haft", "gefängnisse", "haftanstalten", "akteneinsicht",
-  "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "dienstgrade", "quiz", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
+  "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "dienstgrade", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
   "merkmale", "namensliste", "abgleich", "umfeld", "ortsprofil", "auffällig", "archive", "laufbahn", "geschichte", "quellen", "lebensdaten", "funde", "sterbedaten", "mappe", "mappen", "ablegen"];
 function abstand(a, b) {
   const d = [];
@@ -2866,7 +2811,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 31.12.26, 16:08", "dim");
+  zeile("STAND 31.12.26, 16:10", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
