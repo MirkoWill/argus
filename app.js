@@ -2874,7 +2874,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 31.12.26, 16:57", "dim");
+  zeile("STAND 31.12.26, 18:19", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
@@ -2898,7 +2898,7 @@ fassungPruefen();
 setInterval(fassungPruefen, 300000);
 
 // Startmeldung
-["KC2027 - SYSTEM ARGUS", "NAMENSAUSKUNFT MfS", "BEREIT."].forEach((t, i) => zeile(t, i ? "" : "invers"));
+["KC2027 - SYSTEM ARGUS", "BEREIT."].forEach((t, i) => zeile(t, i ? "" : "invers"));
 
 if (gemerkt()) {
   server("webSitzung", [gemerkt()], r => {
