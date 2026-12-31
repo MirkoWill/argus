@@ -96,7 +96,7 @@ function wahl(liste) {
 const wieWeiter = liste => { zeile(""); zeile("WIE WEITER?  ZAHL EINGEBEN ODER ANTIPPEN", "dim"); wahl(liste); };
 function menue() {
   const w = [["PERSONEN", [["PERSON SUCHEN", "PERSON SUCHEN"], ["IM SUCHEN", "PERSON SUCHEN IM"], ["MERKLISTE", "MERKLISTE"], ["ALLE NOTIZEN", "NOTIZEN"]]],
-    ["RECHERCHE", [["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN BEIDEN LISTEN?", "ABGLEICH"], ["ORTSPROFIL", "ORTSPROFIL"], ["AUFFÄLLIGE EINTRÄGE", "AUFFÄLLIG"], ["RECHERCHE-MAPPEN", "MAPPEN"], ["UNBESTÄTIGTE FUNDE", "FUNDE"], ["QUELLEN", "QUELLEN"]]],
+    ["RECHERCHE", [["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN BEIDEN LISTEN?", "ABGLEICH"], ["ORTSPROFIL", "ORTSPROFIL"], ["AUFFÄLLIGE EINTRÄGE", "AUFFÄLLIG"], ["VERKNÜPFUNGEN ZWISCHEN PERSONEN", "VERKNÜPFUNGEN"], ["RECHERCHE-MAPPEN", "MAPPEN"], ["UNBESTÄTIGTE FUNDE", "FUNDE"], ["QUELLEN", "QUELLEN"]]],
     ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["GESCHICHTE DER EINHEITEN", "GESCHICHTE ALLE"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"]]],
     ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["WAS DANACH GESCHAH", "DANACH"], ["DIE SED UND DAS MFS", "PARTEI"], ["CHRONIK DES MFS", "CHRONIK"], ["MEDIATHEK: FILME, FOTOS, DOKUMENTE", "MEDIATHEK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["OBJEKTE: ANSCHRIFTEN UND LEITER", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"]]],
     ["BEDIENUNG", [["ALLE BEFEHLE", "HILFE"]]]];
@@ -849,7 +849,22 @@ function postenPasst(posten, nr) {
   return !(posten === "Mitarbeiter, der IM führt" && (/^(11|12|13|14|26|30|40|41|43|51|64|65|69|77|78|80|81|82|83|84|85)$/.test(art) || /^1[78]/.test(nr)));
 }
 /** Schlüsse, die erst aus mehreren Angaben zusammen entstehen. v: vergleich vom Rechner, kann fehlen */
-function erkenntnisse(s, v, r) {
+/** Was die Funde zu einer Person zusammen und mit der Liste ergeben. l: aus der Vergütung errechnete Laufbahn. */
+function spurSchluesse(spur, l, jahr) {
+  const z = [], g = spur.grade, letzter = g[g.length - 1];
+  if (g.length > 1) z.push("  - DIENSTGRAD IM VERLAUF: " + g.map(x => x[0] + " " + x[1]).join(", ") + ".");
+  if (letzter && letzter[0] >= 1986 && l && l.grade.length) z.push("  - DIENSTGRAD UND VERGÜTUNG: Eine Quelle nennt " + letzter[0] + " den Dienstgrad " + letzter[1] + ". " + (l.grade.some(x => x[0] === letzter[1]) ? "Die Vergütung laut Liste passt dazu. Beide Angaben stützen einander."
+    : "Aus der Vergütung ergibt sich rechnerisch " + l.grade.map(x => x[0]).slice(0, 4).join(" oder ") + ". Die Angaben weichen voneinander ab."));
+  if (spur.ein && l) {
+    const text = "  - DIENSTBEGINN: laut Quelle " + spur.ein + (jahr ? " im Alter von etwa " + (spur.ein - jahr) + " Jahren" : "") + ", nach der Vergütung " + beginnText(l) + ". ";
+    z.push(text + (spur.ein <= l.bis && (l.dienst === 20 || spur.ein >= l.von) ? "Beides stimmt überein." : spur.ein > l.bis ? "Die Vergütung enthält mehr Dienstjahre. Vermutlich wurden Zeiten bei Armee oder Polizei angerechnet." : "Die Angaben weichen voneinander ab."));
+  }
+  if (spur.wege.length > 1) z.push("  - WEG DURCH DAS MFS: " + spur.wege.slice(0, 8).map(w => w[1] + " " + w[0]).join(", ") + (spur.wege.length > 8 ? " und " + (spur.wege.length - 8) + " weitere Stationen" : "") + ".");
+  if (spur.quellen > 2) z.push("  - MEHRFACH GENANNT: " + spur.quellen + " verschiedene Quellen führen diesen Namen.");
+  if (spur.widerspruch.length) z.push("  - WIDERSPRUCH ZWISCHEN DEN QUELLEN: " + spur.widerspruch.join("; ") + ". Eine Verwechslung mit einer Person gleichen Namens ist zu prüfen.");
+  return z;
+}
+function erkenntnisse(s, v, r, spur) {
   const tag = String(feld(s, "Geburtsdatum")), jahr = /^\d\d\.\d\d\.\d{4}$/.test(tag) ? Number(tag.slice(-4)) : 0, l = laufbahnRechnen(s), z = [];
   const nr = String(feld(s, "Diensteinheit-Nr.")).replace(/\D/g, "") || (v && v.einheit) || "", oibe = v && v.oibe, reg = (v && v.reg) || "";
   if (oibe) {
@@ -885,6 +900,7 @@ function erkenntnisse(s, v, r) {
     if (eigen.length) z.push("  - GLEICHE ANSCHRIFT, GLEICHER NAME: " + eigen.map(wer).join("; ") + ". Vermutlich Familie.");
     if (fremd.length) z.push("  - GLEICHE ANSCHRIFT: " + fremd.map(wer).join("; ") + (rest > 0 ? " und " + rest + " weitere" : "") + "." + (v.hausZahl >= 3 ? " Dies deutet auf ein Gebäude mit Dienstwohnungen hin." : ""));
   }
+  if (spur) z.push(...spurSchluesse(spur, l, jahr));
   return z.length ? ["  ERKENNTNISSE AUS DEM VERGLEICH", ...z, "  Es handelt sich um Schlussfolgerungen aus mehreren Quellen, nicht um Belege."] : [];
 }
 /** Was schon im Treffer selbst steht. Damit erscheint der Text sofort; der Rechner liefert danach nur noch Nachbarn, Namensvettern und Vergleich. */
@@ -988,7 +1004,7 @@ function auskunft(nr) {
       kopf = spalten;
       try {
         const neu = (satz, klasse) => { const d = document.createElement("div"); d.textContent = satz; klasse ? d.className = klasse : einzug(d, satz); return d; };
-        const e = erkenntnisse(s, r.vergleich, r), vorn = kurzbericht(s, r, n).map(satz => neu(satz, "absatz")), hinten = (e.length ? [...e, strich("─")] : []).map(satz => neu(satz));
+        const e = erkenntnisse(s, r.vergleich, r, n.spur), vorn = kurzbericht(s, r, n).map(satz => neu(satz, "absatz")), hinten = (e.length ? [...e, strich("─")] : []).map(satz => neu(satz));
         alt.forEach(d => d.remove());
         oben.after(...vorn);
         unten.after(...hinten);
@@ -998,7 +1014,7 @@ function auskunft(nr) {
     };
     zeigen();
     stationen.then(antwort => { r = antwort || Object.assign(r, { ohne: true }); if (r.biografie) lebenslaufKnopf(r.biografie, "LEBENSLAUF: " + r.biografie, block); const chef = leitetHier(r, String(s[spalten.indexOf("Diensteinheit-Nr.")] || "").replace(/\D/g, "") || (r.vergleich || {}).einheit || ""); if (chef) lebenslaufKnopf(chef.stelle, "DIENSTSTELLE: " + chef.stelle, block, "KREIS "); zeigen(); });
-    notizen.then(antwort => { n = antwort; if (n.some(z => /als Führungsoffizier bei/.test(z[1]))) lebenslaufKnopf(feld(s, "Name") || String(s[spalten.indexOf("Name")]), "VORGÄNGE DIESES FÜHRUNGSOFFIZIERS", block, "PERSON SUCHEN IM "); if (n.length) zeigen(); });
+    notizen.then(antwort => { n = antwort; if (n.some(z => /als Führungsoffizier bei/.test(z[1]))) lebenslaufKnopf(feld(s, "Name") || String(s[spalten.indexOf("Name")]), "VORGÄNGE DIESES FÜHRUNGSOFFIZIERS", block, "PERSON SUCHEN IM "); if (n.spur) lebenslaufKnopf(String(nr), "VERKNÜPFUNGEN ZU ANDEREN PERSONEN", block, "VERKNÜPFUNGEN "); if (n.length) zeigen(); });
   }
   letzte = nr;
   naechste(s, nr, "AKTE");
@@ -1478,7 +1494,7 @@ function notizenZeigen(s, block) {
       ["  EIGENE NOTIZEN:", ...notizZeilen(rest), strich("─")].forEach(t => block.insertBefore(neu(t), vor));
     }
     zumEnde();
-    return r.notizen;
+    return Object.assign(r.notizen, { spur: r.spur });
   }).catch(() => []);
 }
 /** Mehrzeiliges Feld mit Knopf, vorbelegt mit dem alten Text. */
@@ -2260,6 +2276,52 @@ function auffaellig(wort) {
   });
 }
 
+/* Verknüpfungen: Der Rechner zerlegt alle Funde in Jahr, Dienstgrad, Einheit und Amt und vergleicht sie untereinander und mit der Liste. */
+const VERKNUEPFTES = [["WEGE", "wege", "MEHRFACH GEMEINSAMER WEG", "Personen, die laut Quellen mindestens zweimal zur selben Zeit in derselben Einheit dienten. Dies deutet auf eine Bekanntschaft hin."],
+  ["ARBEIT", "arbeit", "GEMEINSAME ABSCHLUSS- ODER DOKTORARBEIT", "Mehrere Personen werden als Verfasser derselben Arbeit genannt."],
+  ["POSTEN", "posten", "IM AMT AUFEINANDER GEFOLGT", "Verschiedene Personen werden zu verschiedenen Jahren als Leiter derselben Einheit genannt. Dazwischen können weitere Leiter im Amt gewesen sein."],
+  ["WECHSEL", "wechsel", "VON EINEM BEZIRK IN EINE ANDERE EINHEIT", "Quellen nennen für frühere Jahre eine Bezirksverwaltung, die Liste von 1989 eine andere Diensteinheit."],
+  ["GRADE", "grade", "DIENSTGRAD IM VERLAUF", "Mehrere Quellen oder Jahre nennen verschiedene Dienstgrade."],
+  ["QUELLEN", "quellen", "IN MINDESTENS DREI QUELLEN GENANNT", "Je mehr Quellen übereinstimmen, desto sicherer ist die Zuordnung."],
+  ["WIDERSPRUCH", "widerspruch", "WIDERSPRUCH ZWISCHEN DEN QUELLEN", "Die Angaben schließen einander aus. Eine Verwechslung mit einer Person gleichen Namens ist zu prüfen."]];
+const mitGrund = x => (x.ok && x.personen.forEach((s, i) => { s.zusatz = x.texte[i][0]; }), x);
+function verknuepfungen(wort) {
+  const a = wort && VERKNUEPFTES.find(x => x[1] === wort.toLowerCase());
+  if (wort && !a) { zeile("NICHT BEKANNT: " + wort.toUpperCase()); return verknuepfungen(); }
+  if (a) return verknuepftZeigen(["VERKNUEPFT:" + a[0]], a[2], a[3], "KEIN EINTRAG.");
+  server("webMerkliste", [sitzung, "VERKNUEPFT"], r => {
+    if (!r.ok) return r.abgemeldet ? abmelden(r.grund.toUpperCase()) : zeile(r.grund.toUpperCase());
+    const zahl = Object.fromEntries(r.zahlen);
+    linie();
+    zeile("VERKNÜPFUNGEN ZWISCHEN PERSONEN", "invers");
+    zeile("Funde zu " + r.geprueft.toLocaleString("de-DE") + " Personen, miteinander und mit der Mitarbeiterliste verglichen. Neue Funde sind sofort einbezogen. Es handelt sich um Schlüsse, nicht um Belege.", "dim");
+    zeile("");
+    zeile("ZAHL DER PERSONEN", "dim");
+    wahl(VERKNUEPFTES.filter(x => zahl[x[0]]).map(x => [x[2] + ": " + zahl[x[0]].toLocaleString("de-DE"), "VERKNÜPFUNGEN " + x[1].toUpperCase()]));
+    const ohne = VERKNUEPFTES.filter(x => !zahl[x[0]]);
+    if (ohne.length) zeile("OHNE BEFUND: " + ohne.map(x => x[2]).join(", "), "dim");
+  });
+}
+function verknuepftMit(nr) {
+  const s = treffer[nr - 1];
+  if (!s) return zeile("ERST EINE LISTE AUFRUFEN, DANN Z. B.  VERKNÜPFUNGEN 2");
+  if (istIm()) return zeile(NUR_LISTE);
+  verknuepftZeigen(["VERKNUEPFT", person(s)], "VERKNÜPFUNGEN VON " + titel(s).toUpperCase(), "Personen mit gemeinsamer Station zur selben Zeit, gemeinsamer Arbeit oder demselben Amt, laut veröffentlichten Quellen. Persönliche Bekanntschaft ist damit nicht belegt.", "KEINE VERKNÜPFUNG GEFUNDEN. ZU DIESER PERSON LIEGEN KEINE ODER ZU WENIGE FUNDE MIT EINHEIT UND JAHR VOR.");
+}
+function verknuepftZeigen([art, wer], ueber, grundlage, leer) {
+  const holen = ab => [sitzung, art, ab].concat(wer ? [wer] : []);
+  server("webMerkliste", holen(0), r => {
+    if (!r.ok) return r.abgemeldet ? abmelden(r.grund.toUpperCase()) : zeile(r.grund.toUpperCase());
+    kopf = r.kopf; treffer = []; auswahl = []; letzte = 0;
+    linie();
+    zeile(ueber + "  -  " + r.gesamt.toLocaleString("de-DE") + (r.gesamt === 1 ? " PERSON" : " PERSONEN"), "invers");
+    zeile(grundlage, "dim");
+    if (!r.gesamt) { zeile(leer); return wieWeiter([["ALLE VERKNÜPFUNGEN", "VERKNÜPFUNGEN"]]); }
+    zeile("EINZELHEITEN: ZAHL EINGEBEN ODER ANTIPPEN.", "dim");
+    namensliste([mitGrund(r).personen], [r.gesamt], [], ab => aufruf("webMerkliste", holen(ab)).then(mitGrund));
+    zumEnde();
+  });
+}
 /* Filter für auffällige Einträge. Er läuft im Browser: Der Rechner schickt je Person nur Merkmale, die Namen kommen erst mit der Auswahl.
    Merkmal: [Zeile, Vielfaches, Rang, Einheit, Alter, Geschlecht, Wohnkreis, veröffentlichte Angaben] */
 const zwischen = (n, von, bis) => x => x[n] >= von && x[n] < bis;
@@ -2677,6 +2739,7 @@ function hilfe() {
     ["UMFELD <NAME>", "Mitarbeiter derselben Einheit, Namensgleiche, Gleichaltrige; nach einer Auskunft genügt UMFELD"],
     ["ORTSPROFIL <STADT>", "Zahlen zu allen Mitarbeitern aus einer Stadt"],
     ["AUFFÄLLIG", "ungewöhnliche Vergütung und Widersprüche in der Liste"],
+    ["VERKNÜPFUNGEN", "alle Funde miteinander und mit der Liste kombiniert: gemeinsame Stationen, Arbeiten, Ämter, Widersprüche; mit <NUMMER> zu einer Person"],
     ["FUNDE <WORT>", "Leitungsposten, Abschluss- und Doktorarbeiten, Nennungen in Fachbänden, Lebensläufe und Sterbedaten aus veröffentlichten Quellen, unbestätigt"],
     ["QUELLEN", "Verzeichnis der ausgewerteten Bände des Bundesarchivs"],
     ["LEBENSDATEN <NUMMER>", "Sterbedatum, Beruf oder Wohnort ergänzen, Recherche nach Traueranzeigen"],
@@ -2749,6 +2812,8 @@ const befehle = [
   [/^ortsprofil(?:\s+(.+))?$/i, m => ortsprofil(m[1])],
   [/^auff(?:ä|ae)llig(?:e|es|keiten)?(?:\s+(.{2,20}))?$/i, m => auffaellig(m[1])],
   [/^archive?(?:\s+(\d+))?$/i, m => archive(m[1])],
+  [/^verkn(?:ü|ue)pfung(?:en)?(?:\s+(\d+))?$/i, m => (m[1] ? verknuepftMit(Number(m[1])) : verknuepfungen())],
+  [/^verkn(?:ü|ue)pfung(?:en)?\s+(\S+)$/i, m => verknuepfungen(m[1])],
   [/^sterbedaten$/i, () => merkliste("FUNDE", "gestorben")],
   [/^funde(?:\s+(.{2,50}))?$/i, m => merkliste("FUNDE", m[1])],
   [/^quellen$/i, quellen],
@@ -2853,7 +2918,7 @@ const WOERTER = ["organisation", "diensteinheit", "einheiten", "einheit", "ausku
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
   "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "fälle", "objekte", "bunker", "ferienheime", "grenzschleusen", "danach", "partei", "mediathek", "sed", "kreisleitung", "haft", "gefängnisse", "haftanstalten", "akteneinsicht",
   "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "dienstgrade", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
-  "merkmale", "namensliste", "abgleich", "umfeld", "ortsprofil", "auffällig", "archive", "laufbahn", "geschichte", "quellen", "lebensdaten", "funde", "sterbedaten", "mappe", "mappen", "ablegen"];
+  "merkmale", "namensliste", "abgleich", "umfeld", "ortsprofil", "auffällig", "verknüpfungen", "archive", "laufbahn", "geschichte", "quellen", "lebensdaten", "funde", "sterbedaten", "mappe", "mappen", "ablegen"];
 function abstand(a, b) {
   const d = [];
   for (let i = 0; i <= a.length; i++) {
@@ -2998,7 +3063,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 31.12.26, 21:48", "dim");
+  zeile("STAND 01.01.27, 00:53", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
