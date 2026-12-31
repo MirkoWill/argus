@@ -716,7 +716,7 @@ function laufbahn(n) {
     ...werden.leiter.filter(t => !l || Number(t.slice(-4)) >= l.von).map(t => "  - Leitung: " + t.replace(/(\d{4})-(\d{4})$/, "$1 bis $2")), "  Weitere Angaben: GESCHICHTE.");
   const schule = werden && SCHULEN[werden.nr];
   zeilen.push(strich("─"), "  IN BETRACHT KOMMENDE SCHULEN", ...(schule ? ["  - " + schule] : []), "  - Schule Gransee (1958 bis 1989): Grundlehrgänge", "  - Potsdam-Eiche: Hochschule und ab 1970 Fachschule");
-  zeilen.push(strich("─"), "  Gegenprobe: Bei 1.024 veröffentlichten Leitungskräften von 1989 war der tatsächliche Dienstgrad in 92 % der Fälle unter den errechneten.", "  Eigene Berechnung, nicht amtlich. Quelle der Vergütung und der Studienregeln: MfS-Handbuch (Gieseke, Die hauptamtlichen Mitarbeiter; Förster, Die Juristische Hochschule).", strich("═"));
+  zeilen.push(strich("─"), "  Gegenprobe: Bei 1.024 veröffentlichten Leitungskräften von 1989 war der tatsächliche Dienstgrad in 92 % der Fälle unter den errechneten.", "  Bei 1.102 Mitarbeitern der BV Dresden mit bekanntem Einstellungsdatum lag die Einstellung in 70 % der Fälle im errechneten Zeitraum, in 28 % später und in 2 % früher. Eine spätere Einstellung ist durch angerechnete Dienstzeiten erklärbar, etwa beim Militär.", "  Eigene Berechnung, nicht amtlich. Quelle der Vergütung und der Studienregeln: MfS-Handbuch (Gieseke, Die hauptamtlichen Mitarbeiter; Förster, Die Juristische Hochschule).", strich("═"));
   blatt(zeilen);
   const name = [feld(s, "Vorname"), feld(s, "Name")].filter(Boolean).join(" "), pdf = "https://www.bundesarchiv.de/assets/bundesarchiv/de/Publikationen/";
   zeile("");
@@ -889,7 +889,8 @@ function kurzbericht(s, r, notizen) {
   const m = reg.match(/^(?:[A-Z]+[\/, ]+)?(\d+\/(\d\d))(?:\/|,|$)/), wohnt = (r && r.gleich || []).map(g => g[3]).find(Boolean), z = [];
   if (kreis) z.push("Um 1970 war " + er + (/^Bezirk/.test(kreis) ? " im " : /^Berlin/.test(kreis) ? " in " : " im Kreis ") + kreis + " gemeldet.");
   if (m && m[2] >= "50" && m[2] <= "89" && jahr && 1900 + Number(m[2]) - jahr >= 17) z.push(Ihre + " Nummer " + m[1] + " deutet auf eine Registrierung im Jahr 19" + m[2] + ".");
-  if (l) z.push("Ausgehend von der Vergütung begann die Dienstzeit " + beginnText(l) + (l.grade.length && l.grade.length < 4 ? "; möglicher Dienstgrad 1989: " + l.grade.map(g => g[0]).join(" oder ") : "") + ".");
+  // Ist die Einstellung überliefert, erübrigt sich die Schätzung.
+  if (l && !(notizen || []).some(n => /^\d{4}: Einstellung beim MfS im /.test(n[1]))) z.push("Ausgehend von der Vergütung begann die Dienstzeit " + beginnText(l) + (l.grade.length && l.grade.length < 4 ? "; möglicher Dienstgrad 1989: " + l.grade.map(g => g[0]).join(" oder ") : "") + ".");
   if (wohnt) z.push("Anschrift laut Liste: " + punkt(wohnt));
   if (z.length) teile.push(z.join(" "));
   // Abteilung nach dem Buchstaben, geprüft am Band des Bundesarchivs
@@ -1556,11 +1557,11 @@ function merkliste(art, wort) {
     linie();
     const funde = art === "FUNDE", notizen = funde || art === "NOTIZEN";
     zeile((funde ? "UNBESTÄTIGTE FUNDE" + (wort ? ": " + wort.toUpperCase() : "") : notizen ? "ALLE NOTIZEN" : "MERKLISTE") + "  -  " + (funde ? r.gesamt : treffer.length).toLocaleString("de-DE") + ((funde ? r.gesamt : treffer.length) === 1 ? " PERSON" : " PERSONEN"), "invers");
-    if (funde) zeile("Aus veröffentlichten Quellen. Zugeordnet nach Name und Geburtsdatum oder nach Name und Diensteinheit, Doktorarbeiten nur nach dem Namen. Titel der Abschlussarbeiten im Wortlaut des MfS. Unzutreffende Einträge lassen sich mit NOTIZ und der Nummer der Person ändern oder löschen.", "dim");
+    if (funde) zeile("Aus veröffentlichten Quellen. Zugeordnet nach Name und Geburtsdatum oder nach Name und Diensteinheit, Doktorarbeiten nur nach dem Namen. Angaben zur BV Dresden: Erste Analyse des Bürgerkomitees Bautzner Straße von 1992. Titel der Abschlussarbeiten im Wortlaut des MfS. Unzutreffende Einträge lassen sich mit NOTIZ und der Nummer der Person ändern oder löschen.", "dim");
     if (funde && !treffer.length && r.gesamt) {
       zeile("");
       zeile("WAS SOLL ICH ZEIGEN?");
-      wahl([["STERBEDATEN", "FUNDE GESTORBEN"], ["DOKTORARBEITEN IN POTSDAM", "FUNDE DOKTORARBEIT"], ["KURZBIOGRAFIEN (WER WAR WER)", "FUNDE WER WAR WER"], ["GENERÄLE", "FUNDE GENERALMAJOR"], ["LEITUNG DER KREISDIENSTSTELLEN", "FUNDE KREISDIENSTSTELLE"], ["IN DER FACHLITERATUR GENANNT", "FUNDE FACHLITERATUR"], ["LEITUNG EINER EINHEIT 1989", "GESCHICHTE ALLE"]]);
+      wahl([["STERBEDATEN", "FUNDE GESTORBEN"], ["DOKTORARBEITEN IN POTSDAM", "FUNDE DOKTORARBEIT"], ["KURZBIOGRAFIEN (WER WAR WER)", "FUNDE WER WAR WER"], ["GENERÄLE", "FUNDE GENERALMAJOR"], ["LEITUNG DER KREISDIENSTSTELLEN", "FUNDE KREISDIENSTSTELLE"], ["TÄTIGKEIT SUCHEN (BEZIRK DRESDEN)", () => { zeile("Für die Bezirksverwaltung Dresden ist die Tätigkeit im Herbst 1989 überliefert. Beispiele: PASSKONTROLLE, BEOBACHTER, FUNKER, KRANKENSCHWESTER, REFERATSLEITER GÖRLITZ.", "dim"); fragen("TÄTIGKEIT ODER DIENSTSTELLE:", w => befehl("FUNDE BV DRESDEN " + w)); }], ["IN DER FACHLITERATUR GENANNT", "FUNDE FACHLITERATUR"], ["LEITUNG EINER EINHEIT 1989", "GESCHICHTE ALLE"]]);
       return zeile("Eingrenzung durch ein Stichwort, z. B.  FUNDE BV DRESDEN  oder  FUNDE HA XX", "dim");
     }
     if (funde && r.gesamt > treffer.length) zeile("GEZEIGT WERDEN DIE ERSTEN " + treffer.length + ". GENAUER MIT EINEM WORT, Z. B.  FUNDE BV GERA", "dim");
@@ -2873,7 +2874,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 31.12.26, 16:51", "dim");
+  zeile("STAND 31.12.26, 16:57", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
