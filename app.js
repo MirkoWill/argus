@@ -3068,10 +3068,11 @@ const VERKNUEPFTES = [["WEGE", "wege", "MEHRFACH GEMEINSAMER WEG", "Personen, di
   ["WECHSEL", "wechsel", "VON EINEM BEZIRK IN EINE ANDERE EINHEIT", "Quellen nennen für frühere Jahre eine Bezirksverwaltung, die Liste von 1989 eine andere Diensteinheit."],
   ["GRADE", "grade", "DIENSTGRAD IM VERLAUF", "Mehrere Quellen oder Jahre nennen verschiedene Dienstgrade."],
   ["QUELLEN", "quellen", "IN MINDESTENS DREI QUELLEN GENANNT", "Je mehr Quellen übereinstimmen, desto sicherer ist die Zuordnung."],
-  ["WIDERSPRUCH", "widerspruch", "WIDERSPRUCH ZWISCHEN DEN QUELLEN", "Die Angaben schließen einander aus. Eine Verwechslung mit einer Person gleichen Namens ist zu prüfen."]];
-const mitGrund = x => (x.ok && x.personen.forEach((s, i) => { s.zusatz = x.texte[i][0]; }), x);
+  ["WIDERSPRUCH", "widerspruch", "WIDERSPRUCH ZWISCHEN DEN QUELLEN", "Die Angaben schließen einander aus. Eine Verwechslung mit einer Person gleichen Namens ist zu prüfen."],
+  ["ANGEHOERIGE", "angehörige", "MÖGLICHE ANGEHÖRIGE", "Seltener Nachname (höchstens zehn Personen in der ganzen Liste), um 1970 derselbe Kreis außerhalb Berlins, 1989 dieselbe zentrale Diensteinheit. Ob Ehe, Geschwister, andere Verwandtschaft oder Zufall, bleibt offen. Schluss, kein Beleg."]];
+const mitGrund = x => (x.ok && x.personen.forEach((s, i) => { s.zusatz = x.texte[i][0].replace(/\{(\d{6})\}/, (_, nr) => einheitName(nr) || punkte(nr)); }), x);
 function verknuepfungen(wort) {
-  const a = wort && VERKNUEPFTES.find(x => x[1] === wort.toLowerCase());
+  const a = wort && VERKNUEPFTES.find(x => glatt(x[1]) === glatt(wort));
   if (wort && !a) { zeile("NICHT BEKANNT: " + wort.toUpperCase()); return verknuepfungen(); }
   if (a) return verknuepftZeigen(["VERKNUEPFT:" + a[0]], a[2], a[3], "KEIN EINTRAG.");
   server("webMerkliste", [sitzung, "VERKNUEPFT"], r => {
@@ -3083,7 +3084,10 @@ function verknuepfungen(wort) {
     zeile("");
     zeile("ZAHL DER PERSONEN", "dim");
     wahl(VERKNUEPFTES.filter(x => zahl[x[0]]).map(x => [x[2] + ": " + zahl[x[0]].toLocaleString("de-DE"), "VERKNÜPFUNGEN " + x[1].toUpperCase()]));
-    const ohne = VERKNUEPFTES.filter(x => !zahl[x[0]]);
+    zeile("");
+    zeile("AUS DER GANZEN MITARBEITERLISTE", "dim");
+    wahl(VERKNUEPFTES.filter(x => x[0] === "ANGEHOERIGE").map(x => [x[2], "VERKNÜPFUNGEN " + x[1].toUpperCase()]));
+    const ohne = VERKNUEPFTES.filter(x => zahl[x[0]] === 0);
     if (ohne.length) zeile("OHNE BEFUND: " + ohne.map(x => x[2]).join(", "), "dim");
   });
 }
@@ -3992,7 +3996,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 01.01.27, 21:13", "dim");
+  zeile("STAND 01.01.27, 21:18", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
