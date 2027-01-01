@@ -96,7 +96,7 @@ function wahl(liste) {
 const wieWeiter = liste => { zeile(""); zeile("WIE WEITER?  ZAHL EINGEBEN ODER ANTIPPEN", "dim"); wahl(liste); };
 function menue() {
   const w = [["PERSONEN", [["PERSON SUCHEN", "PERSON SUCHEN"], ["VERFOLGTE UND OPFER", "VERFOLGTE"], ["MERKLISTE", "MERKLISTE"], ["ALLE NOTIZEN", "NOTIZEN"]]],
-    ["RECHERCHE", [["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN BEIDEN LISTEN?", "ABGLEICH"], ["ORTSPROFIL", "ORTSPROFIL"], ["AUFFÄLLIGE EINTRÄGE", "AUFFÄLLIG"], ["VERKNÜPFUNGEN ZWISCHEN PERSONEN", "VERKNÜPFUNGEN"], ["RECHERCHE-MAPPEN", "MAPPEN"], ["UNBESTÄTIGTE FUNDE", "FUNDE"], ["QUELLEN", "QUELLEN"]]],
+    ["RECHERCHE", [["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN MEHREREN LISTEN?", "MEHRFACH"], ["ORTSPROFIL", "ORTSPROFIL"], ["AUFFÄLLIGE EINTRÄGE", "AUFFÄLLIG"], ["VERKNÜPFUNGEN ZWISCHEN PERSONEN", "VERKNÜPFUNGEN"], ["RECHERCHE-MAPPEN", "MAPPEN"], ["UNBESTÄTIGTE FUNDE", "FUNDE"], ["QUELLEN", "QUELLEN"]]],
     ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["GESCHICHTE DER EINHEITEN", "GESCHICHTE ALLE"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"], ["ANZAHL PERSONEN", "ANZAHL PERSONEN"]]],
     ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["WAS DANACH GESCHAH", "DANACH"], ["DIE SED UND DAS MFS", "PARTEI"], ["CHRONIK DES MFS", "CHRONIK"], ["MEDIATHEK: FILME, FOTOS, DOKUMENTE", "MEDIATHEK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["OBJEKTE: ANSCHRIFTEN UND LEITER", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"]]],
     ["BEDIENUNG", [["ALLE BEFEHLE", "HILFE"]]]];
@@ -1779,7 +1779,38 @@ function anzahl() {
     r.teile.forEach(([text, n]) => zeile("  " + fuellen(text, 34, 30) + z(n).padStart(breite), n ? "" : "dim"));
     zeile("");
     zeile("Jede Person zählt einmal. " + z(r.doppelt) + " doppelte Einträge der Mitarbeiterliste sind abgezogen, ebenso Personen, die in mehreren Listen stehen.", "dim");
-    wieWeiter([["PERSON SUCHEN", "PERSON SUCHEN"], ["STATISTIK DER MITARBEITERLISTE", "STATISTIK"], ["VERFOLGTE UND OPFER", "VERFOLGTE"]]);
+    wieWeiter([["WER STEHT IN MEHREREN LISTEN?", "MEHRFACH"], ["PERSON SUCHEN", "PERSON SUCHEN"], ["STATISTIK DER MITARBEITERLISTE", "STATISTIK"], ["VERFOLGTE UND OPFER", "VERFOLGTE"]]);
+  });
+}
+
+/** Personen, die in mehreren Listen stehen: erst die Paare von Listen, dann die Namen, von dort zur Personensuche über alle Listen. */
+const MEHRFACH_KOPF = ["Name", "Vorname", "Geburtsdatum", "Grundlage"];
+function mehrfach(gruppe) {
+  if (/^\d+$/.test(gruppe || "")) {
+    const s = treffer[gruppe - 1];
+    if (!s || s.kopf !== MEHRFACH_KOPF) return zeile("BITTE ZUERST:  MEHRFACH");
+    return befehl("PERSON SUCHEN " + s[0] + ", " + s[1] + (s[2] ? " " + s[2] : ""));
+  }
+  server("webStatistik", [sitzung, "MEHRFACH"].concat(gruppe ? gruppe.toUpperCase() : []), r => {
+    if (!klappt(r)) return;
+    linie();
+    if (!gruppe) {
+      zeile("PERSONEN IN MEHREREN LISTEN", "invers");
+      zeile("Gleicher Name und gleiches Geburtsdatum. Wer in drei Listen steht, erscheint bei jedem Paar.", "dim");
+      zeile("");
+      wahl(r.gruppen.filter(g => g[1]).map(g => [g[0] + ": " + g[1].toLocaleString("de-DE"), "MEHRFACH " + g[0]]));
+      const leer = r.gruppen.filter(g => !g[1]);
+      if (leer.length) { zeile(""); zeile("OHNE ÜBERSCHNEIDUNG:", "dim"); leer.forEach(g => zeile("  " + g[0], "dim")); }
+      return wieWeiter([["GESAMTZAHL", "ANZAHL PERSONEN"], ["ABGLEICH MIT DEM BLATT IM", "ABGLEICH"]]);
+    }
+    const alle = r.personen;
+    zeile(gruppe.toUpperCase(), "invers");
+    zeile(alle.length.toLocaleString("de-DE") + (alle.length === 1 ? " PERSON" : " PERSONEN"));
+    if (!alle.length) return wieWeiter([["ÜBERSICHT", "MEHRFACH"]]);
+    zeile("Eine Übereinstimmung ist ein Anlass zur Prüfung, kein Beleg.", "dim");
+    alle.forEach(s => { s.zusatz = s[3].indexOf("Name gleich") === 0 ? s[3] : ""; });
+    personenZeigen({ kopf: MEHRFACH_KOPF, gesamt: alle.length, zahlen: [alle.length], gruppen: [alle.slice(0, 100)] }, [], ab => Promise.resolve({ ok: true, personen: alle.slice(ab, ab + 100) }));
+    treffer.ziel = "MEHRFACH ";
   });
 }
 
@@ -2856,6 +2887,7 @@ function hilfe() {
     ["MERKLISTE", "alle gemerkten Personen"],
     ["NOTIZEN", "alle Personen mit Notiz"],
     ["ANZAHL PERSONEN", "Gesamtzahl aller erfassten Personen"],
+    ["MEHRFACH", "Personen, die in mehreren Listen stehen"],
     ["STATISTIK", "Namen, Alter und Beträge im ganzen Bestand"],
     ["NOTIZ <NUMMER> <TEXT>", "eigene Notiz zur Person speichern (ohne Text: Notizen zeigen, ändern, löschen)"],
     ["PKZ <NUMMER>", "Personenkennzahl eines Treffers erklären und prüfen"],
@@ -2897,6 +2929,7 @@ function drucken(nr) {
 const befehle = [
   [/^(?:person|name)\s+suchen\s+im(?:\s+(.+))?$/i, m => imSuchen(m[1])],
   [/^(?:gesamt)?(?:an)?zahl(?:\s+(?:der\s+|aller\s+)?personen)?$/i, anzahl],
+  [/^(?:mehrfach|in mehreren listen)(?:\s+(.+))?$/i, m => mehrfach(m[1])],
   [/^(?:verfolgte|opfer)(?:\s+(.+))?$/i, m => verfolgte(m[1])],
   [/^im(?:\s+suchen)?(?:\s+(.+))?$/i, m => imSuchen(m[1])],
   [/^(?:person|name)\s+suchen(?:\s+(.+))?$/i, m => suchen(m[1])],
@@ -3013,7 +3046,7 @@ addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet 
 const WOERTER = ["organisation", "verfolgte", "anzahl", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
   "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "fälle", "objekte", "bunker", "ferienheime", "grenzschleusen", "danach", "partei", "mediathek", "sed", "kreisleitung", "haft", "gefängnisse", "haftanstalten", "akteneinsicht",
-  "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "dienstgrade", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
+  "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "mehrfach", "dienstgrade", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
   "merkmale", "namensliste", "abgleich", "umfeld", "ortsprofil", "auffällig", "verknüpfungen", "archive", "laufbahn", "geschichte", "quellen", "lebensdaten", "funde", "sterbedaten", "mappe", "mappen", "ablegen"];
 function abstand(a, b) {
   const d = [];
@@ -3159,7 +3192,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 01.01.27, 10:27", "dim");
+  zeile("STAND 01.01.27, 10:46", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
