@@ -706,7 +706,7 @@ const imAmt = jahr => a => a.von <= jahr && a.bis >= jahr;
 const kreisAmt = a => Object.assign(amtlich(a.slice(0, 7)), { kreis: a[0], zusatz: a[7], mitte: a[5] + a[6] });
 const kreisZeit = a => (a.zusatz ? a.zusatz + " " : "") + amtZeit(a);
 const kreisWahl = (a, vorn) => [(vorn || "") + a.name + ", " + kreisZeit(a), staatWahl(a)[1]];
-const kreisAemter = (r, ort) => (r.kreise || []).map(kreisAmt).filter(a => glatt(a.kreis) === glatt(ort) || glatt(a.kreis).startsWith(glatt(ort) + " ")).sort((a, b) => a.mitte - b.mitte);
+const kreisAemter = (r, ort) => (r.kreise || []).map(kreisAmt).filter(a => glatt(a.kreis) === glatt(ort) || glatt(a.kreis) === glatt("Berlin-" + ort) || glatt(a.kreis).startsWith(glatt(ort) + " ")).sort((a, b) => a.mitte - b.mitte);
 function kreisSpitze(r, ort, leiter) {
   const alle = kreisAemter(r, ort), sed = alle.filter(a => a.art === "SED"), rat = alle.filter(a => a.art === "RAT");
   if (!alle.length) return zeile("PARTEI UND STAAT IM KREIS: NOCH KEINE ANGABEN ERFASST.", "dim");
@@ -3501,7 +3501,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 01.01.27, 19:32", "dim");
+  zeile("STAND 01.01.27, 19:39", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
