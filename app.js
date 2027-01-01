@@ -95,7 +95,7 @@ function wahl(liste) {
 }
 const wieWeiter = liste => { zeile(""); zeile("WIE WEITER?  ZAHL EINGEBEN ODER ANTIPPEN", "dim"); wahl(liste); };
 function menue() {
-  const w = [["PERSONEN", [["PERSON SUCHEN", "PERSON SUCHEN"], ["VERFOLGTE UND OPFER", "VERFOLGTE"], ["MERKLISTE", "MERKLISTE"], ["ALLE NOTIZEN", "NOTIZEN"]]],
+  const w = [["PERSONEN", [["PERSON SUCHEN", "PERSON SUCHEN"], ["VERFOLGTE UND OPFER", "VERFOLGTE"], ["PARTEI UND STAAT", "STAAT"], ["MERKLISTE", "MERKLISTE"], ["ALLE NOTIZEN", "NOTIZEN"]]],
     ["RECHERCHE", [["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN MEHREREN LISTEN?", "MEHRFACH"], ["ORTSPROFIL", "ORTSPROFIL"], ["AUFFÄLLIGE EINTRÄGE", "AUFFÄLLIG"], ["VERKNÜPFUNGEN ZWISCHEN PERSONEN", "VERKNÜPFUNGEN"], ["RECHERCHE-MAPPEN", "MAPPEN"], ["UNBESTÄTIGTE FUNDE", "FUNDE"], ["QUELLEN", "QUELLEN"]]],
     ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["GESCHICHTE DER EINHEITEN", "GESCHICHTE ALLE"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"], ["ANZAHL PERSONEN", "ANZAHL PERSONEN"]]],
     ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["WAS DANACH GESCHAH", "DANACH"], ["DIE SED UND DAS MFS", "PARTEI"], ["CHRONIK DES MFS", "CHRONIK"], ["MEDIATHEK: FILME, FOTOS, DOKUMENTE", "MEDIATHEK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["OBJEKTE: ANSCHRIFTEN UND LEITER", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"]]],
@@ -440,7 +440,8 @@ function namensliste(gruppen, zahlen, titelzeilen, holen, folge) {
 // Angaben aus dem Blatt IM haben andere Spalten als die Mitarbeiterliste.
 const istIm = () => kopf.includes("Deckname");
 const istVerfolgt = () => kopf.includes("Schicksal");
-const fremd = () => istIm() || istVerfolgt();
+const istStaat = () => kopf.includes("Bereich") && kopf.includes("Amt");
+const fremd = () => istIm() || istVerfolgt() || istStaat();
 /** Person zur Nummer in der Liste. Danach gelten die Spalten ihres Blatts. */
 function nimmTreffer(n) {
   const s = treffer[n - 1];
@@ -450,6 +451,7 @@ function nimmTreffer(n) {
 /** In welcher Eigenschaft ist die Person erfasst? Steht groß über jeder Auskunft. */
 function status(s) {
   if (istVerfolgt()) return (/^(Todesopfer|Todesfall|Im Grenzdienst)/.test(feld(s, "Schicksal")) ? "" : "VERFOLGT: ") + feld(s, "Schicksal").toUpperCase();
+  if (istStaat()) return "PARTEI UND STAAT: " + feld(s, "Bereich").toUpperCase();
   if (istIm()) return "INOFFIZIELLER MITARBEITER (IM), LAUT REGISTRIERUNG";
   const nr = String(feld(s, "Diensteinheit-Nr.")), oibe = /OibE/i.test(feld(s, "Liste"));
   return istDynamo(nr) ? "IN DER MITARBEITERLISTE, SPORTVEREINIGUNG DYNAMO" : oibe ? "HAUPTAMTLICH, OFFIZIER IM BESONDEREN EINSATZ" : "HAUPTAMTLICHER MITARBEITER";
@@ -586,7 +588,7 @@ function abfrage(name, funktion = "webSuche", grenzen = {}) {
       zeile("Die Person ist in der Mitarbeiterliste nicht enthalten. Der Lebenslauf beruht auf veröffentlichten Quellen.", "dim");
       return wahl(fuehrung.sort((a, b) => nachNachname(a[0], b[0])).map(f => [f[0] + ", " + f[1], "BIOGRAFIE " + f[0]]));
     }
-    if (!r.gesamt && !im && w && w.ok && (treffer.length || w.faelle.length || fuehrung.length || w.verfolgte.gesamt || (w.im && w.im.gesamt))) {
+    if (!r.gesamt && !im && w && w.ok && (treffer.length || w.faelle.length || fuehrung.length || w.verfolgte.gesamt || (w.staat && w.staat.gesamt) || (w.im && w.im.gesamt))) {
       fuehrung.sort((a, b) => nachNachname(a[0], b[0])).forEach(f => lebenslaufKnopf(f[0], f[0] + ", " + f[1]));
       return zumEnde();
     }
@@ -610,7 +612,7 @@ function abfrage(name, funktion = "webSuche", grenzen = {}) {
    Ähnliche Schreibweisen stehen hinter einem Knopf, damit genaue Treffer oben bleiben. */
 const HOECHSTENS_GLEICH = 12;
 function weitereZeigen(name, r, w) {
-  if (!w || !w.ok) return zeile("IM UND VERFOLGTE KONNTEN NICHT GEPRÜFT WERDEN. BITTE DIE SUCHE WIEDERHOLEN.", "invers");
+  if (!w || !w.ok) return zeile("DIE WEITEREN LISTEN KONNTEN NICHT GEPRÜFT WERDEN. BITTE DIE SUCHE WIEDERHOLEN.", "invers");
   const alleIm = w.im || { gruppen: [], zahlen: [], gesamt: 0 }, v = w.verfolgte, genau = z => z[0] || 0,
     // Die vierte Gruppe trifft nur Decknamen, Dienststelle oder Führungsoffizier: Die gesuchte Person ist dort nicht als IM erfasst.
     nur = (x, von, bis) => ({ kopf: x.kopf, gruppen: x.gruppen.slice(von, bis), zahlen: x.zahlen.slice(von, bis), gesamt: x.zahlen.slice(von, bis).reduce((a, b) => a + b, 0) }), im = nur(alleIm, 0, 3), vorgang = nur(alleIm, 3, 4), opfer = w.faelle.filter(f => f[2] === "VERFOLGT"), andere = w.faelle.filter(f => f[2] !== "VERFOLGT");
@@ -618,6 +620,8 @@ function weitereZeigen(name, r, w) {
   stand("HAUPTAMTLICHE MITARBEITER", r.zahlen[0] || 0, r.gesamt);
   stand("INOFFIZIELLE MITARBEITER (IM)", genau(im.zahlen), im.gesamt);
   stand("VERFOLGTE UND OPFER", genau(v.zahlen) + opfer.length, v.gesamt + opfer.length);
+  const st = w.staat || { gruppen: [], zahlen: [], gesamt: 0 };
+  stand("PARTEI UND STAAT", genau(st.zahlen), st.gesamt);
   const spalten = kopf, teil = (ueber, x, titel, alle) => {
     const g = genau(x.zahlen), da = (x.gruppen[0] || []).length, zeigen = g > 0 && g <= HOECHSTENS_GLEICH && da === g;
     if (!x.gesamt) return;
@@ -633,21 +637,25 @@ function weitereZeigen(name, r, w) {
   }
   teil("VERFOLGTE UND OPFER", v, [], "VERFOLGTE ");
   if (opfer.length) { if (!v.gesamt) { zeile(""); zeile("VERFOLGTE UND OPFER", "invers"); } opfer.sort((a, b) => nachNachname(a[0], b[0])).forEach(f => lebenslaufKnopf(f[0], f[0] + ", " + f[1], null, "FÄLLE ")); }
+  teil("PARTEI UND STAAT", st, [], "STAAT ");
   if (andere.length) { zeile(""); zeile("BEKANNTE FÄLLE", "invers"); andere.sort((a, b) => nachNachname(a[0], b[0])).forEach(f => lebenslaufKnopf(f[0], f[0] + ", " + f[1] + (f[2] === "BEKANNTER FALL" ? "" : " (" + f[2] + ")"), null, "FÄLLE ")); }
 }
-/** Blatt Verfolgte: ohne Wort die Übersicht, sonst alle mit diesem Schicksal oder Namen. */
-function verfolgte(wort) {
-  server("webWeitere", [sitzung, wort || "", {}, "VERFOLGTE"], r => {
+/** Blatt Verfolgte oder Partei und Staat: ohne Wort die Übersicht, sonst alle dieser Gruppe oder dieses Namens; lange Gruppen laden nach. */
+const verfolgte = wort => personenblatt(wort, "VERFOLGTE", "VERFOLGTE UND OPFER", "VERFOLGTE", "Aus veröffentlichten Listen. Die Aufstellung ist nicht vollständig.", [["BEKANNTE FÄLLE", "FÄLLE"]]);
+const staat = wort => personenblatt(wort, "STAAT", "PARTEI UND STAAT", "STAAT", "Mitglieder der Parteien, Abgeordnete, Amtsträger und Opposition der DDR nach Wikidata. Nicht vollständig. Ein Eintrag belegt keine Verbindung zum Ministerium für Staatssicherheit.", [["DIE SED UND DAS MFS", "PARTEI"], ["WER STEHT IN MEHREREN LISTEN?", "MEHRFACH"]]);
+function personenblatt(wort, art, titel, ruf, hinweis, weiter) {
+  const hole = ab => [sitzung, wort || "", { ab: ab }, art];
+  server("webWeitere", hole(0), r => {
     if (!klappt(r)) return;
     linie();
     if (r.arten) {
-      zeile("VERFOLGTE UND OPFER: " + r.gesamt.toLocaleString("de-DE"), "invers");
-      zeile("Aus veröffentlichten Listen. Die Aufstellung ist nicht vollständig.", "dim");
-      return wahl([...r.arten.map(a => [a[0].toUpperCase() + ": " + a[1].toLocaleString("de-DE"), "VERFOLGTE " + a[0]]), ["BEKANNTE FÄLLE", "FÄLLE"]]);
+      zeile(titel + ": " + r.gesamt.toLocaleString("de-DE"), "invers");
+      zeile(hinweis, "dim");
+      return wahl([...r.arten.map(a => [a[0].toUpperCase() + ": " + a[1].toLocaleString("de-DE"), ruf + " " + a[0]]), ...weiter]);
     }
-    zeile("VERFOLGTE: " + (r.art || wort).toUpperCase() + "  -  " + r.gesamt.toLocaleString("de-DE"), "invers");
-    if (!r.gesamt) { zeile("KEIN EINTRAG."); return wieWeiter([["ÜBERSICHT", "VERFOLGTE"]]); }
-    personenZeigen(r, r.art ? [] : ["GENAUE TREFFER", "TEILTREFFER", "ÄHNLICHE SCHREIBWEISEN"], () => Promise.resolve(r));
+    zeile((art === "STAAT" ? titel : ruf) + ": " + (r.art || wort).toUpperCase() + "  -  " + r.gesamt.toLocaleString("de-DE"), "invers");
+    if (!r.gesamt) { zeile("KEIN EINTRAG."); return wieWeiter([["ÜBERSICHT", ruf]]); }
+    personenZeigen(r, r.art ? [] : ["GENAUE TREFFER", "TEILTREFFER", "ÄHNLICHE SCHREIBWEISEN"], ab => aufruf("webWeitere", hole(ab)));
   });
 }
 
@@ -1058,6 +1066,7 @@ function auskunft(nr) {
     ...(istIm() ? ["  " + (feld(s, "Quelle") ? "" : "ACHTUNG: OHNE QUELLE. ") + "Angabe aus dem eigenen Blatt IM, nicht amtlich bestätigt.",
       "  WICHTIG: Eine Registrierung belegt keine inoffizielle Mitarbeit. Erfassungen erfolgten auch ohne tatsächliche Zusammenarbeit oder bestanden nach Abbruch der Verbindung fort."] : []),
     ...(istVerfolgt() ? ["  Angaben aus veröffentlichter Quelle."] : []),
+    ...(istStaat() ? ["  WICHTIG: Der Eintrag belegt keine Verbindung zum Ministerium für Staatssicherheit. Angaben aus der freien Datenbank Wikidata, nicht amtlich."] : []),
     "  HINWEIS: Namensgleichheit ist kein Identitätsnachweis. Geburtsdatum und weitere Angaben sind zu prüfen.",
     ...(feld(s, "Wohnkreis um 1970") ? ["  WOHNKREIS: aus der PKZ abgeleitet, eigene Zuordnung, nicht amtlich."] : []),
     strich("═")
@@ -1093,6 +1102,7 @@ function auskunft(nr) {
 // Die sinnvollen nächsten Schritte zu einer Person
 function naechste(s, nr, mit) {
   if (istVerfolgt()) return wieWeiter([["GLEICHER NAME IN ALLEN LISTEN", "PERSON SUCHEN " + [feld(s, "Name"), feld(s, "Vorname")].join(" ").trim()], ["VERFOLGTE: " + feld(s, "Schicksal").toUpperCase(), "VERFOLGTE " + feld(s, "Schicksal")], ["DRUCKEN", "DRUCKEN"], ["NOTIZEN ANSEHEN UND ÄNDERN", "NOTIZ " + nr]]);
+  if (istStaat()) return wieWeiter([["GLEICHER NAME IN ALLEN LISTEN", "PERSON SUCHEN " + [feld(s, "Name"), feld(s, "Vorname")].join(" ").trim()], [feld(s, "Bereich").toUpperCase(), "STAAT " + feld(s, "Bereich")], ["DRUCKEN", "DRUCKEN"], ["NOTIZEN ANSEHEN UND ÄNDERN", "NOTIZ " + nr]]);
   if (istIm()) return wieWeiter([["GLEICHER NAME IN ALLEN LISTEN", "PERSON SUCHEN " + [feld(s, "Name"), feld(s, "Vorname")].join(" ").trim()], ["DRUCKEN", "DRUCKEN"], ["IN EINE MAPPE LEGEN", "ABLEGEN " + nr], ["NOTIZEN ANSEHEN UND ÄNDERN", "NOTIZ " + nr]]);
   const einheitNr = String(feld(s, "Diensteinheit-Nr.")).replace(/\D/g, "");
   wieWeiter([mit === "AKTE" ? ["AKTE: PERSON UND DIENSTEINHEIT", "AKTE " + nr] : ["AUSKUNFT ZUR PERSON", "AUSKUNFT " + nr],
@@ -1779,7 +1789,7 @@ function anzahl() {
     r.teile.forEach(([text, n]) => zeile("  " + fuellen(text, 34, 30) + z(n).padStart(breite), n ? "" : "dim"));
     zeile("");
     zeile("Jede Person zählt einmal. " + z(r.doppelt) + " doppelte Einträge der Mitarbeiterliste sind abgezogen, ebenso Personen, die in mehreren Listen stehen.", "dim");
-    wieWeiter([["WER STEHT IN MEHREREN LISTEN?", "MEHRFACH"], ["PERSON SUCHEN", "PERSON SUCHEN"], ["STATISTIK DER MITARBEITERLISTE", "STATISTIK"], ["VERFOLGTE UND OPFER", "VERFOLGTE"]]);
+    wieWeiter([["WER STEHT IN MEHREREN LISTEN?", "MEHRFACH"], ["PERSON SUCHEN", "PERSON SUCHEN"], ["STATISTIK DER MITARBEITERLISTE", "STATISTIK"], ["VERFOLGTE UND OPFER", "VERFOLGTE"], ["PARTEI UND STAAT", "STAAT"]]);
   });
 }
 
@@ -2783,7 +2793,7 @@ function mappen(wohin) {
 function ablegen(n) {
   const s = treffernummer(n);
   if (!s) return;
-  if (istVerfolgt()) return zeile("IN MAPPEN KOMMEN NUR MITARBEITER UND IM.");
+  if (istVerfolgt() || istStaat()) return zeile("IN MAPPEN KOMMEN NUR MITARBEITER UND IM.");
   const im = istIm() || !!feld(s, "Angaben aus dem Blatt IM");
   const text = !im ? "" : feld(s, "Angaben aus dem Blatt IM") || ["Deckname", "Kategorie", "Diensteinheit", "Zeitraum", "Ort", "Quelle"].filter(k => feld(s, k)).map(k => k + ": " + feld(s, k)).join(", ").slice(0, 480);
   const daten = { person: person(s), im: im, text: text }, name = titel(s);
@@ -2849,10 +2859,11 @@ function hilfe() {
   [["MENÜ", "Übersicht aller Themen zum Auswählen"],
     ["ENTER", "eine Bildschirmseite weiter (auch: WEITER)"],
     ["ZURÜCK", "vorige Seite (auch: Z oder ESC)"],
-    ["PERSON SUCHEN <NAME>", "in allen Listen suchen: Hauptamtliche, IM, Verfolgte; z. B. PERSON SUCHEN MEIER, HANS"],
+    ["PERSON SUCHEN <NAME>", "in allen Listen suchen: Hauptamtliche, IM, Verfolgte, Partei und Staat; z. B. PERSON SUCHEN MEIER, HANS"],
     ["NAME SUCHEN <NAME> <JAHR>", "eingrenzen, auch mit 12.03.1950"],
     ["PERSON SUCHEN IM <NAME>", "im Blatt IM suchen, auch nach Deckname, Dienststelle oder Führungsoffizier (auch: IM SUCHEN)"],
     ["VERFOLGTE", "Verfolgte und Opfer aus veröffentlichten Listen (auch: VERFOLGTE <NAME>)"],
+    ["STAAT", "Personen aus Parteien, Volkskammer, Staatsapparat und Opposition (auch: STAAT <NAME>)"],
     ["EINGRENZEN", "Treffer nach Stadt oder Jahrgang eingrenzen (zurück: EINGRENZEN AUFHEBEN)"],
     ["EINGRENZEN HALLE 1950-1960", "beides in einem Schritt, auch einzeln möglich"],
     ["FILTER", "alle Orte und Altersgruppen der Suche mit Trefferzahlen (aufheben: FILTER AUS)"],
@@ -2931,6 +2942,7 @@ const befehle = [
   [/^(?:gesamt)?(?:an)?zahl(?:\s+(?:der\s+|aller\s+)?personen)?$/i, anzahl],
   [/^(?:mehrfach|in mehreren listen)(?:\s+(.+))?$/i, m => mehrfach(m[1])],
   [/^(?:verfolgte|opfer)(?:\s+(.+))?$/i, m => verfolgte(m[1])],
+  [/^(?:partei und staat|staat)(?:\s+(.+))?$/i, m => staat(m[1])],
   [/^im(?:\s+suchen)?(?:\s+(.+))?$/i, m => imSuchen(m[1])],
   [/^(?:person|name)\s+suchen(?:\s+(.+))?$/i, m => suchen(m[1])],
   [/^(?:eingrenzen|eingrenzung|filter)\s+(?:aus|aufheben)$/i, () => (gefunden() ? enger() : eingrenzen())],
@@ -3043,7 +3055,7 @@ $("mehr").onclick = blaettern;
 addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet && seiten.length) zurueck(); });
 
 // Bei Tippfehlern im ersten Wort nachfragen (vertauschte, fehlende, falsche Buchstaben).
-const WOERTER = ["organisation", "verfolgte", "anzahl", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
+const WOERTER = ["organisation", "verfolgte", "staat", "anzahl", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
   "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "fälle", "objekte", "bunker", "ferienheime", "grenzschleusen", "danach", "partei", "mediathek", "sed", "kreisleitung", "haft", "gefängnisse", "haftanstalten", "akteneinsicht",
   "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "mehrfach", "dienstgrade", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
@@ -3192,7 +3204,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 01.01.27, 10:49", "dim");
+  zeile("STAND 01.01.27, 11:09", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
