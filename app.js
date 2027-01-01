@@ -96,9 +96,9 @@ function wahl(liste) {
 }
 const wieWeiter = liste => { zeile(""); zeile("WIE WEITER?  ZAHL EINGEBEN ODER ANTIPPEN", "dim"); wahl(liste); };
 function menue() {
-  const w = [["PERSONEN", [["PERSON SUCHEN", "PERSON SUCHEN"], ["VERFOLGTE UND OPFER", "VERFOLGTE"], ["PARTEI UND STAAT", "STAAT"], ["MERKLISTE", "MERKLISTE"], ["ALLE NOTIZEN", "NOTIZEN"]]],
+  const w = [["PERSONEN", [["PERSON SUCHEN", "PERSON SUCHEN"], ["VERFOLGTE UND OPFER", "VERFOLGTE"], ["VERFAHREN GEGEN GRUPPEN", "VERFAHREN"], ["PARTEI UND STAAT", "STAAT"], ["MERKLISTE", "MERKLISTE"], ["ALLE NOTIZEN", "NOTIZEN"]]],
     ["RECHERCHE", [["BEZIEHUNGSNETZ EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; netz(); }], ["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN MEHREREN LISTEN?", "MEHRFACH"], ["ORTSPROFIL", "ORTSPROFIL"], ["AUFFÄLLIGE EINTRÄGE", "AUFFÄLLIG"], ["VERKNÜPFUNGEN ZWISCHEN PERSONEN", "VERKNÜPFUNGEN"], ["RECHERCHE-MAPPEN", "MAPPEN"], ["UNBESTÄTIGTE FUNDE", "FUNDE"], ["QUELLEN", "QUELLEN"]]],
-    ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["GESCHICHTE DER EINHEITEN", "GESCHICHTE ALLE"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"], ["ANZAHL PERSONEN", "ANZAHL PERSONEN"], ["HERKUNFT DER MITARBEITERLISTE", "LISTE"], ["WER IN DER LISTE FEHLT", "LÜCKEN"]]],
+    ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["GESCHICHTE DER EINHEITEN", "GESCHICHTE ALLE"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["PROFIL: EINHEITEN IM VERGLEICH", "PROFIL"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"], ["ANZAHL PERSONEN", "ANZAHL PERSONEN"], ["HERKUNFT DER MITARBEITERLISTE", "LISTE"], ["WER IN DER LISTE FEHLT", "LÜCKEN"]]],
     ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["WAS DANACH GESCHAH", "DANACH"], ["DIE SED UND DAS MFS", "PARTEI"], ["KARTE DER BEZIRKE UND KREISE", "KARTE"], ["FÜHRUNG DER BEZIRKE", "FÜHRUNG"], ["ZEITSTRAHL DER AMTSZEITEN", "ZEITSTRAHL"], ["STICHTAG: EIN JAHR IM QUERSCHNITT", "STICHTAG"], ["CHRONIK DES MFS", "CHRONIK"], ["MEDIATHEK: FILME, FOTOS, DOKUMENTE", "MEDIATHEK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["OBJEKTE: ANSCHRIFTEN UND LEITER", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"]]],
     ["BEDIENUNG", [["ALLE BEFEHLE", "HILFE"]]]];
   w.forEach(([kopfzeile, liste]) => { zeile(""); zeile(kopfzeile, "dim"); wahl(liste); });
@@ -643,7 +643,7 @@ function weitereZeigen(name, r, w) {
   if (andere.length) { zeile(""); zeile("BEKANNTE FÄLLE", "invers"); andere.sort((a, b) => nachNachname(a[0], b[0])).forEach(f => lebenslaufKnopf(f[0], f[0] + ", " + f[1] + (f[2] === "BEKANNTER FALL" ? "" : " (" + f[2] + ")"), null, "FÄLLE ")); }
 }
 /** Blatt Verfolgte oder Partei und Staat: ohne Wort die Übersicht, sonst alle dieser Gruppe oder dieses Namens; lange Gruppen laden nach. */
-const verfolgte = wort => personenblatt(wort, "VERFOLGTE", "VERFOLGTE UND OPFER", "VERFOLGTE", "Aus veröffentlichten Listen. Die Aufstellung ist nicht vollständig.", [["BEKANNTE FÄLLE", "FÄLLE"]]);
+const verfolgte = wort => personenblatt(wort, "VERFOLGTE", "VERFOLGTE UND OPFER", "VERFOLGTE", "Aus veröffentlichten Listen. Die Aufstellung ist nicht vollständig.", [["VERFAHREN GEGEN GRUPPEN", "VERFAHREN"], ["BEKANNTE FÄLLE", "FÄLLE"]]);
 const staat = wort => personenblatt(wort, "STAAT", "PARTEI UND STAAT", "STAAT", "Mitglieder der Parteien, Abgeordnete, Amtsträger und Opposition der DDR nach Wikidata und Wikipedia. Nicht vollständig. Ein Eintrag belegt keine Verbindung zum Ministerium für Staatssicherheit, sofern dieses nicht selbst genannt ist.", [["FÜHRUNG DER BEZIRKE", "FÜHRUNG"], ["DIE SED UND DAS MFS", "PARTEI"], ["WER STEHT IN MEHREREN LISTEN?", "MEHRFACH"]]);
 function personenblatt(wort, art, titel, ruf, hinweis, weiter) {
   const hole = ab => [sitzung, wort || "", { ab: ab }, art];
@@ -676,6 +676,51 @@ function verfolgteTag(tag) {
     zeile("Dasselbe Datum kann auf ein gemeinsames Verfahren hinweisen. Belegt ist es damit nicht.", "dim");
     personenZeigen(r, ["AN DIESEM TAG VERURTEILT", "AN DIESEM TAG HINGERICHTET", ""], ab => aufruf("webWeitere", hole(ab)));
   });
+}
+/* Mutmaßlich gemeinsame Verfahren: Der Rechner verbindet Verfolgte desselben Tages nur, wenn ein weiteres Merkmal übereinstimmt. */
+const VERFAHREN_TEXT = "Grundlage: derselbe Tag des Urteils oder der Hinrichtung und ein weiteres gemeinsames Merkmal: Vorwurf der Gruppenbildung vor demselben Gericht, Festnahme am selben Ort zur selben Zeit, gleicher kleiner Ort oder Festnahme in derselben Woche mit gleichen Vorwürfen. Schluss, kein Beleg.";
+const verfahrenTitel = (art, gericht) => (art === "URTEIL" ? "URTEIL" : "HINRICHTUNG") + (gericht ? ", " + gericht.toUpperCase() : "");
+function verfahren(text) {
+  const t = (text || "").trim();
+  if (t && !/^(\d{4}|\d\d\.\d\d\.\d{4})$/.test(t)) return zeile("BITTE SO:  VERFAHREN  ODER  VERFAHREN 1951  ODER  VERFAHREN 18.10.1951");
+  server("webWeitere", [sitzung, t, {}, "VERFAHREN"], r => {
+    if (!klappt(r)) return;
+    linie();
+    zeile("MUTMASSLICH GEMEINSAME VERFAHREN" + (t ? ": " + t : ""), "invers");
+    const leer = () => { zeile("KEINE GRUPPE ERKENNBAR."); wieWeiter([...(t.length === 10 ? [["ALLE VERFOLGTEN DIESES TAGES", "VERFOLGTE TAG " + t]] : []), ["ALLE VERFAHREN", "VERFAHREN"]]); };
+    if (r.jahre) {
+      if (!r.gesamt) { zeile("KEINE GRUPPE ERKENNBAR."); return wieWeiter([["VERFOLGTE UND OPFER", "VERFOLGTE"]]); }
+      zeile(r.gesamt.toLocaleString("de-DE") + " GRUPPEN MIT ZUSAMMEN " + r.personen.toLocaleString("de-DE") + " PERSONEN");
+      zeile(VERFAHREN_TEXT, "dim");
+      zeile("");
+      sortiert("JAHR");
+      return wahl(r.jahre.map(j => [j[0] + ": " + j[1] + (j[1] === 1 ? " GRUPPE, " : " GRUPPEN, ") + j[2] + " PERSONEN", "VERFAHREN " + j[0]]));
+    }
+    if (r.liste) {
+      if (!r.liste.length) return leer();
+      sortiert("DATUM");
+      wahl(r.liste.map(g => [g[0] + "  " + verfahrenTitel(g[1], g[2]) + ": " + g[3] + " PERSONEN" + (g[1] === "URTEIL" && g[4] ? ", " + g[4] + " HINGERICHTET" : ""), "VERFAHREN " + g[0]]));
+      zeile("");
+      return wahl([["ALLE JAHRE", "VERFAHREN"]]);
+    }
+    if (!r.gesamt) return leer();
+    zeile(VERFAHREN_TEXT, "dim");
+    if (r.zahlen.some(n => n > 12)) zeile("Bei mehr als zwölf Personen sind auch mehrere Verfahren am selben Tag möglich.", "dim");
+    r.gruppen.forEach((g, i) => g.forEach((s, k) => { s.zusatz = r.gruende[i][k]; }));
+    personenZeigen(r, r.titel.map((x, i) => (r.titel.length > 1 ? "GRUPPE " + (i + 1) + ": " : "") + verfahrenTitel(x[0], x[1])), () => Promise.resolve({ ok: true, personen: [] }));
+    wieWeiter([["ALLE VERFOLGTEN DIESES TAGES", "VERFOLGTE TAG " + t], ["VERFAHREN IM JAHR " + t.slice(-4), "VERFAHREN " + t.slice(-4)], ["ALLE VERFAHREN", "VERFAHREN"]]);
+  });
+}
+/** Ergänzt die Auskunft zu einer verfolgten Person um die Gruppe, in der sie mutmaßlich vor Gericht stand. */
+function verfahrenZu(s, block) {
+  aufruf("webWeitere", [sitzung, "", { wer: [feld(s, "Name"), feld(s, "Vorname"), feld(s, "Geburtsdatum")].map(String) }, "VERFAHREN"]).then(r => {
+    if (!r.ok || !r.mit.length || !block.isConnected) return;
+    const neu = satz => { const d = document.createElement("div"); d.textContent = satz; einzug(d, satz); return d; }, rest = r.mit.length - 8;
+    block.lastChild.before(neu(" "), neu("  MUTMASSLICH GEMEINSAMES VERFAHREN (SCHLUSS, KEIN BELEG)"), neu("  " + fuellen(r.art, 14, 14) + r.tag + (r.gericht ? ", " + r.gericht : "")),
+      neu("  " + fuellen("MIT", 14, 14) + r.mit.slice(0, 8).map(x => (x[1] + " " + x[0]).trim()).join(", ") + (rest > 0 ? " und " + rest + " weiteren" : "")), neu("  " + fuellen("GRUNDLAGE", 14, 14) + "derselbe Tag; " + r.gruende.join("; ")));
+    lebenslaufKnopf(r.tag, "GRUPPE ANZEIGEN (" + (r.mit.length + 1) + " PERSONEN)", block, "VERFAHREN ");
+    leiste();
+  }, () => {});
 }
 /** Knöpfe zu den Tagen einer verfolgten Person. */
 function tageZu(s) {
@@ -1401,6 +1446,24 @@ function spurSchluesse(spur, l, jahr) {
   if (spur.widerspruch.length) z.push("  - WIDERSPRUCH ZWISCHEN DEN QUELLEN: " + spur.widerspruch.join("; ") + ". Eine Verwechslung mit einer Person gleichen Namens ist zu prüfen.");
   return z;
 }
+/** Herausgeber einer Quellenangabe: Wikipedia und Wikidata gelten zusammen als eine Quelle, „dort nach …“ ist keine weitere. */
+const herausgeber = text => [...new Set(String(text).split("; ").filter(q => q.trim() && !/^dort nach /.test(q)).map(q => (/^Wiki(pedia|data)\b/.test(q.trim()) ? "Wikipedia und Wikidata" : q.split(",")[0].trim())))];
+/** Wie gut ist der Eintrag gesichert? Ein Wort und die Grundlage dazu. Nur mögliche Zuordnungen zählen nicht als Quelle. */
+function beleglage(s, r, notizen) {
+  const stufe = n => (n > 2 ? "MEHRFACH BELEGT" : n === 2 ? "ZWEIFACH BELEGT" : n ? "EINFACH BELEGT" : "OHNE QUELLE"), quellen = n => n + (n === 1 ? " Quelle" : " Quellen"), tag = /^\d\d\.\d\d\.\d{4}$/.test(String(feld(s, "Geburtsdatum")));
+  const ohneTag = tag ? "" : " Ohne volles Geburtsdatum, Verwechslung mit Namensgleichen möglich.";
+  if (fremd()) {
+    const q = herausgeber(feld(s, "Quelle") || "");
+    return "  BELEGLAGE: " + stufe(q.length) + ". " + (q.length ? quellen(q.length) + ": " + q.join("; ") + "." : "Der Eintrag nennt keine Quelle.") + (istIm() && /unbekannt/i.test(String(feld(s, "Name"))) ? "" : ohneTag);
+  }
+  const funde = (notizen || []).map(n => String(n[1]).match(/^[^:]{1,40}: ([^]*?)\.? UNBESTÄTIGT, Quelle: ([^]*)$/)).filter(Boolean), moeglich = funde.filter(f => /Zuordnung möglich/.test(f[1])).length, sicher = funde.filter(f => !/Zuordnung möglich/.test(f[1]));
+  const listen = new Set((r.gleich || []).map(g => (/^OibE/.test(g[1]) ? "OibE-Liste" : g[1] ? "Mitarbeiterliste" : "")).filter(Boolean)), q = [...new Set([].concat(...sicher.map(f => herausgeber(f[2]))))];
+  if (!listen.size) listen.add("Mitarbeiterliste");
+  const streit = (notizen && notizen.spur && notizen.spur.widerspruch.length) || 0, wohl = sicher.filter(f => /Zuordnung wahrscheinlich/.test(f[1])).length;
+  return "  BELEGLAGE: " + (streit ? "WIDERSPRÜCHLICH" : stufe(listen.size + q.length)) + ". " + [...listen].join(" und ") + (q.length ? ", dazu " + quellen(q.length) + ": " + q.join("; ") : ", keine weitere Quelle") + "."
+    + (streit ? " Die Quellen widersprechen einander, siehe Erkenntnisse." : "") + (wohl ? " " + wohl + (wohl === 1 ? " Fund ist" : " Funde sind") + " nur wahrscheinlich zugeordnet." : "") + (moeglich ? " " + moeglich + (moeglich === 1 ? " weiterer Fund ist" : " weitere Funde sind") + " nur möglich und hier nicht mitgezählt." : "")
+    + (r.namensvettern ? " Namensgleiche in der Liste: " + r.namensvettern + "." : "") + ohneTag;
+}
 function erkenntnisse(s, v, r, spur) {
   const tag = String(feld(s, "Geburtsdatum")), jahr = /^\d\d\.\d\d\.\d{4}$/.test(tag) ? Number(tag.slice(-4)) : 0, l = laufbahnRechnen(s), z = [];
   const nr = String(feld(s, "Diensteinheit-Nr.")).replace(/\D/g, "") || (v && v.einheit) || "", oibe = v && v.oibe, reg = (v && v.reg) || "";
@@ -1519,6 +1582,7 @@ function auskunft(nr) {
     "  " + status(s),
     strich("═"),
     ...(kurz ? ["  KURZ GESAGT", strich("─")] : []),
+    ...(kurz ? [] : [beleglage(s, {}, [])]),
     angaben(s, [], "  "),
     ...(einheitName(feld(s, "Diensteinheit-Nr.")) ? ["  " + fuellen("EINHEIT (SCHLÜSSEL)", 26, 22) + einheitGanz(feld(s, "Diensteinheit-Nr."))] : []),
     strich("─"),
@@ -1538,7 +1602,7 @@ function auskunft(nr) {
   const stationen = lebensweg(s).length ? stationenZeigen(s, block) : null, notizen = notizenZeigen(s, block), spalten = kopf;
   if (kurz) {
     const kinder = [...block.children], oben = kinder.find(e => e.textContent === "  KURZ GESAGT"), unten = nachProbe;
-    let r = vorab(s), n = [], alt = [];
+    let r = vorab(s), n = [], alt = [], bereit = 0; // die Beleglage erst, wenn beide Antworten da sind
     const zeigen = () => {
       if (!sitzung) return;
       // Inzwischen kann eine andere Suche mit anderen Spalten offen sein.
@@ -1546,7 +1610,7 @@ function auskunft(nr) {
       kopf = spalten;
       try {
         const neu = (satz, klasse) => { const d = document.createElement("div"); d.textContent = satz; klasse ? d.className = klasse : einzug(d, satz); return d; };
-        const e = erkenntnisse(s, r.vergleich, r, n.spur), vorn = kurzbericht(s, r, n).map(satz => neu(satz, "absatz")), hinten = (e.length ? [...e, strich("─")] : []).map(satz => neu(satz));
+        const e = erkenntnisse(s, r.vergleich, r, n.spur), vorn = [...(bereit > 1 ? [neu(beleglage(s, r, n))] : []), ...kurzbericht(s, r, n).map(satz => neu(satz, "absatz"))], hinten = (e.length ? [...e, strich("─")] : []).map(satz => neu(satz));
         alt.forEach(d => d.remove());
         oben.after(...vorn);
         unten.after(...hinten);
@@ -1555,10 +1619,10 @@ function auskunft(nr) {
       leiste();
     };
     zeigen();
-    stationen.then(antwort => { r = antwort || Object.assign(r, { ohne: true }); if (r.biografie) lebenslaufKnopf(r.biografie, "LEBENSLAUF: " + r.biografie, block); (r.weitere || []).forEach(x => lebenslaufKnopf(["Name", "Vorname", "Geburtsdatum"].map(k => s[spalten.indexOf(k)]).join(" "), x[0].toUpperCase() + (x[3] ? ", GESTORBEN " + x[3] : ": AUCH DORT ERFASST"), block, x[0] === "Verfolgte" ? "VERFOLGTE " : "STAAT ")); const chef = leitetHier(r, String(s[spalten.indexOf("Diensteinheit-Nr.")] || "").replace(/\D/g, "") || (r.vergleich || {}).einheit || ""); if (chef) lebenslaufKnopf(chef.stelle, "DIENSTSTELLE: " + chef.stelle, block, "KREIS "); zeigen(); });
-    notizen.then(antwort => { n = antwort; if (n.some(z => /als Führungsoffizier bei/.test(z[1]))) lebenslaufKnopf(feld(s, "Name") || String(s[spalten.indexOf("Name")]), "VORGÄNGE DIESES FÜHRUNGSOFFIZIERS", block, "PERSON SUCHEN IM "); if (n.spur) lebenslaufKnopf(String(nr), "VERKNÜPFUNGEN ZU ANDEREN PERSONEN", block, "VERKNÜPFUNGEN "); if (n.length) zeigen(); });
+    stationen.then(antwort => { bereit++; r = antwort || Object.assign(r, { ohne: true }); if (r.biografie) lebenslaufKnopf(r.biografie, "LEBENSLAUF: " + r.biografie, block); (r.weitere || []).forEach(x => lebenslaufKnopf(["Name", "Vorname", "Geburtsdatum"].map(k => s[spalten.indexOf(k)]).join(" "), x[0].toUpperCase() + (x[3] ? ", GESTORBEN " + x[3] : ": AUCH DORT ERFASST"), block, x[0] === "Verfolgte" ? "VERFOLGTE " : "STAAT ")); const chef = leitetHier(r, String(s[spalten.indexOf("Diensteinheit-Nr.")] || "").replace(/\D/g, "") || (r.vergleich || {}).einheit || ""); if (chef) lebenslaufKnopf(chef.stelle, "DIENSTSTELLE: " + chef.stelle, block, "KREIS "); zeigen(); });
+    notizen.then(antwort => { bereit++; n = antwort; if (n.some(z => /als Führungsoffizier bei/.test(z[1]))) lebenslaufKnopf(feld(s, "Name") || String(s[spalten.indexOf("Name")]), "VORGÄNGE DIESES FÜHRUNGSOFFIZIERS", block, "PERSON SUCHEN IM "); if (n.spur) lebenslaufKnopf(String(nr), "VERKNÜPFUNGEN ZU ANDEREN PERSONEN", block, "VERKNÜPFUNGEN "); zeigen(); });
   }
-  if (istVerfolgt()) zustaendigkeit(s, block);
+  if (istVerfolgt()) { verfahrenZu(s, block); zustaendigkeit(s, block); }
   letzte = nr;
   naechste(s, nr, "AKTE");
 }
@@ -1826,7 +1890,7 @@ function einheit(nr, dann) {
       auswahl = [];
       linkKnoepfe(findbuecher(r.nr));
     }
-    if (r.nr && !dann) wieWeiter([["AUFGABEN, LEITUNG, GLIEDERUNG", "ORGANISATION " + punkte(r.nr)]]
+    if (r.nr && !dann) wieWeiter([["AUFGABEN, LEITUNG, GLIEDERUNG", "ORGANISATION " + punkte(r.nr)], ["PROFIL: VERGLEICH MIT DEM GANZEN MFS", "PROFIL " + punkte(r.nr)]]
       .concat(r.nr.length === 6 ? [["NAMEN DIESER EINHEIT", "MITGLIEDER " + punkte(r.nr)]] : [], querZu(r.nr)));
     if (dann) dann();
     zumEnde();
@@ -2239,6 +2303,72 @@ function statistik() {
       r.betraege.forEach(([k, mittel]) => zeile("  " + fuellen((punkte(k) + " " + einheitName(k)).slice(0, schmal() ? 34 : 46), 48, 36) + mittel.toLocaleString("de-DE")));
       zeile("Nur Einheiten mit mindestens 50 Beträgen. Die genaue Bedeutung des Betrages geht aus der Liste nicht hervor.", "dim");
     }
+  });
+}
+
+/* Profil der Diensteinheiten. Spalten der Antwort: Nummer, Einträge, Alter, Frauen in %, Betrag, Verhältnis zu Gleichaltrigen. */
+const prozent = (n, stellen = 0) => n.toLocaleString("de-DE", { minimumFractionDigits: stellen, maximumFractionDigits: stellen }) + " %", abweichung = v => (v >= 1 ? "+" : "-") + prozent(Math.abs(v - 1) * 100, 1);
+const PROFILE = [["ALTER", 2, "MITTLERES ALTER 1989", "ÄLTESTE ZUERST", v => v.toLocaleString("de-DE", { minimumFractionDigits: 1 }) + " JAHRE"], ["FRAUEN", 3, "FRAUENANTEIL", "HÖCHSTER ANTEIL ZUERST", v => prozent(v, 1)],
+  ["VERGÜTUNG", 5, "VERGÜTUNG IM ALTERSVERGLEICH", "HÖCHSTE ZUERST", abweichung]];
+const PROFIL_TEXT = "Mittlerer Wert (Median) aus der Mitarbeiterliste von 1989, nur Einheiten ab 50 Einträgen. Offiziere im besonderen Einsatz sind nicht enthalten.";
+const PROFIL_ALTER = "Vergütung im Altersvergleich: Abweichung vom mittleren Betrag des gleichen Geburtsjahrgangs in der ganzen Liste. So zählt nicht, dass Ältere ohnehin mehr erhielten. Zulagen und Dienstgrade sind nicht getrennt erfasst.";
+const profilName = k => {
+  const l = Object.keys(LEITUNG).filter(n => n.indexOf(k) === 0);
+  return einheitName(k) || (k === "30" ? "SV Dynamo" : k === "9999" ? "Leitung des MfS" : l.length === 1 ? LEITUNG[l[0]] : "Nummer " + punkte(k) + " (ungeklärt)");
+};
+function profil(text) {
+  const wort = (text || "").trim().toUpperCase(), nr = wort.replace(/\D/g, ""), art = PROFILE.find(x => glatt(x[0]) === glatt(wort));
+  if (wort && !art && nr.length < 2) return zeile("BITTE SO:  PROFIL  ODER  PROFIL ALTER  ODER  PROFIL 99 02");
+  server("webStatistik", [sitzung, "PROFIL", nr], r => {
+    if (!klappt(r)) return;
+    const alle = r.einheiten, gesamt = ["", ...r.gesamt], mit = i => alle.filter(x => x[i]).sort((a, b) => b[i] - a[i] || a[0].localeCompare(b[0]));
+    linie();
+    if (art) {
+      zeile("DIENSTEINHEITEN: " + art[2], "invers");
+      zeile(PROFIL_TEXT, "dim");
+      if (art[1] === 5) zeile(PROFIL_ALTER, "dim"); else zeile("GANZE LISTE: " + art[4](gesamt[art[1]]));
+      sortiert(art[3]);
+      wahl(mit(art[1]).map(x => [art[4](x[art[1]]).padStart(art[1] === 2 ? 11 : 8) + "  " + profilName(x[0]), "PROFIL " + punkte(x[0])]));
+      zeile("");
+      return wahl([["ÜBERSICHT", "PROFIL"]]);
+    }
+    if (nr) {
+      const k = nr[0] === "9" ? nr.slice(0, 4) : nr.slice(0, 2), x = alle.find(y => y[0] === k);
+      if (!x) { zeile("ZU WENIGE EINTRÄGE FÜR EIN PROFIL: " + punkte(k)); return wieWeiter([["ALLE PROFILE", "PROFIL"]]); }
+      const platz = i => "Platz " + (1 + alle.filter(y => y[i] > x[i]).length) + " von " + alle.filter(y => y[i]).length, betrag = v => (v ? v.toLocaleString("de-DE") + " Mark" : "zu wenige Angaben");
+      zeile("PROFIL: " + profilName(k), "invers");
+      if (nr.length > k.length) zeile("Gerechnet wird mit der ganzen übergeordneten Einheit " + punkte(k) + ".", "dim");
+      zeile(fuellen("EINTRÄGE", 32, 24) + x[1].toLocaleString("de-DE"));
+      const teil = (name, eigen, ganz, rang) => { zeile(""); zeile(name); zeile("  " + fuellen("DIESE EINHEIT", 30, 22) + eigen); if (ganz) zeile("  " + fuellen("GANZES MFS", 30, 22) + ganz); if (rang) zeile("  " + fuellen("RANG", 30, 22) + rang); };
+      teil("MITTLERES ALTER 1989", PROFILE[0][4](x[2]), PROFILE[0][4](gesamt[2]), platz(2) + ", älteste zuerst");
+      teil("FRAUENANTEIL", prozent(x[3], 1), prozent(gesamt[3], 1), platz(3));
+      teil("VERGÜTUNG IM MITTEL", betrag(x[4]), betrag(gesamt[4]), x[4] ? platz(4) : "");
+      if (x[5]) teil("VERGÜTUNG IM ALTERSVERGLEICH", abweichung(x[5]), "", platz(5));
+      const s = [], unter = x[2] - gesamt[2];
+      if (Math.abs(unter) >= 4) s.push("Die Einheit war deutlich " + (unter > 0 ? "älter" : "jünger") + " besetzt als das MfS insgesamt.");
+      if (x[3] >= gesamt[3] * 1.5) s.push("Der Frauenanteil liegt weit über dem Durchschnitt. Dies spricht für viele Stellen in Verwaltung, Auswertung oder Versorgung.");
+      if (x[5] >= 1.08) s.push("Auch gegenüber Gleichaltrigen wurde überdurchschnittlich gezahlt. In Betracht kommen höhere Dienstgrade oder Zulagen.");
+      if (x[5] && x[5] <= 0.95) s.push("Auch gegenüber Gleichaltrigen wurde unterdurchschnittlich gezahlt.");
+      if (s.length) { zeile(""); zeile("ERKENNTNISSE (SCHLUSS, KEIN BELEG)"); s.forEach(y => zeile("  - " + y)); }
+      zeile("");
+      zeile(PROFIL_TEXT, "dim");
+      if (x[5]) zeile(PROFIL_ALTER, "dim");
+      return wieWeiter([["ZAHLEN ZUR EINHEIT", "EINHEIT " + punkte(k)], ["AUFGABEN, LEITUNG, GLIEDERUNG", "ORGANISATION " + punkte(k)], ["ALLE PROFILE", "PROFIL"]]);
+    }
+    zeile("PROFIL DER DIENSTEINHEITEN", "invers");
+    zeile(alle.length + " EINHEITEN IM VERGLEICH", "dim");
+    PROFILE.forEach(([, i, name, , zeige]) => {
+      const l = mit(i);
+      if (!l.length) return;
+      zeile(""); zeile(name);
+      zeile("  " + fuellen("HÖCHSTER WERT", 22, 16) + zeige(l[0][i]) + ", " + profilName(l[0][0]));
+      zeile("  " + fuellen("NIEDRIGSTER", 22, 16) + zeige(l[l.length - 1][i]) + ", " + profilName(l[l.length - 1][0]));
+      if (i !== 5) zeile("  " + fuellen("GANZES MFS", 22, 16) + zeige(gesamt[i]));
+    });
+    zeile("");
+    zeile(PROFIL_TEXT, "dim");
+    zeile(PROFIL_ALTER, "dim");
+    wieWeiter([["ALLE NACH ALTER", "PROFIL ALTER"], ["ALLE NACH FRAUENANTEIL", "PROFIL FRAUEN"], ["ALLE NACH VERGÜTUNG IM ALTERSVERGLEICH", "PROFIL VERGÜTUNG"]]);
   });
 }
 
@@ -3543,6 +3673,8 @@ function hilfe() {
     ["STICHTAG <JAHR>", "wer in einem Jahr was leitete und was geschah"],
     ["VERFOLGTE ORT <ORT>", "Verfolgte mit Bezug zu einem Ort"],
     ["VERFOLGTE TAG <DATUM>", "Urteile und Hinrichtungen eines Tages"],
+    ["VERFAHREN <JAHR>", "Verfolgte, die mutmaßlich gemeinsam vor Gericht standen (auch mit Datum)"],
+    ["PROFIL <NUMMER>", "Alter, Frauenanteil und Vergütung einer Einheit im Vergleich, z. B. PROFIL 99 02"],
     ["STATISTIK", "Namen, Alter und Beträge im ganzen Bestand"],
     ["NOTIZ <NUMMER> <TEXT>", "eigene Notiz zur Person speichern (ohne Text: Notizen zeigen, ändern, löschen)"],
     ["PKZ <NUMMER>", "Personenkennzahl eines Treffers erklären und prüfen"],
@@ -3587,6 +3719,8 @@ const befehle = [
   [/^(?:mehrfach|in mehreren listen)(?:\s+(.+))?$/i, m => mehrfach(m[1])],
   [/^(?:verfolgte|opfer)\s+ort\s+(.+)$/i, m => verfolgteOrt(m[1])],
   [/^(?:verfolgte|opfer)\s+tag\s+(\d\d\.\d\d\.\d{4})$/i, m => verfolgteTag(m[1])],
+  [/^verfahren(?:\s+(.+))?$/i, m => verfahren(m[1])],
+  [/^profile?(?:\s+(.+))?$/i, m => profil(m[1])],
   [/^(?:beziehungs)?netz(?:\s+(?:von\s+)?(.+))?$/i, m => netz(m[1])],
   [/^(?:land)?karte(?:\s+(.+))?$/i, m => karte(m[1])],
   [/^zeitstrahl(?:\s+(.+))?$/i, m => zeitstrahl(m[1])],
@@ -3708,7 +3842,7 @@ $("mehr").onclick = blaettern;
 addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet && seiten.length) zurueck(); });
 
 // Bei Tippfehlern im ersten Wort nachfragen (vertauschte, fehlende, falsche Buchstaben).
-const WOERTER = ["organisation", "verfolgte", "staat", "führung", "stichtag", "zeitstrahl", "karte", "netz", "anzahl", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
+const WOERTER = ["organisation", "verfolgte", "staat", "führung", "stichtag", "zeitstrahl", "karte", "netz", "verfahren", "profil", "anzahl", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
   "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "fälle", "objekte", "bunker", "ferienheime", "grenzschleusen", "danach", "partei", "liste", "lücken", "mediathek", "sed", "kreisleitung", "haft", "gefängnisse", "haftanstalten", "akteneinsicht",
   "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "mehrfach", "dienstgrade", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
@@ -3857,7 +3991,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 01.01.27, 20:44", "dim");
+  zeile("STAND 01.01.27, 21:04", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
