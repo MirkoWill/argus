@@ -449,7 +449,7 @@ function nimmTreffer(n) {
 }
 /** In welcher Eigenschaft ist die Person erfasst? Steht groß über jeder Auskunft. */
 function status(s) {
-  if (istVerfolgt()) return (/^(Todesopfer|Im Grenzdienst)/.test(feld(s, "Schicksal")) ? "" : "VERFOLGT: ") + feld(s, "Schicksal").toUpperCase();
+  if (istVerfolgt()) return (/^(Todesopfer|Todesfall|Im Grenzdienst)/.test(feld(s, "Schicksal")) ? "" : "VERFOLGT: ") + feld(s, "Schicksal").toUpperCase();
   if (istIm()) return "INOFFIZIELLER MITARBEITER (IM), LAUT REGISTRIERUNG";
   const nr = String(feld(s, "Diensteinheit-Nr.")), oibe = /OibE/i.test(feld(s, "Liste"));
   return istDynamo(nr) ? "IN DER MITARBEITERLISTE, SPORTVEREINIGUNG DYNAMO" : oibe ? "HAUPTAMTLICH, OFFIZIER IM BESONDEREN EINSATZ" : "HAUPTAMTLICHER MITARBEITER";
@@ -3192,7 +3192,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 01.01.27, 10:46", "dim");
+  zeile("STAND 01.01.27, 10:49", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
