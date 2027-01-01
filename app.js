@@ -586,7 +586,7 @@ function abfrage(name, funktion = "webSuche", grenzen = {}) {
       zeile("Die Person ist in der Mitarbeiterliste nicht enthalten. Der Lebenslauf beruht auf veröffentlichten Quellen.", "dim");
       return wahl(fuehrung.sort((a, b) => nachNachname(a[0], b[0])).map(f => [f[0] + ", " + f[1], "BIOGRAFIE " + f[0]]));
     }
-    if (!r.gesamt && !im && w && w.ok && (treffer.length || w.faelle.length || fuehrung.length)) {
+    if (!r.gesamt && !im && w && w.ok && (treffer.length || w.faelle.length || fuehrung.length || w.verfolgte.gesamt || (w.im && w.im.gesamt))) {
       fuehrung.sort((a, b) => nachNachname(a[0], b[0])).forEach(f => lebenslaufKnopf(f[0], f[0] + ", " + f[1]));
       return zumEnde();
     }
@@ -611,19 +611,26 @@ function abfrage(name, funktion = "webSuche", grenzen = {}) {
 const HOECHSTENS_GLEICH = 12;
 function weitereZeigen(name, r, w) {
   if (!w || !w.ok) return zeile("IM UND VERFOLGTE KONNTEN NICHT GEPRÜFT WERDEN. BITTE DIE SUCHE WIEDERHOLEN.", "invers");
-  const im = w.im || { gruppen: [], zahlen: [], gesamt: 0 }, v = w.verfolgte, genau = z => (z[0] || 0) + (z[3] || 0), opfer = w.faelle.filter(f => f[2] === "VERFOLGT"), andere = w.faelle.filter(f => f[2] !== "VERFOLGT");
+  const alleIm = w.im || { gruppen: [], zahlen: [], gesamt: 0 }, v = w.verfolgte, genau = z => z[0] || 0,
+    // Die vierte Gruppe trifft nur Decknamen, Dienststelle oder Führungsoffizier: Die gesuchte Person ist dort nicht als IM erfasst.
+    nur = (x, von, bis) => ({ kopf: x.kopf, gruppen: x.gruppen.slice(von, bis), zahlen: x.zahlen.slice(von, bis), gesamt: x.zahlen.slice(von, bis).reduce((a, b) => a + b, 0) }), im = nur(alleIm, 0, 3), vorgang = nur(alleIm, 3, 4), opfer = w.faelle.filter(f => f[2] === "VERFOLGT"), andere = w.faelle.filter(f => f[2] !== "VERFOLGT");
   const stand = (text, g, alle) => zeile("  " + text.padEnd(30) + (!alle ? "-" : g ? g.toLocaleString("de-DE") + (alle > g ? " + " + (alle - g).toLocaleString("de-DE") + " ÄHNLICH" : "") : (alle - g).toLocaleString("de-DE") + " ÄHNLICH"), g ? "" : "dim");
   stand("HAUPTAMTLICHE MITARBEITER", r.zahlen[0] || 0, r.gesamt);
   stand("INOFFIZIELLE MITARBEITER (IM)", genau(im.zahlen), im.gesamt);
   stand("VERFOLGTE UND OPFER", genau(v.zahlen) + opfer.length, v.gesamt + opfer.length);
   const spalten = kopf, teil = (ueber, x, titel, alle) => {
-    const g = genau(x.zahlen), da = (x.gruppen[0] || []).length + (x.gruppen[3] || []).length, zeigen = g > 0 && g <= HOECHSTENS_GLEICH && da === g;
+    const g = genau(x.zahlen), da = (x.gruppen[0] || []).length, zeigen = g > 0 && g <= HOECHSTENS_GLEICH && da === g;
     if (!x.gesamt) return;
     zeile(""); zeile(ueber, "invers");
-    if (zeigen) { kopf = x.kopf; namensliste([x.gruppen[0], x.gruppen[3] || []], [x.zahlen[0], x.zahlen[3] || 0], titel); kopf = spalten; }
+    if (zeigen) { kopf = x.kopf; namensliste([x.gruppen[0]], [g], titel); kopf = spalten; }
     if (!zeigen || x.gesamt > g) lebenslaufKnopf(name, (zeigen ? "AUCH ÄHNLICHE, ZUSAMMEN " : "ALLE ANZEIGEN: ") + x.gesamt.toLocaleString("de-DE"), null, alle);
   };
-  teil("INOFFIZIELLE MITARBEITER (IM)", im, ["", "DECKNAME, DIENSTSTELLE, FÜHRUNGSOFFIZIER"], "PERSON SUCHEN IM ");
+  teil("INOFFIZIELLE MITARBEITER (IM)", im, [], "PERSON SUCHEN IM ");
+  if (vorgang.gesamt) {
+    zeile(""); zeile("IM-VORGÄNGE MIT DIESEM BEGRIFF: " + vorgang.gesamt.toLocaleString("de-DE"), "invers");
+    zeile("Nur als Deckname, Dienststelle oder Führungsoffizier genannt, nicht als Name eines IM.", "dim");
+    lebenslaufKnopf(name, "VORGÄNGE ANZEIGEN", null, "PERSON SUCHEN IM ");
+  }
   teil("VERFOLGTE UND OPFER", v, [], "VERFOLGTE ");
   if (opfer.length) { if (!v.gesamt) { zeile(""); zeile("VERFOLGTE UND OPFER", "invers"); } opfer.sort((a, b) => nachNachname(a[0], b[0])).forEach(f => lebenslaufKnopf(f[0], f[0] + ", " + f[1], null, "FÄLLE ")); }
   if (andere.length) { zeile(""); zeile("BEKANNTE FÄLLE", "invers"); andere.sort((a, b) => nachNachname(a[0], b[0])).forEach(f => lebenslaufKnopf(f[0], f[0] + ", " + f[1] + (f[2] === "BEKANNTER FALL" ? "" : " (" + f[2] + ")"), null, "FÄLLE ")); }
@@ -3135,7 +3142,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 01.01.27, 10:14", "dim");
+  zeile("STAND 01.01.27, 10:17", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
