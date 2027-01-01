@@ -595,6 +595,7 @@ function abfrage(name, funktion = "webSuche", grenzen = {}) {
     if (!r.gesamt) {
       zeile("KEIN EINTRAG IM DATENBESTAND.", "invers");
       zeile("Das ist kein Nachweis, dass die Person nicht für das MfS tätig war.", "dim");
+      if (!im) zeile("In der Mitarbeiterliste fehlen alle, die am 17. der Monate März bis August geboren sind. Siehe 'LÜCKEN'.", "dim");
       if (im) wieWeiter([["IN DER MITARBEITERLISTE SUCHEN", "PERSON SUCHEN " + name]]);
       return;
     }
@@ -1117,7 +1118,7 @@ function erkenntnisse(s, v, r, spur) {
   const m = reg.match(/^(?:[A-Z]+[\/, ]+)?(\d+)\/(\d\d)(?:\/|,|$)/), erfasst = m && m[2] >= "50" && m[2] <= "89" ? 1900 + Number(m[2]) : 0;
   if (erfasst && jahr && erfasst - jahr >= 17) z.push("  - REGISTRIERT " + erfasst + " unter Nummer " + m[1] + ", mit etwa " + (erfasst - jahr) + " Jahren." + (l && l.dienst < 20 && erfasst < l.von ? " Das war vor dem errechneten Dienstbeginn." : "")
     + (m[1] === "650" && erfasst === 1975 ? " Unter dieser Sammelnummer sind 59 OibE der HV A geführt." : ""));
-  if (oibe && v && !v.betrag) z.push("  - KEINE VERGÜTUNG IN DER LISTE: Dies trifft auf 95 von 100 OibE zu. Die Besoldung erfolgte gesondert.");
+  if (oibe && v && !v.betrag) z.push("  - KEINE VERGÜTUNG IN DER LISTE: Dies trifft auf die meisten OibE zu. Im Abdruck der Gehaltsliste von 1991 sind für viele von ihnen Beträge genannt; der Betrag ging demnach erst in der später verbreiteten Fassung verloren.");
   const chef = leitetHier(r, nr), grade = l && l.grade.length < 4 ? l.grade.map(g => g[0]) : [];
   if (chef) z.push("  - LEITUNGSFUNKTION: vermutlich Leiter der " + chef.name + ". Grundlage: gleicher Name und gleiche Dienststelle in einer veröffentlichten Liste, dort ohne Jahr." + (chef.grad && grade.includes(chef.grad) ? " Der aus der Vergütung errechnete Dienstgrad stimmt überein." : chef.grad && grade.length ? " Der aus der Vergütung errechnete Dienstgrad weicht ab: " + grade.join(" oder ") + "." : ""));
   const rollen = l && !oibe ? [...new Set(l.grade.map(g => STUFE_TEXT[g[1]]).filter(t => t && postenPasst(t, nr)))] : [];
@@ -2257,6 +2258,16 @@ function luecken() {
       zeile(fuellen("AMTLICHER STAND 1989", 30, 30) + tausend(AMTLICH)); zeile(fuellen("PERSONEN IN DER LISTE", 30, 30) + tausend(r.gesamt)); zeile(fuellen("davon nur SV DYNAMO", 30, 30) + tausend(r.dynamo)); zeile(fuellen("BLEIBEN", 30, 30) + tausend(ohne));
       if (ohne < AMTLICH) schluss("Rechnerisch fehlen rund " + tausend(Math.round((AMTLICH - ohne) / 100) * 100) + " Mitarbeiter. Ihre Namen sind nicht bekannt, nur ihre Zahl.", "Personalstand vom 31. Oktober 1989, verglichen mit den Personen der Liste ohne SV Dynamo, jede Person einmal.");
       zeile("");
+      if (r.tage) {
+        const tag = x => Number(x.slice(0, 2)) + ". " + ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"][x.slice(3, 5) - 1];
+        const erklaert = r.fehlt.filter(f => r.tage.tage.includes(f[2].slice(0, 5)));
+        zeile("GEBURTSTAGE OHNE EINTRAG", "dim");
+        zeile("  " + r.tage.tage.slice().sort((a, b) => (a.slice(3) + a.slice(0, 2) < b.slice(3) + b.slice(0, 2) ? -1 : 1)).map(tag).join(", "));
+        schluss("An diesen Tagen Geborene stehen so gut wie nicht in der Liste, üblich sind rund " + r.tage.ueblich + " Personen je Tag. Das entspricht rund " + tausend(Math.round(r.tage.fehlen / 100) * 100) + " Mitarbeitern. Ein solches Muster entsteht nicht durch Entlassungen, sondern durch einen Ausfall bei der Übertragung der Datei.", "Auszählung aller Geburtsdaten der Liste. Schon „die andere“ nannte 1991 diese Lücke (Nr. 13, März bis August).");
+        if (erklaert.length) schluss("Damit erklärt sich auch das Fehlen von: " + erklaert.map(f => f[1] + " " + f[0] + " (geboren am " + tag(f[2]) + ")").join(", ") + ".", "Geburtsdatum laut Lebenslauf.");
+        if (r.fehlt.some(f => f[0] === "Rümmler")) zeile("  Auch Erich Rümmler ist nach Angabe der Zeitung an einem 17. dieser Monate geboren.", "dim");
+        zeile("");
+      }
       if (r.fehlt.length) {
         zeile("LEITER VON 1989, DIE NICHT IN DER LISTE STEHEN, " + NACH_NAMEN, "dim");
         wahl(r.fehlt.map(f => Object.keys(leute).find(n => leute[n][0] === f[0] && leute[n][1] === f[1])).filter(Boolean).sort(nachNachname).map(n => [n + ", " + leute[n][3], (w.biografien.some(b => b.name === n) ? "BIOGRAFIE " : "PERSON SUCHEN ") + n]));
@@ -2266,7 +2277,7 @@ function luecken() {
         zeile(""); zeile("DIENSTEINHEITEN, GRÖSSTE LÜCKE ZUERST", "dim");
         wahl(paare.map(x => [einheitName(x.nr).split(" (")[0] + ": " + tausend(x.soll - x.ist) + " fehlen (" + tausend(x.ist) + " von " + tausend(x.soll) + ")", "EINHEIT " + punkte(x.nr)]));
       }
-      schluss("Die Liste ist eine Gehaltsdatei vom Jahresende 1989. Wer davor ausgeschieden war, kann fehlen, auch aus der Zeit der Entlassungen im November und Dezember 1989. Wer vor 1989 in Rente ging, starb oder die Seite wechselte, steht grundsätzlich nicht darin.", "Art der Quelle; für die einzelnen Personen nicht belegt.");
+      schluss("Die Liste ist eine Gehaltsdatei vom Jahresende 1989. Wer davor ausgeschieden war, kann fehlen. Nach Angabe der Zeitung „die andere“ enthielt die Urfassung zudem rund 7.000 Einträge, die nur aus einer Personenkennzahl bestanden, ohne Namen. Wer vor 1989 in Rente ging, starb oder die Seite wechselte, steht grundsätzlich nicht darin.", "Art der Quelle; für die einzelnen Personen nicht belegt.");
       wieWeiter([["HERKUNFT DER LISTE", "LISTE"], ["GESAMTZAHL ALLER PERSONEN", "ANZAHL PERSONEN"], ["DRUCKEN", "DRUCKEN"]]);
     });
   });
@@ -3425,7 +3436,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 01.01.27, 17:54", "dim");
+  zeile("STAND 01.01.27, 18:31", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
