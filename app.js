@@ -618,7 +618,7 @@ const abteilung = nr => (nr.length !== 6 ? "" : /^9615/.test(nr) ? ABT_HVA[nr.sl
 /* Querverweise. Wer welche Einheit leitete: DOSSIERS und WISSEN.biografien. Fachabteilung im Bezirk -> dasselbe Fachgebiet in Berlin (gleiche Linie). */
 const LEBEN_ZU = {"9902":["Günther Kratsch"],"9909":["Rolf Fister","Walter Heinitz"],"9914":["Siegfried Rataizick"],"9940":["Günter Möller"],"9953":["Werner Irmler"],"999911":["Hans Carlsohn"],"17":["Willi Opitz"],"9818":["Alfred Kleine"],"9820":["Paul Kienberg"],"9701":["Karl Kleinjung"],"9706":["Heinz Fiedler"],"9708":["Karli Coburger"],"9722":["Harry Dahl"],"9729":["Gerhard Niebling"],"9403":["Horst Männchen"],"9615":["Markus Wolf","Werner Großmann","Horst Jänicke","Heinz Geyer","Hans Fruck"],"9827":["Alexander Schalck-Golodkowski"],"01":["Rudolf Mittag","Alfred Kraus"],"02":["Werner Korth"],"03":["Peter Koch","Gustav Szinda"],"04":["Helmut Schickart","Siegfried Leibholz","Rudi Mittig"],"05":["Heinz Engelhardt","Herbert Stöß","Gerhard Neiber"],"06":["Horst Fitzner"],"07":["Wilfried Müller"],"08":["Heinz Schmidt"],"10":["Dieter Dangrieß","Dieter Lehmann"],"14":["Siegfried Gehlert"],"09":["Josef Schwarz","Martin Weikert"],"11":["Gerhard Lange"],"12":["Horst Böhm","Rolf Markert"],"13":["Manfred Hummitzsch"],"15":["Siegfried Hähnel","Wolfgang Schwanitz","Erich Wichert"]};
 /* Vorgänge aus FAELLE, die zu einer Diensteinheit gehören. Knöpfe in beide Richtungen. */
-const FALL_ZU = {"9951":["Postkontrolle"],"9926":["Telefonüberwachung"],"9827":["Kommerzielle Koordinierung"],"9615":["Rosenholz-Dateien","Aktion Vulkan","RJaN","Einsätze in Afrika"],"9729":["Bekämpfung der Fluchthilfe","Häftlingsfreikauf"],"9818":["Tschernobyl","Kernkraftwerk Greifswald"],"010050":["Kernkraftwerk Greifswald","Manfred Haferburg"],"9909":["NS-Archiv des MfS","Agenten mit spezieller Auftragsstruktur"],"9910":["Einsätze in Afrika"]};
+const FALL_ZU = {"9951":["Postkontrolle"],"9926":["Telefonüberwachung"],"9827":["Kommerzielle Koordinierung"],"9615":["Rosenholz-Dateien","Aktion Vulkan","RJaN","Einsätze in Afrika"],"9729":["Bekämpfung der Fluchthilfe","Häftlingsfreikauf"],"9818":["Tschernobyl","Kernkraftwerk Greifswald"],"010050":["Kernkraftwerk Greifswald","Manfred Haferburg"],"9909":["NS-Archiv des MfS","Agenten mit spezieller Auftragsstruktur"],"9910":["Einsätze in Afrika"],"9820":["Umwelt-Bibliothek"]};
 const LINIE = {"02":"9902","03":"9403","06":"9706","07":"9707","08":"9708","09":"9909","11":"9411","12":"9912","14":"9914","15":"9615","18":"9818","19":"9819","20":"9820","22":"9722","26":"9926","29":"9729","30":"9430","40":"9940","43":"9943","51":"9951","53":"9953","54":"9854","55":"9955","64":"9464","65":"9465","77":"9977","78":"9978","80":"9880"};
 const bezirkZu = nr => (/^(0[1-9]|1[0-5])/.test(nr) ? einheitName(nr.slice(0, 2)).slice(3) : "");
 /** Nächste Schritte zu einer Einheit: Kreisdienststelle oder Bezirk, Fachgebiet in Berlin, Lebensläufe der Leiter. */
@@ -1728,7 +1728,7 @@ function mitWissen(aktion, anfrage, dann) {
     dann(wissen);
   });
 }
-const glatt = t => String(t).toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+const glatt = t => String(t).toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/([a-z])sz/g, "$1ss")
   .replace(/[^a-z0-9]+/g, " ").trim();
 const enthaelt = (text, wort) => (" " + glatt(text)).includes(" " + wort);
 const quelle = text => zeile("QUELLE: " + text, "dim");
@@ -3063,7 +3063,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 01.01.27, 01:01", "dim");
+  zeile("STAND 01.01.27, 09:40", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
