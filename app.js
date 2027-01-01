@@ -642,7 +642,7 @@ function weitereZeigen(name, r, w) {
 }
 /** Blatt Verfolgte oder Partei und Staat: ohne Wort die Übersicht, sonst alle dieser Gruppe oder dieses Namens; lange Gruppen laden nach. */
 const verfolgte = wort => personenblatt(wort, "VERFOLGTE", "VERFOLGTE UND OPFER", "VERFOLGTE", "Aus veröffentlichten Listen. Die Aufstellung ist nicht vollständig.", [["BEKANNTE FÄLLE", "FÄLLE"]]);
-const staat = wort => personenblatt(wort, "STAAT", "PARTEI UND STAAT", "STAAT", "Mitglieder der Parteien, Abgeordnete, Amtsträger und Opposition der DDR nach Wikidata. Nicht vollständig. Ein Eintrag belegt keine Verbindung zum Ministerium für Staatssicherheit.", [["DIE SED UND DAS MFS", "PARTEI"], ["WER STEHT IN MEHREREN LISTEN?", "MEHRFACH"]]);
+const staat = wort => personenblatt(wort, "STAAT", "PARTEI UND STAAT", "STAAT", "Mitglieder der Parteien, Abgeordnete, Amtsträger und Opposition der DDR nach Wikidata und Wikipedia. Nicht vollständig. Ein Eintrag belegt keine Verbindung zum Ministerium für Staatssicherheit, sofern dieses nicht selbst genannt ist.", [["DIE SED UND DAS MFS", "PARTEI"], ["WER STEHT IN MEHREREN LISTEN?", "MEHRFACH"]]);
 function personenblatt(wort, art, titel, ruf, hinweis, weiter) {
   const hole = ab => [sitzung, wort || "", { ab: ab }, art];
   server("webWeitere", hole(0), r => {
@@ -1066,7 +1066,7 @@ function auskunft(nr) {
     ...(istIm() ? ["  " + (feld(s, "Quelle") ? "" : "ACHTUNG: OHNE QUELLE. ") + "Angabe aus dem eigenen Blatt IM, nicht amtlich bestätigt.",
       "  WICHTIG: Eine Registrierung belegt keine inoffizielle Mitarbeit. Erfassungen erfolgten auch ohne tatsächliche Zusammenarbeit oder bestanden nach Abbruch der Verbindung fort."] : []),
     ...(istVerfolgt() ? ["  Angaben aus veröffentlichter Quelle."] : []),
-    ...(istStaat() ? ["  WICHTIG: Der Eintrag belegt keine Verbindung zum Ministerium für Staatssicherheit. Angaben aus der freien Datenbank Wikidata, nicht amtlich."] : []),
+    ...(istStaat() ? ["  WICHTIG: " + (/Staatssicherheit/.test(feld(s, "Bereich")) ? "" : "Der Eintrag belegt keine Verbindung zum Ministerium für Staatssicherheit. ") + "Angaben aus Wikipedia und Wikidata, nicht amtlich bestätigt."] : []),
     "  HINWEIS: Namensgleichheit ist kein Identitätsnachweis. Geburtsdatum und weitere Angaben sind zu prüfen.",
     ...(feld(s, "Wohnkreis um 1970") ? ["  WOHNKREIS: aus der PKZ abgeleitet, eigene Zuordnung, nicht amtlich."] : []),
     strich("═")
@@ -1093,7 +1093,7 @@ function auskunft(nr) {
       leiste();
     };
     zeigen();
-    stationen.then(antwort => { r = antwort || Object.assign(r, { ohne: true }); if (r.biografie) lebenslaufKnopf(r.biografie, "LEBENSLAUF: " + r.biografie, block); const chef = leitetHier(r, String(s[spalten.indexOf("Diensteinheit-Nr.")] || "").replace(/\D/g, "") || (r.vergleich || {}).einheit || ""); if (chef) lebenslaufKnopf(chef.stelle, "DIENSTSTELLE: " + chef.stelle, block, "KREIS "); zeigen(); });
+    stationen.then(antwort => { r = antwort || Object.assign(r, { ohne: true }); if (r.biografie) lebenslaufKnopf(r.biografie, "LEBENSLAUF: " + r.biografie, block); (r.weitere || []).forEach(x => lebenslaufKnopf(["Name", "Vorname", "Geburtsdatum"].map(k => s[spalten.indexOf(k)]).join(" "), x[0].toUpperCase() + (x[3] ? ", GESTORBEN " + x[3] : ": AUCH DORT ERFASST"), block, x[0] === "Verfolgte" ? "VERFOLGTE " : "STAAT ")); const chef = leitetHier(r, String(s[spalten.indexOf("Diensteinheit-Nr.")] || "").replace(/\D/g, "") || (r.vergleich || {}).einheit || ""); if (chef) lebenslaufKnopf(chef.stelle, "DIENSTSTELLE: " + chef.stelle, block, "KREIS "); zeigen(); });
     notizen.then(antwort => { n = antwort; if (n.some(z => /als Führungsoffizier bei/.test(z[1]))) lebenslaufKnopf(feld(s, "Name") || String(s[spalten.indexOf("Name")]), "VORGÄNGE DIESES FÜHRUNGSOFFIZIERS", block, "PERSON SUCHEN IM "); if (n.spur) lebenslaufKnopf(String(nr), "VERKNÜPFUNGEN ZU ANDEREN PERSONEN", block, "VERKNÜPFUNGEN "); if (n.length) zeigen(); });
   }
   letzte = nr;
@@ -3204,7 +3204,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 01.01.27, 11:09", "dim");
+  zeile("STAND 01.01.27, 11:26", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
