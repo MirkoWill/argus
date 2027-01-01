@@ -207,8 +207,8 @@ const in64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,
 const kannFinger = async () => { try { return !(window.google && google.script) && !!window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch (e) { return false; } };
 const geraetName = () => ((navigator.userAgent.match(/Android|iPhone|iPad|Windows|Macintosh|Linux/) || ["Gerät"])[0] + " " + new Date().toLocaleDateString("de-DE")).replace("ä", "ae");
 async function geraetFragen() {
-  if (!handy || lager() || !await kannFinger() || !sitzung || dialog || erwartet) return;
-  frageJN("DIESES HANDY MERKEN UND KÜNFTIG PER FINGER ANMELDEN", geraetMerken, () => { lager("nein"); zeile("GUT. SPÄTER GEHT ES MIT:  GERÄT MERKEN", "dim"); });
+  if (lager() || !await kannFinger() || !sitzung || dialog || erwartet) return;
+  frageJN(handy ? "DIESES HANDY MERKEN UND KÜNFTIG PER FINGER ANMELDEN" : "DIESEN COMPUTER MERKEN UND KÜNFTIG OHNE CODE ANMELDEN", geraetMerken, () => { lager("nein"); zeile("GUT. SPÄTER GEHT ES MIT:  GERÄT MERKEN", "dim"); });
 }
 async function geraetMerken() {
   if (!await kannFinger()) return zeile("DIESES GERÄT KANN DAS NICHT. BITTE ZUERST EINE BILDSCHIRMSPERRE EINRICHTEN.", "invers");
@@ -233,7 +233,11 @@ async function geraetMerken() {
 function geraetVergessen() {
   const war = geraet();
   lager("nein");
-  zeile(war ? "VERGESSEN. HIER GILT WIEDER PASSWORT UND CODE." : "DIESES GERÄT WAR NICHT GEMERKT.", "invers");
+  zeile(war ? "VERGESSEN. VOR DER NÄCHSTEN ANMELDUNG HIER IST DAS GERÄT NEU ZUZULASSEN." : "DIESES GERÄT WAR NICHT GEMERKT.", "invers");
+}
+function geraetHinweis() {
+  zeile("ZUTRITT NUR MIT EINEM GEMERKTEN GERÄT.", "invers");
+  zeile("Ein neues Gerät lässt nur der Besitzer zu: In der Tabelle Steuerung, Blatt Geräte, oben rechts das Häkchen „Neues Gerät zulassen“ setzen. Danach 15 Minuten lang hier mit Benutzername, Passwort und Code anmelden und das Gerät merken.", "dim");
 }
 let fingerLaeuft = false;
 function fingerAnmelden() {
@@ -752,6 +756,7 @@ const imAmt = jahr => a => a.von <= jahr && a.bis >= jahr;
 const kreisAmt = a => Object.assign(amtlich(a.slice(0, 7)), { kreis: a[0], zusatz: a[7], mitte: a[5] + a[6] });
 const kreisZeit = a => (a.zusatz ? a.zusatz + " " : "") + amtZeit(a);
 const kreisWahl = (a, vorn) => [(vorn || "") + a.name + ", " + kreisZeit(a), staatWahl(a)[1]];
+const polizeiChefs = (r, b) => (r.polizei || []).map(kreisAmt).filter(a => !b || a.kreis === b).sort((x, y) => x.mitte - y.mitte);
 const kreisAemter = (r, ort) => (r.kreise || []).map(kreisAmt).filter(a => glatt(a.kreis) === glatt(ort) || glatt(a.kreis) === glatt("Berlin-" + ort) || glatt(a.kreis).startsWith(glatt(ort) + " ")).sort((a, b) => a.mitte - b.mitte);
 function kreisSpitze(r, ort, leiter) {
   const alle = kreisAemter(r, ort), sed = alle.filter(a => a.art === "SED"), rat = alle.filter(a => a.art === "RAT");
@@ -814,6 +819,8 @@ function stichtag(text) {
     zeile(""); zeile("LEITUNG DES MFS, NACH RANG (SOWEIT ERFASST)", "dim"); wahl(spitze.sort((a, b) => rang(a) - rang(b) || a.von - b.von || nachNachname(a.name, b.name)).map(x => [x.name + ", " + x.was.replace(/ für Staatssicherheit/, ""), "BIOGRAFIE " + x.name]));
     const wer = l => l.slice().sort((a, b) => a.von - b.von).map(x => x.nach || mitNachname(x.name).split(",")[0]).join(" / ") || "nicht erfasst", im = (b, art) => aemter.filter(a => a.bezirk === b && a.art === art && da(a)), mfs = b => leiter.filter(l => l.nr === bezirkNr(b) && da(l));
     if (jahr >= 1952) { zeile(""); zeile("BEZIRKE: MFS, SED UND RAT, A BIS Z", "dim"); wahl(bezirke.map(b => [b + ": MfS " + wer(mfs(b)) + ", SED " + wer(im(b, "SED")) + ", Rat " + wer(im(b, "RAT")), "FÜHRUNG " + b])); }
+    const beiVp = polizeiChefs(r).filter(da).sort((a, b) => a.kreis.localeCompare(b.kreis, "de") || a.mitte - b.mitte);
+    if (beiVp.length) { zeile(""); zeile("VOLKSPOLIZEI IN DEN BEZIRKEN, SOWEIT ERFASST, A BIS Z", "dim"); wahl(beiVp.map(a => kreisWahl(a, a.kreis + ": "))); }
     const inKreisen = (r.kreise || []).map(kreisAmt).filter(a => a.art === "SED" && da(a)).sort((a, b) => a.kreis.localeCompare(b.kreis, "de") || a.mitte - b.mitte);
     if (inKreisen.length) { zeile(""); zeile("1. SEKRETÄRE DER SED IN DEN KREISEN, SOWEIT ERFASST, A BIS Z", "dim"); wahl(inKreisen.map(a => kreisWahl(a, a.kreis + ": "))); }
     if (jahr <= 1952) {
@@ -855,12 +862,12 @@ function fuehrung(text) {
     const imRat = a => r.rat.find(x => x[0] === a.nach && x[1] === a.vor && x[2] === a.geb), quellen = () => { zeile(""); quelle("Wikipedia, Artikel zu den Bezirken und zum Nationalen Verteidigungsrat; Regionalbände des Bundesarchivs (Leiter des MfS). Amtszeiten nach Jahren."); };
     linie();
     if (!aemter.length) return zeile("NOCH KEINE ANGABEN ZU ÄMTERN ERFASST.");
-    b ? fuehrungBezirk(w, b, aemter, im(b, "SED"), im(b, "RAT"), mfs(b), imRat, r.jahre || {}, r.kreise || []) : fuehrungAlle(w, aemter, r.rat, im, mfs);
+    b ? fuehrungBezirk(w, b, aemter, im(b, "SED"), im(b, "RAT"), mfs(b), imRat, r.jahre || {}, r.kreise || [], polizeiChefs(r, b)) : fuehrungAlle(w, aemter, r.rat, im, mfs);
     quellen();
     wieWeiter(b ? [["VERFOLGTE MIT BEZUG ZUM BEZIRK", "VERFOLGTE ORT BEZIRK " + b], ["OBJEKTE IM BEZIRK", "OBJEKTE BEZIRK " + b], ["VERGLEICH ALLER BEZIRKE", "FÜHRUNG"]] : [["DIE SED UND DAS MFS", "PARTEI"], ["ERKENNTNISSE AUS ALLEN OBJEKTEN", "OBJEKTE ERKENNTNISSE"]]);
   }));
 }
-function fuehrungBezirk(w, b, aemter, sed, rat, mfs, imRat, jahre, kreise) {
+function fuehrungBezirk(w, b, aemter, sed, rat, mfs, imRat, jahre, kreise, vp) {
   zeile("FÜHRUNG IM BEZIRK " + b.toUpperCase(), "invers");
   sortiert("NACH AMTSZEIT, JE AMT"); wahl([["ALS ZEITSTRAHL ZEIGEN", "ZEITSTRAHL " + b], ["BEZIRK AUF DER KARTE", "KARTE " + b]]);
   zeile(""); zeile("1. SEKRETÄR DER SED-BEZIRKSLEITUNG", "dim"); wahl(sed.map(a => staatWahl(a)));
@@ -868,6 +875,7 @@ function fuehrungBezirk(w, b, aemter, sed, rat, mfs, imRat, jahre, kreise) {
   const land = b !== "Berlin" && landZu(b, "");
   if (land) { zeile(""); zeile("DAVOR: LÄNDERVERWALTUNG " + land[0].toUpperCase() + ", BIS JULI 1952", "dim"); wahl(land[2].map(x => landLeiter(w, x))); }
   zeile(""); zeile(b === "Berlin" ? "OBERBÜRGERMEISTER VON BERLIN (OST)" : "VORSITZ IM RAT DES BEZIRKES", "dim"); wahl(rat.map(a => staatWahl(a)));
+  if (vp.length) { zeile(""); zeile(b === "Berlin" ? "PRÄSIDENT DER VOLKSPOLIZEI BERLIN" : "CHEF DER BEZIRKSBEHÖRDE DER VOLKSPOLIZEI", "dim"); wahl(vp.map(a => kreisWahl(a))); }
   const stellen = (w.kreise[b] || []).filter(k => /^KD/.test(k[0])).map(k => [k[0].slice(3), kreisAemter({ kreise: kreise }, k[0].slice(3)).length]).filter(x => x[1]);
   if (stellen.length) { zeile(""); zeile("PARTEI UND STAAT IN DEN KREISEN, ERFASSTE ÄMTER, A BIS Z", "dim"); wahl(abc(stellen.map(x => [x[0] + ": " + x[1], "KREIS " + x[0]]))); }
   const faelle = mfs.map(l => [l, Object.keys(jahre).filter(j => j >= l.von && j <= l.bis).reduce((n, j) => n + jahre[j], 0)]).filter(x => x[1]);
@@ -879,6 +887,8 @@ function fuehrungBezirk(w, b, aemter, sed, rat, mfs, imRat, jahre, kreise) {
   zeile(""); zeile("ERKENNTNISSE (SCHLÜSSE, KEINE BELEGE)", "dim");
   const paar = paareIm(sed, mfs)[0], wechsel = mfs.filter(l => l.von > 1952 && !/komm/.test(l.zeit)), nah = wechsel.filter(l => sed.some(a => a.von > 1952 && Math.abs(a.von - l.von) <= 1));
   if (paar) schluss(paar.p.name + " (SED) und " + paar.l.name + " (MfS) standen am längsten gemeinsam an der Spitze: " + paar.von + " bis " + paar.bis + ", rund " + paar.jahre + (paar.jahre === 1 ? " Jahr." : " Jahre."), "Überschneidung der Amtszeiten.");
+  const neben = paareIm(vp.filter(a => !a.zusatz), mfs)[0];
+  if (neben) schluss("Volkspolizei und MfS führten am längsten gemeinsam " + neben.p.name + " und " + neben.l.name + ": " + neben.von + " bis " + neben.bis + ".", "Überschneidung der Amtszeiten" + (vp.length < 2 ? "; bei der Volkspolizei ist nur ein Chef erfasst." : "; die Aufstellung der Volkspolizei ist lückenhaft."));
   if (wechsel.length) schluss("Von " + wechsel.length + (wechsel.length === 1 ? " Wechsel" : " Wechseln") + " an der Spitze der Bezirksverwaltung " + (nah.length === 1 ? "fiel 1" : "fielen " + (nah.length || "keine")) + " in die Zeit eines Wechsels in der Bezirksleitung der SED, höchstens ein Jahr Abstand" + (nah.length ? " (" + [...new Set(nah.map(l => l.von))].join(", ") + ")" : "") + ".", "Vergleich der Jahre des Amtsantritts. Ein Zusammenhang ist damit nicht belegt.");
   const ratsleute = sed.filter((a, i) => imRat(a) && sed.findIndex(x => x.name === a.name) === i);
   if (ratsleute.length) schluss("Mitglied des Nationalen Verteidigungsrates " + (ratsleute.length === 1 ? "war" : "waren") + ": " + ratsleute.map(a => a.name + " (" + imRat(a)[3] + " bis " + imRat(a)[4] + ")").join(", ") + ".", "Mitgliederliste des Nationalen Verteidigungsrates, teils für Zeiten in anderen Ämtern.");
@@ -1000,16 +1010,17 @@ function zeitstrahl(text) {
         return wieWeiter([["DIESELBEN ANGABEN ALS LISTE", "FÜHRUNG"]]);
       }
       const reihe = a => ({ text: a.name + ", " + (a.zusatz !== undefined ? kreisZeit(a) : amtZeit(a)), offen: a.zusatz, stuecke: [[a.von, a.bis, a.name]], ziel: staatWahl(a)[1] }), reiheMfs = l => ({ text: l.name + ", " + l.zeit, stuecke: [[l.von, l.bis, l.name]], ziel: leiterWahl(w, l)[1] });
-      const kreisAlle = kreis ? kreisAemter(r, kreis).sort((p, q) => p.von - q.von || p.bis - q.bis) : [], sed = kreis ? kreisAlle.filter(a => a.art === "SED") : im(bezirk, "SED"), rat = kreis ? kreisAlle.filter(a => a.art === "RAT") : im(bezirk, "RAT"), land = bezirk !== "Berlin" && landZu(bezirk, kreis);
+      const kreisAlle = kreis ? kreisAemter(r, kreis).sort((p, q) => p.von - q.von || p.bis - q.bis) : [], sed = kreis ? kreisAlle.filter(a => a.art === "SED") : im(bezirk, "SED"), rat = kreis ? kreisAlle.filter(a => a.art === "RAT") : im(bezirk, "RAT"), land = bezirk !== "Berlin" && landZu(bezirk, kreis), vp = kreis ? [] : polizeiChefs(r, bezirk).filter(a => a.von <= 1990);
       const bahnen = [
         { name: "MFS: " + (kreis ? "BEZIRKSVERWALTUNG " + bezirk.toUpperCase() : "LEITUNG DER BEZIRKSVERWALTUNG"), reihen: (land ? land[2].map(l => ({ text: l[0] + " (Land), " + l[1] + "-" + l[2], stuecke: [[l[1], l[2], l[0]]], ziel: landLeiter(w, l)[1] })) : []).concat(mfs(bezirk).map(reiheMfs)) },
         { name: "SED: 1. SEKRETÄR DER " + (kreis ? "KREISLEITUNG" : "BEZIRKSLEITUNG"), reihen: sed.map(reihe) },
-        { name: kreis ? "RAT DES KREISES: VORSITZ" : bezirk === "Berlin" ? "OBERBÜRGERMEISTER" : "RAT DES BEZIRKES: VORSITZ", reihen: rat.filter(a => a.von <= 1990).map(reihe) }].filter(z => z.reihen.length);
-      zeile(hilfe + "Namen antippen öffnet die Person." + (kreisAlle.some(a => a.zusatz) ? " Gepunktet: Die Quelle nennt nur ein Jahr." : ""), "dim");
+        { name: kreis ? "RAT DES KREISES: VORSITZ" : bezirk === "Berlin" ? "OBERBÜRGERMEISTER" : "RAT DES BEZIRKES: VORSITZ", reihen: rat.filter(a => a.von <= 1990).map(reihe) },
+        { name: "VOLKSPOLIZEI: " + (bezirk === "Berlin" ? "PRÄSIDENT" : "CHEF DER BEZIRKSBEHÖRDE"), reihen: vp.map(reihe) }].filter(z => z.reihen.length);
+      zeile(hilfe + "Namen antippen öffnet die Person." + (kreisAlle.concat(vp).some(a => a.zusatz) ? " Gepunktet: Die Quelle nennt nur ein Jahr." : ""), "dim");
       if (kreis && !kreisAlle.length) zeile("Zu Partei und Rat in diesem Kreis sind noch keine Ämter erfasst.");
       zeitbild("Zeitstrahl " + (kreis || bezirk), 1945, 1990, bahnen, faelle, 1961, jahr => [
         "MFS: " + (jahr < 1950 ? "noch nicht gegründet" : ((land ? land[2].filter(l => l[1] <= jahr && l[2] >= jahr).map(l => nurNach(l[0]) + " (Land)") : []).concat(mfs(bezirk).filter(da(jahr)).map(l => nurNach(l.name))).join(" / ") || "nicht erfasst")),
-        "SED: " + wer(sed, jahr), "RAT: " + wer(rat, jahr)].concat(Object.keys(faelle).length ? ["ERFASSTE FÄLLE: " + (faelle[jahr] || 0).toLocaleString("de-DE")] : [], ereignisse(jahr)));
+        "SED: " + wer(sed, jahr), "RAT: " + wer(rat, jahr)].concat(vp.length ? ["VOLKSPOLIZEI: " + wer(vp, jahr)] : [], Object.keys(faelle).length ? ["ERFASSTE FÄLLE: " + (faelle[jahr] || 0).toLocaleString("de-DE")] : [], ereignisse(jahr)));
       if (Object.keys(faelle).length) zeile("Fälle: gezählt ist, wo die Quelle Ort und Jahr nennt, darunter Urteile sowjetischer Gerichte am Gerichtsort. Eine Beteiligung der Genannten ist damit nicht belegt.", "dim");
       const fest = l => l.filter(a => !a.zusatz), paare = [["SED und MfS", paareIm(fest(sed), mfs(bezirk))[0]], ["SED und Rat", paareIm(fest(sed), fest(rat))[0]]].filter(p => p[1]);
       if (paare.length) { zeile(""); zeile("ERKENNTNISSE (SCHLÜSSE, KEINE BELEGE)", "dim"); paare.forEach(([was, p]) => schluss("Längste gemeinsame Zeit von " + was + ": " + p.p.name + " und " + p.l.name + ", " + p.von + " bis " + p.bis + ".", "Überschneidung der Amtszeiten.")); }
@@ -3941,6 +3952,7 @@ $("eingabezeile").addEventListener("submit", e => {
     }
     return server("webAnmelden", [benutzer, roh], r => {
       if (r.gesperrt) return sperren(r.gesperrt);
+      if (r.geraete) { geraetHinweis(); return anmeldung(); }
       if (!r.ok) { zeile(r.grund.toUpperCase(), "invers"); return anmeldung(); }
       codeMerken(r.vorgang);
       zeile("PASSWORT RICHTIG. EIN CODE WURDE AN IHR POSTFACH GESENDET.");
@@ -3996,8 +4008,8 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 01.01.27, 21:18", "dim");
-  aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
+  zeile("STAND 01.01.27, 21:44", "dim");
+  aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); else if (r.geraete && !sitzung && !geraet()) geraetHinweis(); }, () => {});
 }
 
 // Liegt eine neue Fassung bereit? Vor der Anmeldung lädt sie sich selbst, danach erscheint ein Knopf; die Sitzung bleibt dabei bestehen.
