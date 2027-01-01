@@ -3062,6 +3062,7 @@ function auffaellig(wort) {
 
 /* Verknüpfungen: Der Rechner zerlegt alle Funde in Jahr, Dienstgrad, Einheit und Amt und vergleicht sie untereinander und mit der Liste. */
 const VERKNUEPFTES = [["WEGE", "wege", "MEHRFACH GEMEINSAMER WEG", "Personen, die laut Quellen mindestens zweimal zur selben Zeit in derselben Einheit dienten. Dies deutet auf eine Bekanntschaft hin."],
+  ["GEMEINSAM", "gemeinsam", "GEMEINSAMER WECHSEL", "Personen, die laut Quellen höchstens ein Jahr nacheinander von derselben Einheit in dieselbe andere wechselten. Ob dies abgesprochen war, ist nicht belegt. Mehrere Stationen mit Jahr sind nur bei wenigen Personen bekannt."],
   ["ARBEIT", "arbeit", "GEMEINSAME ABSCHLUSS- ODER DOKTORARBEIT", "Mehrere Personen werden als Verfasser derselben Arbeit genannt."],
   ["POSTEN", "posten", "IM AMT AUFEINANDER GEFOLGT", "Verschiedene Personen werden zu verschiedenen Jahren als Leiter derselben Einheit genannt. Dazwischen können weitere Leiter im Amt gewesen sein."],
   ["WECHSEL", "wechsel", "VON EINEM BEZIRK IN EINE ANDERE EINHEIT", "Quellen nennen für frühere Jahre eine Bezirksverwaltung, die Liste von 1989 eine andere Diensteinheit."],
@@ -3991,7 +3992,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 01.01.27, 21:04", "dim");
+  zeile("STAND 01.01.27, 21:13", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
