@@ -595,7 +595,7 @@ function abfrage(name, funktion = "webSuche", grenzen = {}) {
     if (!r.gesamt) {
       zeile("KEIN EINTRAG IM DATENBESTAND.", "invers");
       zeile("Das ist kein Nachweis, dass die Person nicht für das MfS tätig war.", "dim");
-      if (!im) zeile("In der Mitarbeiterliste fehlen alle, die am 17. der Monate März bis August geboren sind. Siehe 'LÜCKEN'.", "dim");
+      if (!im) zeile("Die Mitarbeiterliste zeigt nur den Stand vom Dezember 1989. Früher Ausgeschiedene fehlen, ebenso alle, die am 17. der Monate Februar bis August geboren sind. Siehe 'LÜCKEN'.", "dim");
       if (im) wieWeiter([["IN DER MITARBEITERLISTE SUCHEN", "PERSON SUCHEN " + name]]);
       return;
     }
@@ -664,6 +664,23 @@ function personenblatt(wort, art, titel, ruf, hinweis, weiter) {
 const orteIm = b => [...new Set([].concat(b === "Karl-Marx-Stadt" ? ["Chemnitz"] : [], ...(KREISSTELLEN[bezirkNr(b)] || "").split("|").map(x => x.replace(/^OD .*/, "").replace(/^Lutherstadt /, "")), b.replace("/", " "), ...(KLEINE_ORTE[bezirkNr(b)] || "").split("|")))].filter(Boolean);
 const bezirkNr = b => (EINTRAEGE.find(e => e[1] === "BV" && e[2] === b) || [""])[0];
 const bezirkFinden = text => EINTRAEGE.filter(e => e[1] === "BV").map(e => e[2]).find(b => glatt(b) === glatt(text) || (/^frankfurt/.test(glatt(text)) && /^Frankfurt/.test(b)) || (glatt(text) === "chemnitz" && b === "Karl-Marx-Stadt"));
+/** Urteil und Hinrichtung am selben Tag: Hinweis auf ein gemeinsames Verfahren, kein Beleg. */
+function verfolgteTag(tag) {
+  const hole = ab => [sitzung, tag, { ab: ab }, "TAG"];
+  server("webWeitere", hole(0), r => {
+    if (!klappt(r)) return;
+    linie();
+    zeile("VERFOLGTE: URTEIL ODER HINRICHTUNG AM " + tag + "  -  " + r.gesamt.toLocaleString("de-DE"), "invers");
+    if (!r.gesamt) { zeile("KEIN EINTRAG."); return wieWeiter([["VERFOLGTE UND OPFER", "VERFOLGTE"]]); }
+    zeile("Dasselbe Datum kann auf ein gemeinsames Verfahren hinweisen. Belegt ist es damit nicht.", "dim");
+    personenZeigen(r, ["AN DIESEM TAG VERURTEILT", "AN DIESEM TAG HINGERICHTET", ""], ab => aufruf("webWeitere", hole(ab)));
+  });
+}
+/** Knöpfe zu den Tagen einer verfolgten Person. */
+function tageZu(s) {
+  const urteil = (feld(s, "Angaben").match(/Am (\d\d\.\d\d\.\d{4}) von eine/) || [])[1], tot = /hingerichtet$/.test(feld(s, "Schicksal")) && /^\d\d\.\d\d\.\d{4}$/.test(feld(s, "Gestorben")) && feld(s, "Gestorben");
+  return [...(urteil ? [["WER AM SELBEN TAG VERURTEILT WURDE", "VERFOLGTE TAG " + urteil]] : []), ...(tot ? [["WER AM SELBEN TAG HINGERICHTET WURDE", "VERFOLGTE TAG " + tot]] : [])];
+}
 function verfolgteOrt(eingabeText) {
   const zeit = eingabeText.match(/^(.+?)\s+(\d{4})(?:\s*-\s*(\d{4}))?$/), text = zeit ? zeit[1] : eingabeText, von = zeit ? +zeit[2] : 0, bis = zeit ? +(zeit[3] || zeit[2]) : 0;
   const b = /^bezirk\s+/i.test(text) && bezirkFinden(text.replace(/^bezirk\s+/i, "")), orte = b ? orteIm(b) : [text], hole = ab => [sitzung, text, { ab: ab, orte: orte, von: von, bis: bis }, "ORT"];
@@ -685,6 +702,29 @@ function bezirkZuOrt(ort) {
 }
 const amtlich = a => ({ bezirk: a[0], art: a[1], nach: a[2], vor: a[3], name: a[3] + " " + a[2], geb: a[4], von: a[5], bis: a[6], komm: a[7] });
 const imAmt = jahr => a => a.von <= jahr && a.bis >= jahr;
+/** Ämter im Kreis: 1. Sekretär der SED-Kreisleitung und Vorsitz im Rat des Kreises. zusatz: bis, ab oder belegt, wenn die Quelle nur ein Jahr nennt. */
+const kreisAmt = a => Object.assign(amtlich(a.slice(0, 7)), { kreis: a[0], zusatz: a[7], mitte: a[5] + a[6] });
+const kreisZeit = a => (a.zusatz ? a.zusatz + " " : "") + amtZeit(a);
+const kreisWahl = (a, vorn) => [(vorn || "") + a.name + ", " + kreisZeit(a), staatWahl(a)[1]];
+const kreisAemter = (r, ort) => (r.kreise || []).map(kreisAmt).filter(a => glatt(a.kreis) === glatt(ort) || glatt(a.kreis).startsWith(glatt(ort) + " ")).sort((a, b) => a.mitte - b.mitte);
+function kreisSpitze(r, ort, leiter) {
+  const alle = kreisAemter(r, ort), sed = alle.filter(a => a.art === "SED"), rat = alle.filter(a => a.art === "RAT");
+  if (!alle.length) return zeile("PARTEI UND STAAT IM KREIS: NOCH KEINE ANGABEN ERFASST.", "dim");
+  const vorn = a => (glatt(a.kreis) === glatt(ort) ? "" : a.kreis + ": ");
+  if (sed.length) { zeile(""); zeile("1. SEKRETÄR DER SED-KREISLEITUNG, NACH AMTSZEIT", "dim"); wahl(sed.map(a => kreisWahl(a, vorn(a)))); }
+  if (rat.length) { zeile(""); zeile("VORSITZ IM RAT DES KREISES, NACH AMTSZEIT", "dim"); wahl(rat.map(a => kreisWahl(a, vorn(a)))); }
+  const schluesse = [], fest = l => l.filter(a => !a.zusatz), paar = paareIm(fest(sed), fest(rat)).filter(x => x.p.kreis === x.l.kreis)[0], ende = sed.filter(a => a.bis === 1989 && a.zusatz !== "belegt").pop();
+  if (paar) schluesse.push([paar.p.name + " (SED) und " + paar.l.name + " (Rat) standen am längsten gemeinsam an der Spitze des Kreises: " + paar.von + " bis " + paar.bis + ".", "Überschneidung der Amtszeiten."]);
+  if (ende && leiter) schluesse.push(["An der Spitze standen zuletzt " + ende.name + " für die SED und " + leiter + " für das MfS.", "1. Sekretär im Jahr 1989; der Leiter der Dienststelle ist in der Quelle ohne Jahr genannt."]);
+  const spitze = (r.aemter || []).map(amtlich);
+  [...new Map(alle.map(a => [a.name + "|" + a.geb, a])).values()].forEach(a => {
+    const gleich = x => x.name === a.name && x.geb === a.geb, mehr = (r.kreise || []).map(kreisAmt).filter(x => gleich(x) && !alle.some(y => y.kreis === x.kreis && y.art === x.art)).map(x => (x.art === "SED" ? "SED-Kreisleitung " : "Rat des Kreises ") + x.kreis + " (" + kreisZeit(x) + ")")
+      .concat(spitze.filter(gleich).map(x => (x.art === "SED" ? "SED-Bezirksleitung " : "Rat des Bezirkes ") + x.bezirk + " (" + amtZeit(x) + ")"));
+    if (mehr.length) schluesse.push([a.name + " ist auch an anderer Stelle im Amt erfasst: " + mehr.join("; ") + ".", a.geb ? "Gleicher Name und gleiches Geburtsdatum." : "Nur gleicher Name, das Geburtsdatum fehlt. Eine Namensgleichheit ist möglich."]);
+  });
+  if (schluesse.length) { zeile(""); zeile("ERKENNTNISSE (SCHLÜSSE, KEINE BELEGE)", "dim"); schluesse.forEach(x => schluss(x[0], x[1])); }
+  zeile(""); quelle("Wikipedia, Artikel zu Kreisen und Personen. Die Aufstellung ist lückenhaft; 'belegt' heißt, dass die Quelle nur dieses Jahr nennt.");
+}
 /** Auskunft zu einer verfolgten Person: Wer stand zur genannten Zeit an der Spitze des Bezirkes? Nur wenn Ort und Jahr belegt sind. */
 function zustaendigkeit(s, block) {
   const angaben = ["Gestorben", "Schicksal", "Ort", "Angaben"].map(k => feld(s, k));
@@ -728,6 +768,8 @@ function stichtag(text) {
     zeile(""); zeile("LEITUNG DES MFS, NACH RANG (SOWEIT ERFASST)", "dim"); wahl(spitze.sort((a, b) => rang(a) - rang(b) || a.von - b.von || nachNachname(a.name, b.name)).map(x => [x.name + ", " + x.was.replace(/ für Staatssicherheit/, ""), "BIOGRAFIE " + x.name]));
     const wer = l => l.slice().sort((a, b) => a.von - b.von).map(x => x.nach || mitNachname(x.name).split(",")[0]).join(" / ") || "nicht erfasst", im = (b, art) => aemter.filter(a => a.bezirk === b && a.art === art && da(a)), mfs = b => leiter.filter(l => l.nr === bezirkNr(b) && da(l));
     if (jahr >= 1952) { zeile(""); zeile("BEZIRKE: MFS, SED UND RAT, A BIS Z", "dim"); wahl(bezirke.map(b => [b + ": MfS " + wer(mfs(b)) + ", SED " + wer(im(b, "SED")) + ", Rat " + wer(im(b, "RAT")), "FÜHRUNG " + b])); }
+    const inKreisen = (r.kreise || []).map(kreisAmt).filter(a => a.art === "SED" && da(a)).sort((a, b) => a.kreis.localeCompare(b.kreis, "de") || a.mitte - b.mitte);
+    if (inKreisen.length) { zeile(""); zeile("1. SEKRETÄRE DER SED IN DEN KREISEN, SOWEIT ERFASST, A BIS Z", "dim"); wahl(inKreisen.map(a => kreisWahl(a, a.kreis + ": "))); }
     if (jahr <= 1952) {
       zeile(""); zeile("LÄNDERVERWALTUNGEN DES MFS (BIS JULI 1952), A BIS Z", "dim");
       wahl([].concat(...LAENDER.map(l => l[2].filter(x => x[1] <= jahr && x[2] >= jahr).map(x => { const k = landLeiter(w, x); return [l[0] + ": " + k[0], k[1]]; }))));
@@ -767,12 +809,12 @@ function fuehrung(text) {
     const imRat = a => r.rat.find(x => x[0] === a.nach && x[1] === a.vor && x[2] === a.geb), quellen = () => { zeile(""); quelle("Wikipedia, Artikel zu den Bezirken und zum Nationalen Verteidigungsrat; Regionalbände des Bundesarchivs (Leiter des MfS). Amtszeiten nach Jahren."); };
     linie();
     if (!aemter.length) return zeile("NOCH KEINE ANGABEN ZU ÄMTERN ERFASST.");
-    b ? fuehrungBezirk(w, b, aemter, im(b, "SED"), im(b, "RAT"), mfs(b), imRat, r.jahre || {}) : fuehrungAlle(w, aemter, r.rat, im, mfs);
+    b ? fuehrungBezirk(w, b, aemter, im(b, "SED"), im(b, "RAT"), mfs(b), imRat, r.jahre || {}, r.kreise || []) : fuehrungAlle(w, aemter, r.rat, im, mfs);
     quellen();
     wieWeiter(b ? [["VERFOLGTE MIT BEZUG ZUM BEZIRK", "VERFOLGTE ORT BEZIRK " + b], ["OBJEKTE IM BEZIRK", "OBJEKTE BEZIRK " + b], ["VERGLEICH ALLER BEZIRKE", "FÜHRUNG"]] : [["DIE SED UND DAS MFS", "PARTEI"], ["ERKENNTNISSE AUS ALLEN OBJEKTEN", "OBJEKTE ERKENNTNISSE"]]);
   }));
 }
-function fuehrungBezirk(w, b, aemter, sed, rat, mfs, imRat, jahre) {
+function fuehrungBezirk(w, b, aemter, sed, rat, mfs, imRat, jahre, kreise) {
   zeile("FÜHRUNG IM BEZIRK " + b.toUpperCase(), "invers");
   sortiert("NACH AMTSZEIT, JE AMT");
   zeile(""); zeile("1. SEKRETÄR DER SED-BEZIRKSLEITUNG", "dim"); wahl(sed.map(a => staatWahl(a)));
@@ -780,6 +822,8 @@ function fuehrungBezirk(w, b, aemter, sed, rat, mfs, imRat, jahre) {
   const land = b !== "Berlin" && landZu(b, "");
   if (land) { zeile(""); zeile("DAVOR: LÄNDERVERWALTUNG " + land[0].toUpperCase() + ", BIS JULI 1952", "dim"); wahl(land[2].map(x => landLeiter(w, x))); }
   zeile(""); zeile(b === "Berlin" ? "OBERBÜRGERMEISTER VON BERLIN (OST)" : "VORSITZ IM RAT DES BEZIRKES", "dim"); wahl(rat.map(a => staatWahl(a)));
+  const stellen = (w.kreise[b] || []).filter(k => /^KD/.test(k[0])).map(k => [k[0].slice(3), kreisAemter({ kreise: kreise }, k[0].slice(3)).length]).filter(x => x[1]);
+  if (stellen.length) { zeile(""); zeile("PARTEI UND STAAT IN DEN KREISEN, ERFASSTE ÄMTER, A BIS Z", "dim"); wahl(abc(stellen.map(x => [x[0] + ": " + x[1], "KREIS " + x[0]]))); }
   const faelle = mfs.map(l => [l, Object.keys(jahre).filter(j => j >= l.von && j <= l.bis).reduce((n, j) => n + jahre[j], 0)]).filter(x => x[1]);
   if (faelle.length) {
     zeile(""); zeile("ERFASSTE FÄLLE IM BEZIRK JE AMTSZEIT DER LEITER DES MFS", "dim");
@@ -1267,7 +1311,7 @@ function auskunft(nr) {
 }
 // Die sinnvollen nächsten Schritte zu einer Person
 function naechste(s, nr, mit) {
-  if (istVerfolgt()) return wieWeiter([["GLEICHER NAME IN ALLEN LISTEN", "PERSON SUCHEN " + [feld(s, "Name"), feld(s, "Vorname")].join(" ").trim()], ["VERFOLGTE: " + feld(s, "Schicksal").toUpperCase(), "VERFOLGTE " + feld(s, "Schicksal")], ["DRUCKEN", "DRUCKEN"], ["NOTIZEN ANSEHEN UND ÄNDERN", "NOTIZ " + nr]]);
+  if (istVerfolgt()) return wieWeiter([...tageZu(s), ["GLEICHER NAME IN ALLEN LISTEN", "PERSON SUCHEN " + [feld(s, "Name"), feld(s, "Vorname")].join(" ").trim()], ["VERFOLGTE: " + feld(s, "Schicksal").toUpperCase(), "VERFOLGTE " + feld(s, "Schicksal")], ["DRUCKEN", "DRUCKEN"], ["NOTIZEN ANSEHEN UND ÄNDERN", "NOTIZ " + nr]]);
   if (istStaat()) return wieWeiter([["GLEICHER NAME IN ALLEN LISTEN", "PERSON SUCHEN " + [feld(s, "Name"), feld(s, "Vorname")].join(" ").trim()], [feld(s, "Bereich").toUpperCase(), "STAAT " + feld(s, "Bereich")], ["DRUCKEN", "DRUCKEN"], ["NOTIZEN ANSEHEN UND ÄNDERN", "NOTIZ " + nr]]);
   if (istIm()) return wieWeiter([["GLEICHER NAME IN ALLEN LISTEN", "PERSON SUCHEN " + [feld(s, "Name"), feld(s, "Vorname")].join(" ").trim()], ["DRUCKEN", "DRUCKEN"], ["IN EINE MAPPE LEGEN", "ABLEGEN " + nr], ["NOTIZEN ANSEHEN UND ÄNDERN", "NOTIZ " + nr]]);
   const einheitNr = String(feld(s, "Diensteinheit-Nr.")).replace(/\D/g, "");
@@ -2171,8 +2215,10 @@ function kreis(ort) {
     }
     quellen();
     const eine = funde.length === 1 ? funde[0] : null, eineNr = eine ? kreisNummer(eine[0], eine[4]) : "";
-    if (funde.length) wieWeiter([...funde.filter(k => w.kreisleiter[k[0]]).map(k => kreisleiterWahl(w, k)), ...(eineNr ? [["WER HIER ARBEITETE (NAMEN)", "MITGLIEDER " + punkte(eineNr)], ["ZAHLEN ZU DIESER DIENSTSTELLE", "EINHEIT " + punkte(eineNr)]] : []),
+    const weiter = () => funde.length && wieWeiter([...funde.filter(k => w.kreisleiter[k[0]]).map(k => kreisleiterWahl(w, k)), ...(eineNr ? [["WER HIER ARBEITETE (NAMEN)", "MITGLIEDER " + punkte(eineNr)], ["ZAHLEN ZU DIESER DIENSTSTELLE", "EINHEIT " + punkte(eineNr)]] : []),
       ...(eine && /^KD/.test(eine[0]) ? [["WER HIER WOHNTE (ORTSPROFIL)", "ORTSPROFIL " + eine[0].slice(3)], ["ROLLE DER SED-KREISLEITUNG", "PARTEI KREISLEITUNGEN IN DEN KREISEN"], ["VERFOLGTE MIT BEZUG ZUM ORT", "VERFOLGTE ORT " + eine[0].slice(3)], ["FÜHRUNG DES BEZIRKES", "FÜHRUNG " + eine[4]]] : []), ...(eine ? dienteIn(w, eine[0]).map(b => ["HIER ZEITWEISE TÄTIG: " + b.name, "BIOGRAFIE " + b.name]) : []), ...(eineNr ? querZu(eineNr).slice(1) : [])].concat([...new Set(funde.map(k => k[4]))].map(b => ["ALLE OBJEKTE IM BEZIRK " + b.toUpperCase(), "OBJEKTE BEZIRK " + b])));
+    if (!eine || !/^KD/.test(eine[0])) return weiter();
+    server("webFuehrung", [sitzung, "KREIS " + eine[0].slice(3)], r => { if (!klappt(r)) return; kreisSpitze(r, eine[0].slice(3), w.kreisleiter[eine[0]] && kreisleiterName(w, eine)); weiter(); });
   });
 }
 /** Absätze eines Blatts als Fließtext zeigen, ohne hängenden Einzug. */
@@ -3126,6 +3172,7 @@ function hilfe() {
     ["FÜHRUNG <BEZIRK>", "SED, Rat und MfS an der Spitze eines Bezirkes"],
     ["STICHTAG <JAHR>", "wer in einem Jahr was leitete und was geschah"],
     ["VERFOLGTE ORT <ORT>", "Verfolgte mit Bezug zu einem Ort"],
+    ["VERFOLGTE TAG <DATUM>", "Urteile und Hinrichtungen eines Tages"],
     ["STATISTIK", "Namen, Alter und Beträge im ganzen Bestand"],
     ["NOTIZ <NUMMER> <TEXT>", "eigene Notiz zur Person speichern (ohne Text: Notizen zeigen, ändern, löschen)"],
     ["PKZ <NUMMER>", "Personenkennzahl eines Treffers erklären und prüfen"],
@@ -3169,6 +3216,7 @@ const befehle = [
   [/^(?:gesamt)?(?:an)?zahl(?:\s+(?:der\s+|aller\s+)?personen)?$/i, anzahl],
   [/^(?:mehrfach|in mehreren listen)(?:\s+(.+))?$/i, m => mehrfach(m[1])],
   [/^(?:verfolgte|opfer)\s+ort\s+(.+)$/i, m => verfolgteOrt(m[1])],
+  [/^(?:verfolgte|opfer)\s+tag\s+(\d\d\.\d\d\.\d{4})$/i, m => verfolgteTag(m[1])],
   [/^stichtag(?:\s+(.+))?$/i, m => stichtag(m[1])],
   [/^(?:führung|fuehrung)(?:\s+(.+))?$/i, m => fuehrung(m[1])],
   [/^(?:verfolgte|opfer)(?:\s+(.+))?$/i, m => verfolgte(m[1])],
@@ -3436,7 +3484,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 01.01.27, 18:31", "dim");
+  zeile("STAND 01.01.27, 19:12", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
