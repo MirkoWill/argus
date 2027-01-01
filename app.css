@@ -84,3 +84,23 @@
   .zeitbild input { flex:1; min-width:0; height:32px; margin:0; accent-color:var(--fg); }
   .zeitbild .jahrstand { min-height:8em; }
   @media (hover:hover) { .zeitbild .reihe:hover .flaeche { fill:var(--fg); opacity:.15; } }
+  /* Karte: eine Farbe in fünf Stufen */
+  .karte { margin:8px 0; white-space:normal; }
+  .karte svg { display:block; margin-top:8px; max-width:100%; overflow:hidden; font-family:inherit; }
+  .karte .waehler, .karte .legende { display:flex; flex-wrap:wrap; gap:6px 10px; margin-bottom:6px; }
+  .karte .stand, .karte .legende { color:var(--dim); }
+  .karte .legende i { display:inline-block; width:1.1em; height:.8em; margin-right:5px; border:1px solid var(--dim); background:var(--fg); }
+  .karte path, .karte .stadt { stroke:var(--dim); stroke-width:1; vector-effect:non-scaling-stroke; fill:var(--fg); fill-opacity:0; }
+  .karte .bezirk { stroke:var(--fg); stroke-width:1.5; fill:none; pointer-events:none; }
+  .karte .west { stroke:var(--dim); stroke-dasharray:2 3; }
+  .karte .nachbar { opacity:.35; }
+  .karte .s1 { fill-opacity:.1; } .karte .s2 { fill-opacity:.22; } .karte .s3 { fill-opacity:.36; } .karte .s4 { fill-opacity:.52; } .karte .s5 { fill-opacity:.72; }
+  .karte i.s1 { opacity:.1; } .karte i.s2 { opacity:.22; } .karte i.s3 { opacity:.36; } .karte i.s4 { opacity:.52; } .karte i.s5 { opacity:.72; }
+  .karte .stadt { stroke:var(--fg); }
+  .karte .hell { stroke:var(--fg); stroke-width:4; }
+  .karte .tippbar { cursor:pointer; outline:0; }
+  .karte .tippbar:focus-visible, .karte .tippbar:focus-visible path { stroke:var(--fg); stroke-width:3; }
+  .karte text { fill:var(--fg); stroke:var(--bg); stroke-width:3px; paint-order:stroke; pointer-events:none; text-shadow:none; }
+  .karte text.dunkel { fill:var(--dim); }
+  .karte .punkt { fill:var(--fg); stroke:var(--bg); pointer-events:none; }
+  @media (hover:hover) { .karte .tippbar:hover .bezirk, .karte path.tippbar:hover { stroke:var(--fg); stroke-width:3; } }
