@@ -96,7 +96,7 @@ function wahl(liste) {
 const wieWeiter = liste => { zeile(""); zeile("WIE WEITER?  ZAHL EINGEBEN ODER ANTIPPEN", "dim"); wahl(liste); };
 function menue() {
   const w = [["PERSONEN", [["PERSON SUCHEN", "PERSON SUCHEN"], ["VERFOLGTE UND OPFER", "VERFOLGTE"], ["PARTEI UND STAAT", "STAAT"], ["MERKLISTE", "MERKLISTE"], ["ALLE NOTIZEN", "NOTIZEN"]]],
-    ["RECHERCHE", [["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN MEHREREN LISTEN?", "MEHRFACH"], ["ORTSPROFIL", "ORTSPROFIL"], ["AUFFÄLLIGE EINTRÄGE", "AUFFÄLLIG"], ["VERKNÜPFUNGEN ZWISCHEN PERSONEN", "VERKNÜPFUNGEN"], ["RECHERCHE-MAPPEN", "MAPPEN"], ["UNBESTÄTIGTE FUNDE", "FUNDE"], ["QUELLEN", "QUELLEN"]]],
+    ["RECHERCHE", [["BEZIEHUNGSNETZ EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; netz(); }], ["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN MEHREREN LISTEN?", "MEHRFACH"], ["ORTSPROFIL", "ORTSPROFIL"], ["AUFFÄLLIGE EINTRÄGE", "AUFFÄLLIG"], ["VERKNÜPFUNGEN ZWISCHEN PERSONEN", "VERKNÜPFUNGEN"], ["RECHERCHE-MAPPEN", "MAPPEN"], ["UNBESTÄTIGTE FUNDE", "FUNDE"], ["QUELLEN", "QUELLEN"]]],
     ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["GESCHICHTE DER EINHEITEN", "GESCHICHTE ALLE"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"], ["ANZAHL PERSONEN", "ANZAHL PERSONEN"], ["HERKUNFT DER MITARBEITERLISTE", "LISTE"], ["WER IN DER LISTE FEHLT", "LÜCKEN"]]],
     ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["WAS DANACH GESCHAH", "DANACH"], ["DIE SED UND DAS MFS", "PARTEI"], ["KARTE DER BEZIRKE UND KREISE", "KARTE"], ["FÜHRUNG DER BEZIRKE", "FÜHRUNG"], ["ZEITSTRAHL DER AMTSZEITEN", "ZEITSTRAHL"], ["STICHTAG: EIN JAHR IM QUERSCHNITT", "STICHTAG"], ["CHRONIK DES MFS", "CHRONIK"], ["MEDIATHEK: FILME, FOTOS, DOKUMENTE", "MEDIATHEK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["OBJEKTE: ANSCHRIFTEN UND LEITER", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"]]],
     ["BEDIENUNG", [["ALLE BEFEHLE", "HILFE"]]]];
@@ -155,7 +155,7 @@ const linie = () => zeile(strich("─"), "dim");
 function server(funktion, args, weiter, dazu) {
   wartet = true;
   $("eingabezeile").classList.add("wartet");
-  const text = ["webSuche", "webEinheit", "webOrganigramm", "webDossier", "webIm", "webMerkliste", "webStatistik", "webKarte", "webMerkmale", "webNamensliste", "webAbgleich", "webUmfeld", "webOrtsprofil", "webAuffaellig"].includes(funktion) ? "SUCHE IM DATENBESTAND" : "SYSTEM ARBEITET";
+  const text = ["webSuche", "webEinheit", "webOrganigramm", "webDossier", "webIm", "webMerkliste", "webStatistik", "webKarte", "webNetz", "webMerkmale", "webNamensliste", "webAbgleich", "webUmfeld", "webOrtsprofil", "webAuffaellig"].includes(funktion) ? "SUCHE IM DATENBESTAND" : "SYSTEM ARBEITET";
   const anzeige = zeile("");
   const start = Date.now();
   let schritt = 0;
@@ -1572,7 +1572,7 @@ function naechste(s, nr, mit) {
     ["NOTIZ SCHREIBEN", () => { neueSeite(); anker = zeile("NOTIZ ZU " + titel(s).toUpperCase()); notizFragen(nr); }],
     ["AUF DIE MERKLISTE SETZEN", "MERKEN " + nr], ["NOTIZEN ANSEHEN UND ÄNDERN", "NOTIZ " + nr], ["LEBENSDATEN ERGÄNZEN (STERBEDATUM, BERUF ...)", "LEBENSDATEN " + nr],
     ...(ausIm(s) ? [] : [["IM NETZ SUCHEN", "WEBSUCHE " + nr]]),
-    ["DRUCKEN", "DRUCKEN"], ["LAUFBAHN: DIENSTBEGINN UND DIENSTGRAD", "LAUFBAHN " + nr], ["UMFELD: KOLLEGEN UND NAMENSVETTERN", "UMFELD " + nr], ...(ausIm(s) ? [] : [["IN ARCHIVEN SUCHEN", "ARCHIVE " + nr]]), ["IN EINE MAPPE LEGEN", "ABLEGEN " + nr]].concat(einheitNr.length > 1 ? [["DIENSTEINHEIT " + punkte(einheitNr), "ORGANISATION " + punkte(einheitNr)], ...querZu(einheitNr)] : []));
+    ["DRUCKEN", "DRUCKEN"], ["LAUFBAHN: DIENSTBEGINN UND DIENSTGRAD", "LAUFBAHN " + nr], ["BEZIEHUNGSNETZ ALS BILD", "NETZ " + nr], ["UMFELD: KOLLEGEN UND NAMENSVETTERN", "UMFELD " + nr], ...(ausIm(s) ? [] : [["IN ARCHIVEN SUCHEN", "ARCHIVE " + nr]]), ["IN EINE MAPPE LEGEN", "ABLEGEN " + nr]].concat(einheitNr.length > 1 ? [["DIENSTEINHEIT " + punkte(einheitNr), "ORGANISATION " + punkte(einheitNr)], ...querZu(einheitNr)] : []));
 }
 
 /* ---------- Akte: Person und Diensteinheit auf einem Blatt ---------- */
@@ -3185,27 +3185,29 @@ function umfeld(eingabe) {
   if (eingabe) return umfeldSuche(eingabe);
   zeile("UMFELD EINER PERSON", "invers");
   zeile("KOLLEGEN, NAMENSVETTERN UND GLEICHALTRIGE. BEISPIEL:  RITTER, HANS", "dim");
-  fragen("NAME DER PERSON:", umfeldSuche);
+  fragen("NAME DER PERSON:", name => umfeldSuche(name));
 }
-function umfeldSuche(name) {
+/** art: UMFELD oder NETZ; beide beginnen mit derselben Personensuche. */
+function umfeldSuche(name, art) {
+  const weiter = art === "NETZ" ? netzVon : umfeldVon;
   const holen = ab => aufruf("webSuche", [sitzung, name, ab]);
   server("webSuche", [sitzung, name, 0], r => {
     if (!klappt(r)) return;
     if (!r.gesamt) {
       zeile("KEINE PERSON GEFUNDEN: " + name.toUpperCase());
-      return wieWeiter([["ANDEREN NAMEN EINGEBEN", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }]]);
+      return wieWeiter([["ANDEREN NAMEN EINGEBEN", () => { neueSeite(); treffer = []; letzte = 0; art === "NETZ" ? netz() : umfeld(); }]]);
     }
     kopf = r.kopf;
     letzte = 0;
     if (r.zahlen[0] === 1) {
       treffer = [r.gruppen[0][0]];
-      return umfeldVon(treffer[0]);
+      return weiter(treffer[0]);
     }
     treffer = [];
-    treffer.ziel = "UMFELD ";
+    treffer.ziel = art === "NETZ" ? "NETZ " : "UMFELD ";
     auswahl = [];
     linie();
-    zeile("WESSEN UMFELD?  " + r.gesamt + (r.gesamt === 1 ? " TREFFER" : " TREFFER ZUR AUSWAHL"), "invers");
+    zeile((art === "NETZ" ? "WESSEN NETZ?  " : "WESSEN UMFELD?  ") + r.gesamt + (r.gesamt === 1 ? " TREFFER" : " TREFFER ZUR AUSWAHL"), "invers");
     zeile("ZAHL EINGEBEN ODER ANTIPPEN.", "dim");
     namensliste(r.gruppen, r.zahlen, ["GENAUE TREFFER", "TEIL DES NAMENS", "ÄHNLICHE NAMEN"], holen);
     zumEnde();
@@ -3251,6 +3253,117 @@ function umfeldKreis(wer, name, k, weg) {
     personenZeigen(r, [UMFELD_TEXT[k][0]], ab => aufruf("webUmfeld", [sitzung, wer, ab, k]));
     treffer.weg = weg;
   });
+}
+
+/* ---------- Beziehungsnetz: eine Person in der Mitte, gezeichnet mit SVG ---------- */
+const NETZ_ART = {
+  LEITUNG: ["LEITUNG DER EIGENEN DIENSTSTELLEN", "Leitung", "Amtszeiten der Leiter, verglichen mit Einheit und Stationen der Person."],
+  QUELLE: ["GEMEINSAME STATION, ARBEIT ODER AMT", "laut Quellen", "Laut veröffentlichten Quellen zur selben Zeit am selben Ort oder mit derselben Arbeit genannt."],
+  EINHEIT: ["KOLLEGEN DERSELBEN EINHEIT", "gleiche Einheit", "Gezeigt sind die Nächsten nach Alter und Wohnkreis. Die Einheit allein belegt keine Bekanntschaft."],
+  HAUS: ["GLEICHE ANSCHRIFT", "Anschrift", "Gleiche Anschrift laut Liste, auch Häuser mit Dienstwohnungen."],
+  NAME: ["GLEICHER NACHNAME", "Nachname", "Nur bei seltenen Namen oder gleichem Kreis und gleicher Dienststelle. Die Namensgleichheit allein ist kein Beleg."]
+};
+function netz(eingabe) {
+  if (!eingabe && treffer[letzte - 1]) return netzVon(treffer[letzte - 1]);
+  if (/^\d+$/.test(eingabe || "")) { const s = treffernummer(eingabe); return s ? netzVon(s) : undefined; }
+  if (eingabe) return umfeldSuche(eingabe, "NETZ");
+  zeile("BEZIEHUNGSNETZ EINER PERSON", "invers");
+  zeile("VORGESETZTE, KOLLEGEN UND GEMEINSAME STATIONEN ALS BILD. BEISPIEL:  RITTER, HANS", "dim");
+  fragen("NAME DER PERSON:", name => umfeldSuche(name, "NETZ"));
+}
+/** Leiter, unter denen die Person diente: [Name, Grund, Befehl]. Grundlage sind die eigene Einheit 1989 und die Stationen laut Quellen. */
+function netzLeitung(w, r, selbst) {
+  const liste = [], da = {}, dazu = (l, von, bis, was) => {
+    const k = glatt(l.name); if (k === selbst) return;
+    if (da[k]) { da[k].von = Math.min(da[k].von, von); da[k].bis = Math.max(da[k].bis, bis); return; }
+    liste.push(da[k] = { name: l.name, von, bis, was, ziel: leiterWahl(w, l)[1] });
+  }, leiter = alleLeiter(w).filter(l => l.von && !/komm/.test(l.zeit));
+  const stelle = r.einheit ? (r.einheit[0] === "9" ? r.einheit.slice(0, 4) : r.einheit.slice(0, 2)) : "";
+  r.wege.forEach(([ort, von, bis]) => { const m = String(ort).match(/^BV ([^,]+)/), b = m && bezirkFinden(m[1].replace(" (Oder)", "")); if (b) leiter.filter(l => l.nr === bezirkNr(b) && l.von <= bis && l.bis >= von).forEach(l => dazu(l, Math.max(von, l.von), Math.min(bis, l.bis), "Leiter der BV " + b)); });
+  leiter.filter(l => stelle && l.nr === stelle && l.bis >= 1989).forEach(l => dazu(l, 1989, 1989, "Leiter der " + l.wo));
+  const kd = /^(0[1-9]|1[0-5])00[4-6]\d$/.test(r.einheit) && [].concat(...Object.keys(w.kreise).map(b => w.kreise[b].map(k => k.concat(b)))).find(k => w.kreisleiter[k[0]] && kreisNummer(k[0], k[4]) === r.einheit);
+  if (kd && glatt(kreisleiterName(w, kd)) !== selbst) liste.push({ name: kreisleiterName(w, kd), was: "Leiter der " + kd[0] + ", in der Quelle ohne Jahr", ziel: kreisleiterWahl(w, kd)[1] });
+  return liste.sort((a, b) => (b.bis - b.von || 0) - (a.bis - a.von || 0)).slice(0, 5).sort((a, b) => (a.von || 9999) - (b.von || 9999)).map(l => [l.name, l.was + (l.von ? (l.bis > l.von ? ", gemeinsame Zeit " + l.von + "-" + l.bis : ", " + l.von) : ""), l.ziel]);
+}
+/** knoten: [{ art, nr, name, grund, auf }], quer: [[Stelle, Stelle, Grund]]. Die Mitte ist knoten[0]. */
+function netzbild(knoten, quer) {
+  const rahmen = document.createElement("div"); rahmen.className = "netzwerk";
+  const klein = schmal(), b = Math.max(280, Math.min(900, schirm.clientWidth - 32)), schrift = klein ? 11.5 : 15, rund = klein ? 12 : 15, aussen = knoten.slice(1), n = aussen.length;
+  const h = Math.max(klein ? 330 : 420, Math.min(klein ? Math.max(430, innerHeight - 350) : 640, n * (klein ? 30 : 34) + 120)), mx = b / 2, my = h / 2 - 4, rx = b / 2 - (klein ? 46 : 90), ry = h / 2 - rund - schrift - 10;
+  // Gleiche Abstände auf der Ellipse, damit sich die Namen nicht überdecken.
+  const bogen = [0]; for (let i = 1; i <= 720; i++) { const a = (i - 1) / 360 * Math.PI, c = i / 360 * Math.PI; bogen.push(bogen[i - 1] + Math.hypot(rx * (Math.cos(a) - Math.cos(c)), ry * (Math.sin(a) - Math.sin(c)))); }
+  const ort = i => { const ziel = bogen[720] * i / n; let k = 0; while (bogen[k] < ziel) k++; const a = k / 360 * Math.PI - Math.PI / 2, nahe = klein && n > 12 && i % 2 ? .68 : 1; return [mx + rx * Math.cos(a) * (nahe < 1 ? .96 : 1), my + ry * Math.sin(a) * nahe]; };
+  const platz = [[mx, my]].concat(aussen.map((k, i) => ort(i)));
+  const kurz = name => (name.length > 16 && klein ? name.slice(0, 15) + "…" : name), halb = knoten.map(k => Math.max(rund, kurz(k.name).length * schrift * .31)), hoch = 2 * rund + schrift + 6;
+  // Wo sich Kreis und Name zweier Personen noch überdecken, rücken beide auseinander; die Mitte bleibt stehen.
+  for (let runde = 0, bewegt = true; runde < 300 && bewegt; runde++) {
+    bewegt = false;
+    for (let i = 0; i < platz.length; i++) for (let k = i + 1; k < platz.length; k++) {
+      const a = platz[i], c = platz[k], dx = c[0] - a[0], dy = c[1] - a[1], zx = halb[i] + halb[k] + 4 - Math.abs(dx), zy = hoch + (i ? 0 : 10) - Math.abs(dy);
+      if (zx <= 0 || zy <= 0) continue;
+      bewegt = true;
+      const achse = zx < zy ? 0 : 1, weg = ((achse ? zy : zx) / 2 + .5) * ((achse ? dy : dx) < 0 ? -1 : 1);
+      if (i) a[achse] -= weg;
+      c[achse] += i ? weg : 2 * weg;
+    }
+    for (let i = 1; i < platz.length; i++) platz[i] = [Math.max(halb[i], Math.min(b - halb[i], platz[i][0])), Math.max(rund + 2, Math.min(h - rund - schrift - 4, platz[i][1]))];
+  }
+  const bild = svg("svg", { viewBox: "0 0 " + b + " " + h, width: b, height: h, "font-size": schrift, role: "group", "aria-label": "Beziehungsnetz von " + knoten[0].name });
+  const linien = svg("g", {}), punkte2 = svg("g", {}), stand = document.createElement("div"); stand.className = "stand";
+  const verbinde = (i, k, klasse, grund) => { const l = svg("line", { x1: platz[i][0], y1: platz[i][1], x2: platz[k][0], y2: platz[k][1], "class": klasse, "data-a": i, "data-b": k }); l.appendChild(svg("title", {}, grund)); linien.appendChild(l); };
+  quer.forEach(q => verbinde(q[0], q[1], "quer", q[2]));
+  aussen.forEach((k, i) => verbinde(0, i + 1, "art" + k.art, k.grund));
+  const zeige = i => {
+    linien.querySelectorAll("line").forEach(l => l.classList.toggle("an", i > 0 && (Number(l.getAttribute("data-a")) === i || Number(l.getAttribute("data-b")) === i)));
+    stand.textContent = i > 0 ? knoten[i].name + ": " + knoten[i].grund : "Antippen stellt eine Person in die Mitte, auf die Mitte tippen öffnet ihre Auskunft.";
+  };
+  knoten.forEach((k, i) => {
+    const [x, y] = platz[i], g = svg("g", { "class": "knoten art" + k.art + (i ? "" : " mitte"), role: "button", tabindex: "0", "aria-label": k.name + (k.grund ? ": " + k.grund : "") }), r = i ? rund : rund + 5;
+    g.append(svg("title", {}, k.name + (k.grund ? ": " + k.grund : "")), k.art === "LEITUNG" ? svg("rect", { x: x - r, y: y - r, width: 2 * r, height: 2 * r }) : svg("circle", { cx: x, cy: y, r }), svg("text", { x, y: y + schrift * .36, "text-anchor": "middle", "class": "zahl" }, k.nr),
+      svg("text", { x: Math.max(halb[i], Math.min(b - halb[i], x)), y: y + r + schrift, "text-anchor": "middle" }, kurz(k.name)));
+    const auf = () => { if (!wartet) k.auf(); };
+    g.addEventListener("click", auf); g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); auf(); } });
+    g.addEventListener("pointerenter", () => zeige(i)); g.addEventListener("focus", () => zeige(i)); g.addEventListener("pointerleave", () => zeige(0));
+    punkte2.appendChild(g);
+  });
+  const legende = document.createElement("div"); legende.className = "legende";
+  Object.keys(NETZ_ART).filter(a => aussen.some(k => k.art === a)).concat(quer.length ? ["quer"] : []).forEach(a => {
+    const s = document.createElement("span"), z = svg("svg", { width: 30, height: 12, viewBox: "0 0 30 12", "aria-hidden": "true" }); z.appendChild(svg("line", { x1: 0, y1: 6, x2: 30, y2: 6, "class": a === "quer" ? "quer" : "art" + a }));
+    s.append(z, a === "quer" ? "untereinander" : NETZ_ART[a][1]); legende.appendChild(s);
+  });
+  bild.append(linien, punkte2); rahmen.append(stand, legende, bild); schirm.appendChild(rahmen); zeige(0); zumEnde();
+}
+function netzVon(s, bisher) {
+  if (fremd() || feld(s, "Angaben aus dem Blatt IM")) return zeile(NUR_LISTE);
+  const wer = person(s), name = titel(s), weg = (bisher || []).filter(x => x !== name).concat(name);
+  mitWissen("", "", w => server("webNetz", [sitzung, wer], r => {
+    if (!klappt(r)) return;
+    const arten = ["QUELLE", "EINHEIT", "HAUS", "NAME"], feldVon = (z, k) => String(z[r.kopf.indexOf(k)] || ""), rufname = z => (feldVon(z, "Vorname").split(" ")[0].slice(0, 1) + ". " + feldVon(z, "Name")).replace(/^\. /, "");
+    const leitung = netzLeitung(w, r, glatt(feldVon(r.selbst, "Vorname") + " " + feldVon(r.selbst, "Name"))), personen = [];
+    arten.forEach((a, g) => r.gruppen[g].forEach((z, i) => { z.zusatz = r.texte[a][i]; personen.push([a, z]); }));
+    linie(); zeile("BEZIEHUNGSNETZ VON " + name.toUpperCase().replace(/ +\* /, " *\u00a0"), "invers");
+    if (weg.length > 1) zeile("WEG: " + weg.slice(-5).map(t => t.split("   ")[0]).join(" > "), "dim");
+    kopf = r.kopf; letzte = 0; treffer = []; auswahl = [];
+    const mitte = { art: "MITTE", nr: "1", name: rufname(r.selbst), grund: "", auf: () => befehl("AUSKUNFT 1") };
+    const knoten = [mitte].concat(personen.map(([a, z], i) => ({ art: a, nr: String(i + 2), name: rufname(z), grund: z.zusatz, auf: () => { const k = r.kopf; neueSeite(); kopf = k; netzVon(z, weg); } })),
+      leitung.map((l, i) => ({ art: "LEITUNG", nr: String(personen.length + 2 + i), name: l[0], grund: l[1], auf: () => befehl(l[2]) })));
+    if (knoten.length > 1) netzbild(knoten, r.quer.map(q => [q[0] + 1, q[1] + 1, q[2]]));
+    else zeile("KEINE VERBINDUNG GEFUNDEN. ZU DIESER PERSON FEHLEN EINHEIT, WOHNKREIS UND VERÖFFENTLICHTE ANGABEN.");
+    zeile("Alle Verbindungen sind Schlüsse aus der Liste und aus veröffentlichten Quellen. Persönliche Bekanntschaft ist damit nicht belegt.", "dim");
+    const zahl = (a, n) => NETZ_ART[a][0] + (r.zahlen[a] > n ? ", DIE NÄCHSTEN VON " + r.zahlen[a].toLocaleString("de-DE") : "");
+    namensliste([[r.selbst]].concat(r.gruppen), [1].concat(r.gruppen.map(g => g.length)), ["IN DER MITTE"].concat(arten.map((a, g) => zahl(a, r.gruppen[g].length))), () => Promise.resolve({ ok: false }));
+    letzte = 1;
+    if (leitung.length) { zeile(""); zeile(NETZ_ART.LEITUNG[0] + ", NACH ZEIT", "dim"); wahl(leitung.map(l => [l[0] + ": " + l[1], l[2]])); }
+    const schluesse = [], grad = {}; r.quer.forEach(q => [q[0], q[1]].forEach(i => { grad[i] = (grad[i] || 0) + 1; }));
+    const kern = Object.keys(grad).map(Number).sort((a, b) => grad[b] - grad[a] || a - b)[0], mehrfach = personen.filter(([, z]) => z.zusatz.split("; ").length > 1);
+    if (r.quer.length) schluesse.push(["Auch untereinander verbunden sind " + r.quer.length + (r.quer.length === 1 ? " Paar" : " Paare") + " der gezeigten Personen" + (grad[kern] > 1 ? ". Die meisten Verbindungen hat " + rufname(personen[kern][1]) + " (" + grad[kern] + ")" : "") + ".", "Vergleich der Stationen, Arbeiten und Ämter laut Quellen."]);
+    if (mehrfach.length) schluesse.push(["Mehrere Verbindungen zugleich bestehen zu " + mehrfach.slice(0, 5).map(([, z]) => rufname(z)).join(", ") + (mehrfach.length > 5 ? " und " + (mehrfach.length - 5) + " weiteren" : "") + ". Das macht eine Bekanntschaft wahrscheinlicher.", "Gründe in der Liste oben."]);
+    const lang = leitung.map(l => [l, (l[1].match(/(\d{4})-(\d{4})$/) || []).slice(1)]).filter(x => x[1].length).sort((a, b) => (b[1][1] - b[1][0]) - (a[1][1] - a[1][0]))[0];
+    if (lang) schluesse.push(["Am längsten diente die Person unter " + lang[0][0] + ": " + lang[1].join(" bis ") + ".", "Stationen laut Quellen, verglichen mit den Amtszeiten. Zwischen zwei belegten Jahren ist die Station angenommen."]);
+    if (schluesse.length) { zeile(""); zeile("ERKENNTNISSE (SCHLÜSSE, KEINE BELEGE)", "dim"); schluesse.forEach(x => schluss(x[0], x[1])); }
+    zeile(""); arten.filter((a, g) => r.gruppen[g].length).forEach(a => zeile(NETZ_ART[a][1].toUpperCase() + ": " + NETZ_ART[a][2], "dim"));
+    wieWeiter([["AUSKUNFT ZUR PERSON IN DER MITTE", "AUSKUNFT 1"], ["GANZES UMFELD MIT ALLEN KOLLEGEN", "UMFELD 1"], ...(r.zahlen.QUELLE > r.gruppen[0].length ? [["ALLE " + r.zahlen.QUELLE + " VERBINDUNGEN LAUT QUELLEN", "VERKNÜPFUNGEN 1"]] : []), ...(r.im ? [["VORGÄNGE DIESES FÜHRUNGSOFFIZIERS", "PERSON SUCHEN IM " + wer[0]]] : []), ["IN EINE MAPPE LEGEN", "ABLEGEN 1"], ["ANDERE PERSON", () => { neueSeite(); treffer = []; letzte = 0; netz(); }]]);
+  }));
 }
 
 function ortsprofil(ort) {
@@ -3423,6 +3536,7 @@ function hilfe() {
     ["LÜCKEN", "Was in der Mitarbeiterliste fehlt: Einheiten und Leiter"],
     ["MEHRFACH", "Personen, die in mehreren Listen stehen"],
     ["FÜHRUNG <BEZIRK>", "SED, Rat und MfS an der Spitze eines Bezirkes"],
+    ["NETZ <NAME>", "Beziehungsnetz einer Person als Bild, auch mit <NUMMER>"],
     ["KARTE <ORT>", "Bezirke und Kreise auf der Karte, mit Zahlen"],
     ["ZEITSTRAHL <ORT>", "Amtszeiten eines Bezirkes oder Kreises als Bild"],
     ["STICHTAG <JAHR>", "wer in einem Jahr was leitete und was geschah"],
@@ -3472,6 +3586,7 @@ const befehle = [
   [/^(?:mehrfach|in mehreren listen)(?:\s+(.+))?$/i, m => mehrfach(m[1])],
   [/^(?:verfolgte|opfer)\s+ort\s+(.+)$/i, m => verfolgteOrt(m[1])],
   [/^(?:verfolgte|opfer)\s+tag\s+(\d\d\.\d\d\.\d{4})$/i, m => verfolgteTag(m[1])],
+  [/^(?:beziehungs)?netz(?:\s+(?:von\s+)?(.+))?$/i, m => netz(m[1])],
   [/^(?:land)?karte(?:\s+(.+))?$/i, m => karte(m[1])],
   [/^zeitstrahl(?:\s+(.+))?$/i, m => zeitstrahl(m[1])],
   [/^stichtag(?:\s+(.+))?$/i, m => stichtag(m[1])],
@@ -3592,7 +3707,7 @@ $("mehr").onclick = blaettern;
 addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet && seiten.length) zurueck(); });
 
 // Bei Tippfehlern im ersten Wort nachfragen (vertauschte, fehlende, falsche Buchstaben).
-const WOERTER = ["organisation", "verfolgte", "staat", "führung", "stichtag", "zeitstrahl", "karte", "anzahl", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
+const WOERTER = ["organisation", "verfolgte", "staat", "führung", "stichtag", "zeitstrahl", "karte", "netz", "anzahl", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
   "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "fälle", "objekte", "bunker", "ferienheime", "grenzschleusen", "danach", "partei", "liste", "lücken", "mediathek", "sed", "kreisleitung", "haft", "gefängnisse", "haftanstalten", "akteneinsicht",
   "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "mehrfach", "dienstgrade", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
@@ -3741,7 +3856,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 01.01.27, 20:21", "dim");
+  zeile("STAND 01.01.27, 20:30", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
