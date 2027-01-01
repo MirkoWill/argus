@@ -97,7 +97,7 @@ const wieWeiter = liste => { zeile(""); zeile("WIE WEITER?  ZAHL EINGEBEN ODER A
 function menue() {
   const w = [["PERSONEN", [["PERSON SUCHEN", "PERSON SUCHEN"], ["VERFOLGTE UND OPFER", "VERFOLGTE"], ["PARTEI UND STAAT", "STAAT"], ["MERKLISTE", "MERKLISTE"], ["ALLE NOTIZEN", "NOTIZEN"]]],
     ["RECHERCHE", [["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN MEHREREN LISTEN?", "MEHRFACH"], ["ORTSPROFIL", "ORTSPROFIL"], ["AUFFÄLLIGE EINTRÄGE", "AUFFÄLLIG"], ["VERKNÜPFUNGEN ZWISCHEN PERSONEN", "VERKNÜPFUNGEN"], ["RECHERCHE-MAPPEN", "MAPPEN"], ["UNBESTÄTIGTE FUNDE", "FUNDE"], ["QUELLEN", "QUELLEN"]]],
-    ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["GESCHICHTE DER EINHEITEN", "GESCHICHTE ALLE"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"], ["ANZAHL PERSONEN", "ANZAHL PERSONEN"]]],
+    ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["GESCHICHTE DER EINHEITEN", "GESCHICHTE ALLE"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"], ["ANZAHL PERSONEN", "ANZAHL PERSONEN"], ["HERKUNFT DER MITARBEITERLISTE", "LISTE"], ["WER IN DER LISTE FEHLT", "LÜCKEN"]]],
     ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["WAS DANACH GESCHAH", "DANACH"], ["DIE SED UND DAS MFS", "PARTEI"], ["FÜHRUNG DER BEZIRKE", "FÜHRUNG"], ["STICHTAG: EIN JAHR IM QUERSCHNITT", "STICHTAG"], ["CHRONIK DES MFS", "CHRONIK"], ["MEDIATHEK: FILME, FOTOS, DOKUMENTE", "MEDIATHEK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["OBJEKTE: ANSCHRIFTEN UND LEITER", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"]]],
     ["BEDIENUNG", [["ALLE BEFEHLE", "HILFE"]]]];
   w.forEach(([kopfzeile, liste]) => { zeile(""); zeile(kopfzeile, "dim"); wahl(liste); });
@@ -660,7 +660,7 @@ function personenblatt(wort, art, titel, ruf, hinweis, weiter) {
 }
 
 /* ---------- Führung der Bezirke: Partei, Rat und MfS nebeneinander ---------- */
-const orteIm = b => [...new Set([].concat(b === "Karl-Marx-Stadt" ? ["Chemnitz"] : [], ...(KREISSTELLEN[bezirkNr(b)] || "").split("|").map(x => x.replace(/^OD .*/, "").replace(/^Lutherstadt /, "")), b.replace("/", " ")))].filter(Boolean);
+const orteIm = b => [...new Set([].concat(b === "Karl-Marx-Stadt" ? ["Chemnitz"] : [], ...(KREISSTELLEN[bezirkNr(b)] || "").split("|").map(x => x.replace(/^OD .*/, "").replace(/^Lutherstadt /, "")), b.replace("/", " "), ...(KLEINE_ORTE[bezirkNr(b)] || "").split("|")))].filter(Boolean);
 const bezirkNr = b => (EINTRAEGE.find(e => e[1] === "BV" && e[2] === b) || [""])[0];
 const bezirkFinden = text => EINTRAEGE.filter(e => e[1] === "BV").map(e => e[2]).find(b => glatt(b) === glatt(text) || (/^frankfurt/.test(glatt(text)) && /^Frankfurt/.test(b)) || (glatt(text) === "chemnitz" && b === "Karl-Marx-Stadt"));
 function verfolgteOrt(eingabeText) {
@@ -679,7 +679,7 @@ function verfolgteOrt(eingabeText) {
 /** Bezirk zu einer Ortsangabe; leer, wenn keiner oder mehrere passen. */
 function bezirkZuOrt(ort) {
   if (/West/.test(ort)) return "";
-  const t = " " + glatt(ort) + " ", b = EINTRAEGE.filter(e => e[1] === "BV").map(e => e[2]).filter(x => orteIm(x).some(o => t.includes(" " + glatt(o) + " ") || (o === "Frankfurt Oder" && t.trim() === "frankfurt")));
+  const t = " " + glatt(String(ort).replace(/(\/|Ruine) Brandenburg/, "")) + " ", b = EINTRAEGE.filter(e => e[1] === "BV").map(e => e[2]).filter(x => orteIm(x).some(o => t.includes(" " + glatt(o) + " ") || (o === "Frankfurt Oder" && t.trim() === "frankfurt")));
   return b.length === 1 ? b[0] : "";
 }
 const amtlich = a => ({ bezirk: a[0], art: a[1], nach: a[2], vor: a[3], name: a[3] + " " + a[2], geb: a[4], von: a[5], bis: a[6], komm: a[7] });
@@ -692,10 +692,12 @@ function zustaendigkeit(s, block) {
     const f = r.fall, b = bezirkZuOrt(f.ort);
     if (!b || f.jahr > 1990) return;
     const neu = (satz, klasse) => { const d = document.createElement("div"); d.textContent = satz; klasse ? d.className = klasse : einzug(d, satz); return d; };
+    const l = b !== "Berlin" && landZu(b, f.ort), land = l && f.jahr >= 1950 ? l[2].filter(x => x[1] <= f.jahr && x[2] >= f.jahr) : [], unsicher = ORT_UNSICHER.includes(glatt(f.ort));
     const sed = r.aemter.map(amtlich).filter(a => a.bezirk === b && a.art === "SED").filter(imAmt(f.jahr)), mfs = alleLeiter(wissen).filter(l => l.nr === bezirkNr(b)).filter(imAmt(f.jahr));
-    const saetze = [neu(" "), neu("  ZUR SELBEN ZEIT IM AMT (SCHLUSS, KEIN BELEG)"), neu("  " + fuellen(f.art.toUpperCase(), 14, 14) + f.ort + ", " + f.jahr), neu("  " + fuellen("BEZIRK", 14, 14) + b + (b === "Berlin" && /Umland/.test(f.ort) ? " (Umland: Bezirke Potsdam und Frankfurt/Oder)" : "")),
-      ...(mfs.length ? [neu("  " + fuellen("LEITUNG MFS", 14, 14) + mfs.map(l => l.name + " (" + l.zeit + ")").join(", "))] : []), ...(sed.length ? [neu("  " + fuellen("LEITUNG SED", 14, 14) + sed.map(a => a.name + " (" + amtZeit(a) + ")").join(", "))] : []),
-      ...(!mfs.length && f.jahr < 1952 ? [neu("  Die Bezirke und ihre Verwaltungen entstanden erst 1952. Die Leitung davor ist nicht erfasst.")] : []),
+    const saetze = [neu(" "), neu("  ZUR SELBEN ZEIT IM AMT (SCHLUSS, KEIN BELEG)"), neu("  " + fuellen(f.art.toUpperCase(), 14, 14) + f.ort + ", " + f.jahr), neu("  " + fuellen("BEZIRK", 14, 14) + b + (b === "Berlin" && /Umland/.test(f.ort) ? " (Umland: Bezirke Potsdam und Frankfurt/Oder)" : "") + (land.length && f.jahr < 1952 ? " (ab 1952)" : "") + (unsicher ? ", wahrscheinlich (Ortsname kommt mehrfach vor)" : "")),
+      ...(land.length ? [neu("  " + fuellen("LAND", 14, 14) + l[0] + " (bis Juli 1952)"), neu("  " + fuellen("LEITUNG MFS", 14, 14) + "Länderverwaltung: " + land.map(x => landLeiter(wissen, x)[0]).join(", "))] : []),
+      ...(mfs.length ? [neu("  " + fuellen("LEITUNG MFS", 14, 14) + (land.length ? "ab Juli 1952 " : "") + mfs.map(l => l.name + " (" + l.zeit + ")").join(", "))] : []), ...(sed.length ? [neu("  " + fuellen("LEITUNG SED", 14, 14) + sed.map(a => a.name + " (" + amtZeit(a) + ")").join(", "))] : []),
+      ...(f.jahr < 1950 ? [neu("  Das MfS entstand erst im Februar 1950. Eine Leitung ist für dieses Jahr nicht zu nennen.")] : []),
       neu("  Grundlage: Ort und Jahr laut Quelle, verglichen mit den Amtszeiten. Eine Beteiligung der Genannten ist damit nicht belegt.", "dim")];
     block.lastChild.before(...saetze);
     lebenslaufKnopf(String(f.jahr), "WER LEITETE WAS IM JAHR " + f.jahr + "?", block, "STICHTAG ");
@@ -725,7 +727,11 @@ function stichtag(text) {
     zeile(""); zeile("LEITUNG DES MFS, NACH RANG (SOWEIT ERFASST)", "dim"); wahl(spitze.sort((a, b) => rang(a) - rang(b) || a.von - b.von || nachNachname(a.name, b.name)).map(x => [x.name + ", " + x.was.replace(/ für Staatssicherheit/, ""), "BIOGRAFIE " + x.name]));
     const wer = l => l.slice().sort((a, b) => a.von - b.von).map(x => x.nach || mitNachname(x.name).split(",")[0]).join(" / ") || "nicht erfasst", im = (b, art) => aemter.filter(a => a.bezirk === b && a.art === art && da(a)), mfs = b => leiter.filter(l => l.nr === bezirkNr(b) && da(l));
     if (jahr >= 1952) { zeile(""); zeile("BEZIRKE: MFS, SED UND RAT, A BIS Z", "dim"); wahl(bezirke.map(b => [b + ": MfS " + wer(mfs(b)) + ", SED " + wer(im(b, "SED")) + ", Rat " + wer(im(b, "RAT")), "FÜHRUNG " + b])); }
-    else { zeile(""); zeile("BEZIRKE: erst 1952 gebildet, davor Länderverwaltungen. Deren Leiter sind nicht erfasst.", "dim"); }
+    if (jahr <= 1952) {
+      zeile(""); zeile("LÄNDERVERWALTUNGEN DES MFS (BIS JULI 1952), A BIS Z", "dim");
+      wahl([].concat(...LAENDER.map(l => l[2].filter(x => x[1] <= jahr && x[2] >= jahr).map(x => { const k = landLeiter(w, x); return [l[0] + ": " + k[0], k[1]]; }))));
+      if (jahr < 1952) wahl(mfs("Berlin").filter(da).map(l => { const k = leiterWahl(w, l); return ["Groß-Berlin: " + k[0], k[1]]; }));
+    }
     const zentral = leiter.filter(l => !w.bv[l.nr] && da(l)).map(l => [l.wo + ": " + l.name + ", " + l.zeit, leiterWahl(w, l)[1]]);
     bios.filter(x => /^Leiter de[rs] (Haupta|Zentralen|Abteilung|Sekretariats|Bereichs)/.test(x.was) && !leiter.some(l => nach(l.name) === nach(x.name) && !w.bv[l.nr])).forEach(x => zentral.push([x.b.kurz.replace(/ \d{4}.*$/, "") + ": " + x.name + ", " + x.von + "-" + x.bis, "BIOGRAFIE " + x.name]));
     if (zentral.length) { zeile(""); zeile("ZENTRALE DIENSTEINHEITEN, A BIS Z (SOWEIT ERFASST)", "dim"); wahl(abc(zentral)); }
@@ -733,7 +739,7 @@ function stichtag(text) {
     if (rat.length) { zeile(""); zeile("NATIONALER VERTEIDIGUNGSRAT, " + NACH_NAMEN, "dim"); wahl(rat.map(x => [x[0] + ", " + x[1], "PERSON SUCHEN " + [x[0] + ",", x[1], x[2]].filter(Boolean).join(" ")])); }
     if (faelle.length) { zeile(""); zeile("BEKANNTE FÄLLE AUS DIESEM JAHR, A BIS Z", "dim"); wahl(abc(faelle.map(f => [f.name + ", " + f.kurz, "FÄLLE " + f.name]))); }
     const bvDa = leiter.filter(l => w.bv[l.nr] && da(l) && !/komm/.test(l.zeit)), neuMfs = bvDa.filter(l => l.von === jahr).sort((a, b) => bezirkName(a.nr).localeCompare(bezirkName(b.nr), "de")), neuSed = aemter.filter(a => a.art === "SED" && a.von === jahr).sort((a, b) => a.bezirk.localeCompare(b.bezirk, "de"));
-    zeile(""); zeile("ERKENNTNISSE (SCHLÜSSE, KEINE BELEGE)", "dim");
+    if (jahr > 1952) { zeile(""); zeile("ERKENNTNISSE (SCHLÜSSE, KEINE BELEGE)", "dim"); }
     if (jahr > 1952 && (neuMfs.length || neuSed.length)) schluss("Neu im Amt: " + [neuMfs.length ? "beim MfS " + neuMfs.map(l => bezirkName(l.nr) + " (" + wer([l]) + ")").join(", ") : "", neuSed.length ? "bei der SED " + neuSed.map(a => a.bezirk + " (" + a.nach + ")").join(", ") : ""].filter(Boolean).join("; ") + ".", "Jahr des Amtsantritts in den Bezirken.");
     if (jahr > 1952 && !neuMfs.length && !neuSed.length) schluss("In keinem Bezirk wechselte die Spitze von MfS oder SED.", "Jahr des Amtsantritts in den Bezirken.");
     const lang = bvDa.slice().sort((a, b) => a.von - b.von)[0];
@@ -770,6 +776,8 @@ function fuehrungBezirk(w, b, aemter, sed, rat, mfs, imRat, jahre) {
   sortiert("NACH AMTSZEIT, JE AMT");
   zeile(""); zeile("1. SEKRETÄR DER SED-BEZIRKSLEITUNG", "dim"); wahl(sed.map(a => staatWahl(a)));
   zeile(""); zeile("LEITUNG DER BEZIRKSVERWALTUNG DES MFS", "dim"); wahl(mfs.map(l => leiterWahl(w, l)));
+  const land = b !== "Berlin" && landZu(b, "");
+  if (land) { zeile(""); zeile("DAVOR: LÄNDERVERWALTUNG " + land[0].toUpperCase() + ", BIS JULI 1952", "dim"); wahl(land[2].map(x => landLeiter(w, x))); }
   zeile(""); zeile(b === "Berlin" ? "OBERBÜRGERMEISTER VON BERLIN (OST)" : "VORSITZ IM RAT DES BEZIRKES", "dim"); wahl(rat.map(a => staatWahl(a)));
   const faelle = mfs.map(l => [l, Object.keys(jahre).filter(j => j >= l.von && j <= l.bis).reduce((n, j) => n + jahre[j], 0)]).filter(x => x[1]);
   if (faelle.length) {
@@ -813,6 +821,16 @@ const SITZ = {"999911":"Berlin-Lichtenberg","9902":"Berlin-Lichtenberg","9951":"
 // Kreisdienststellen einer Bezirksverwaltung: Nummer BV 00 40, 41 ... Selbst ermittelt, nicht amtlich: Die Nummern folgen
 // meist dem Alphabet, und in fast jeder Dienststelle stammen die meisten Mitarbeiter aus eben diesem Kreis. Gegenprobe: 186 Leiter
 // aus den Regionalbänden (Bundesarchiv) stehen in der Liste unter genau dieser Nummer. Leer = nicht geklärt.
+// Kleinere Orte aus den Angaben zu Verfolgten, nach Bezirk. Grundlage: Gemeindelisten der Kreise (Wikipedia), Grenzorte im Westen nach dem gegenüberliegenden Bezirk.
+const KLEINE_ORTE = {"01":"bad kleinen|bei grevesmühle|brandenbaum|dassow|grenzregiment schönberg|herrnburg|kleinfeld schönberg|kühlungsborn|lübeck schlutup|palingen|pötenitz|pötenitzer wiek|rerick|roggenstorf|sassnitz|schattin|selmsdorf|teschower spitze|testorf steinfort|trave bei dummersdorf|usedom|warnemünde|zarnewenz","02":"bad wilsnack|bleckede|boizenburg elbe|darchau|dechow|dömitz|elbe bei boizenburg|gandow|gothmann|grabow|groß thurow|hitzacker|kneese|lassahn|leisterförde|lenzen|lütkenwisch|mödlich|neu wendischthun|nostorf|ortkrug|schaalsee|schutschur|schwanheide|sude|teldau|viehle|wittenberge|wootz|zarrentin|zepelin","03":"feldberg|jatznick|wilsickow","04":"bergfelde|döberitz|elstal|falkensee|fichtenwalde|großbeeren|hennigsdorf|hohen neuendorf|ludwigsfelde|niederbarnim|ostprignitz|plänitz|priort|pätz|rangsdorf|ravensbrück|teltow|treuenbrietzen|werder|wildau","05":"finow|fürstenberg|kagel|lieberose|manschnow|neutrebbin|oberbarnim|oderberg|werneuchen","06":"altdöbern|elsterwerda|weißkollm","07":"abbenrode|alt salbke|aulosen|badersleben|beendorf|benneckenstein|blütlingen|breitenrode|buchhorst|bömenzien|calbe|drösede|döhren|elend|etingen|gehrendorf|goetheweg|groß mühlingen|harbke|helmstedt|hötensleben|ilsenburg|jeebel|jemmeritz|jübar|lüttgenrode|marienborn|mechau|morsleben|nettgau|oebisfelde|ohrsleben|rhoden|riebau|schierke|schwanefeld|schönhausen elbe|seebenau|seggerde|sommersdorf|sorge|stapelburg|tanne|veltheim|wackersleben|wasserleben|weferlingen|zießau","08":"bad kösen|brehna|ermsleben|gatersleben|sangershausen|seegrehna|wolfen","09":"arenshausen|bebendorf|berka werra|bischhagen|bleicherrode|creuzburg|dietzenrode|dippach|ecklingerode|ellrich|gerstungen|großbartloff|großburschla|großensee|gräfenroda|gudersleben|göringen|hohengandern|ilfeld|katharinenberg|kirchgandern|kleinberndten|kranichfeld|lauchröden|mackenrode|mihla|obersuhl|ohrdruf|rambach|rustenfelde|spichra|tambach dietharz|teistungen|treffurt|untersuhl|wahlhausen|walkenried|wehnde|wendehausen|wüstheuterode","10":"breternitz|coppanz|hirschberg|juchhöh|loitsch|probstzella|ronneburg|tanna|zollgrün|zopten","11":"almerswind|behrungen|bei liebau|buttlar|eisfeld|geisa|gemünda|grenzkompanie frankenheim|gräfenthal|harras|hasenthal|helmershausen|henneberg|kaltennordheim|kaltenwestheim|meilschnitz|meinigen|mendhausen|mäusewand|rotheul|römhild|spechtsbrunn|springen|stedtlingen|steinbach hallenberg|sülzfeld|unterweid|vacha|wenigentaft|werra bei philippsthal|zimmerau","12":"glaubitz|grenzbahnhof schöna|heidenau|leuba|lommatzsch|radebeul|rammenau|schwepnitz","13":"albrechtshain|ammelshain|bubendorf|eula|markkleeberg|meuselwitz|taucha","14":"bobenneukirchen|gassenreuth|gutenfürst|heinersgrün|johanngeorgenstadt|kemtau|kottenheide|lengenfeld|limbach oberfrohna|lugau|oberschlema|oederan|ottendorf bei mittweida|pirk|posseck|pöhla|ramoldsreuth|schönborn dreiwerden|steinpleis|wiedersberg"};
+// Ortsnamen, die es mehrfach gibt; zugeordnet ist der bekannteste Ort.
+const ORT_UNSICHER = ["werder", "wildau", "grabow", "taucha", "meuselwitz", "lugau"];
+/** Leiter der Länderverwaltungen vor Bildung der Bezirke: [Land, [Bezirke], [[Name, von, bis]]]. Quelle: Wer war wer im MfS (Bundesarchiv). */
+const LAENDER = [["Brandenburg", ["04", "05", "06"], [["Hermann Gartmann", 1950, 1951], ["Rolf Markert", 1951, 1952]]], ["Mecklenburg", ["01", "02", "03"], [["Otto Last", 1950, 1951], ["Rudolf Menzel", 1951, 1952]]], ["Sachsen", ["12", "13", "14"], [["Joseph Gutsche", 1950, 1952]]], ["Sachsen-Anhalt", ["07", "08"], [["Martin Weikert", 1950, 1952]]], ["Thüringen", ["09", "10", "11"], [["Rudolf Menzel", 1950, 1951], ["Leander Kröber", 1951, 1952]]]];
+/** Kreise, die vor 1952 zu einem anderen Land gehörten als der übrige Bezirk. */
+const LAND_ANDERS = { "Brandenburg": "perleberg|wittenberge|lenzen|lütkenwisch|bad wilsnack|mödlich|wootz|gandow|prenzlau|templin|strasburg|wilsickow|havelberg", "Sachsen": "hoyerswerda|weißwasser|weißkollm", "Sachsen-Anhalt": "bad liebenwerda|elsterwerda|herzberg|jessen|torgau|delitzsch|eilenburg", "Thüringen": "altenburg|schmölln|meuselwitz|benneckenstein" };
+const landZu = (b, ort) => { const t = " " + glatt(ort || "") + " ", a = Object.keys(LAND_ANDERS).find(l => LAND_ANDERS[l].split("|").some(o => t.includes(" " + glatt(o) + " "))); return LAENDER.find(l => (a ? l[0] === a : l[1].includes(bezirkNr(b)))); };
+const landLeiter = (w, l) => [l[0] + " (" + l[1] + "-" + l[2] + ")", (w.biografien.some(b => b.name === l[0]) ? "BIOGRAFIE " : "PERSON SUCHEN ") + l[0]];
 const KREISSTELLEN = {"01":"Rostock|Bad Doberan|Greifswald|Grevesmühlen|Grimmen|Ribnitz-Damgarten|Rügen|Stralsund|Wismar|Wolgast|OD Kernkraftwerk Greifswald","02":"Schwerin|Bützow|Gadebusch|Güstrow|Hagenow|Ludwigslust|Lübz|Parchim|Perleberg|Sternberg","03":"Neubrandenburg|Altentreptow|Anklam|Demmin|Malchin|Neustrelitz|Pasewalk|Prenzlau|Röbel|Strasburg|Templin|Teterow|Ueckermünde|Waren","04":"Potsdam|Belzig|Brandenburg|Gransee|Jüterbog|Königs Wusterhausen|Kyritz|Luckenwalde|Nauen|Neuruppin|Oranienburg|Pritzwalk|Rathenow|Wittstock|Zossen","05":"Frankfurt (Oder)|Angermünde|Beeskow|Bernau|Eberswalde|Eisenhüttenstadt|Bad Freienwalde|Fürstenwalde|Seelow|Strausberg|Schwedt","06":"Cottbus|Calau|Finsterwalde|Forst|Guben|Herzberg|Hoyerswerda|Jessen|Bad Liebenwerda|Luckau|Lübben|Senftenberg|Spremberg|Weißwasser|OD Schwarze Pumpe","07":"Magdeburg|Burg|Gardelegen|Genthin|Halberstadt|Haldensleben|Havelberg||Klötze|Oschersleben|Osterburg|Salzwedel|Schönebeck|Staßfurt|Stendal||Wanzleben|Wernigerode|Wolmirstedt|Zerbst","08":"Halle|Artern|Aschersleben|Bernburg|Bitterfeld|Dessau|Eisleben|Gräfenhainichen|Hettstedt|Hohenmölsen|Köthen|Merseburg|Naumburg|Nebra|Quedlinburg|Querfurt|Roßlau|Sangerhausen|Weißenfels|Wittenberg|Zeitz|OD Buna|OD Leuna|Halle-Neustadt|Saalkreis|OD Chemiekombinat Bitterfeld","09":"Erfurt|Apolda|Arnstadt|Eisenach|Gotha|Heiligenstadt|Langensalza|Mühlhausen|Nordhausen|Sömmerda|Sondershausen|Weimar|Worbis","10":"Gera|Eisenberg|Greiz|Jena|Lobenstein|Pößneck|Rudolstadt|Saalfeld|Schleiz|Stadtroda|Zeulenroda|OD Carl Zeiss Jena","11":"Suhl|Hildburghausen|Ilmenau|Meiningen|Neuhaus|Bad Salzungen|Schmalkalden|Sonneberg","12":"Dresden-Stadt|Dresden-Land|Bautzen|Bischofswerda|Dippoldiswalde|Freital|Großenhain|Görlitz|Kamenz|Löbau|Meißen|Niesky|Pirna|Riesa|Sebnitz|Zittau||OD TU Dresden","13":"Leipzig-Stadt|Leipzig-Land|Altenburg|Borna|Delitzsch|Döbeln|Eilenburg|Geithain|Grimma|Oschatz|Schmölln|Torgau|Wurzen","14":"Karl-Marx-Stadt/Stadt|Karl-Marx-Stadt/Land|Annaberg|Aue|Auerbach|Brand-Erbisdorf|Flöha|Freiberg|Glauchau|Hainichen|Hohenstein-Ernstthal|Klingenthal|Marienberg|Oelsnitz|Plauen|Reichenbach|Schwarzenberg|Rochlitz|Stollberg|Werdau|Zschopau|Zwickau","15":"Berlin-Friedrichshain|Berlin-Köpenick|Berlin-Lichtenberg|Berlin-Mitte|Berlin-Pankow|Berlin-Prenzlauer Berg|Berlin-Treptow|Berlin-Weißensee|Berlin-Marzahn|Berlin-Hohenschönhausen|Berlin-Hellersdorf"};
 /* Geschichte der Einheiten: Nummer -> [gebildet, woraus, Personalstärke am Jahresende (1989: Herbst), Leitung].
    Quellen: MfS-Handbuch, Wiedmann, Die Diensteinheiten des MfS 1950-1989; Gieseke, Die hauptamtlichen Mitarbeiter, Statistischer Anhang. */
@@ -2208,6 +2226,51 @@ function mediathek(wort) {
   const knoepfe = auswahl.slice();
   fragen("ZAHL ODER SUCHBEGRIFF:", w => { const k = /^\d+$/.test(w.trim()) && knoepfe[w.trim() - 1]; if (!k) return befehl("MEDIATHEK " + w); k.click(); });
 }
+/** Herkunft der Mitarbeiterliste: ohne Wort die Übersicht, sonst ein Abschnitt. */
+function liste(wort) {
+  mitWissen("LISTE", wort || "", w => {
+    linie();
+    const g = wort && w.liste.gruppen.find(x => enthaelt(x[0], glatt(wort)));
+    if (!g) {
+      absaetze(blatt([strich("═"), "  HERKUNFT DER MITARBEITERLISTE", strich("═"), w.liste.vorspann, strich("═")]), [w.liste.vorspann]);
+      zeile("ZEITLICHE FOLGE", "dim");
+      return wahl(w.liste.gruppen.map(x => [x[0], "LISTE " + x[0]]).concat([["WER IN DER LISTE FEHLT", "LÜCKEN"]]));
+    }
+    absaetze(blatt([strich("═"), "  HERKUNFT DER MITARBEITERLISTE", "  " + g[0], strich("═"), ...[].concat(...g[1].map(t => [t, ""])).slice(0, -1), strich("═")]), g[1]);
+    quelle(g[2] + ".");
+    const naechste = w.liste.gruppen[w.liste.gruppen.indexOf(g) + 1];
+    wieWeiter([...(naechste ? [["NÄCHSTER ABSCHNITT: " + naechste[0], "LISTE " + naechste[0]]] : [["WER IN DER LISTE FEHLT", "LÜCKEN"]]), ...g[3], ["ÜBERSICHT", "LISTE"], ["DRUCKEN", "DRUCKEN"]]);
+  });
+}
+/** Was fehlt in der Mitarbeiterliste? Vergleich mit dem Personalstand von 1989 und mit den veröffentlichten Leitern. */
+function luecken() {
+  mitWissen("", "", w => {
+    const bis = t => /(1989|1990)/.test(String(t).slice(-4)), umdrehen = n => { const x = n.replace(/^(Dr\.|Prof\.) /, "").split(" "); return [x.slice(1).join(" "), x[0]]; };
+    const leute = {};
+    alleLeiter(w).filter(l => bis(l.zeit)).forEach(l => { leute[l.name] = [...umdrehen(l.name), "", l.wo]; });
+    w.biografien.filter(b => bis(b.amt || "")).forEach(b => { leute[b.name] = [...umdrehen(b.name), (String(b.geboren || "").match(/^\d\d\.\d\d\.\d{4}/) || [""])[0], b.kurz]; });
+    server("webStatistik", [sitzung, "LÜCKEN", Object.values(leute).map(l => l.slice(0, 3))], r => {
+      if (!klappt(r)) return;
+      const AMTLICH = 91015, teile = { "9880": ["9880", "9881", "9882", "9883", "9884", "9885"], "9560": ["9560", "9545"] }, ohne = r.gesamt - r.dynamo;
+      const paare = Object.keys(WERDEN).filter(k => k.length < 5).map(k => { const m = WERDEN[k][2].match(/1989:(\d+)/); return m && { nr: k, soll: +m[1], ist: (teile[k] || [k]).reduce((n, x) => n + (r.einheiten[x] || 0), 0) }; }).filter(x => x && x.ist && x.ist < x.soll).sort((a, b) => (b.soll - b.ist) - (a.soll - a.ist));
+      linie(); zeile("WER IN DER MITARBEITERLISTE FEHLT", "invers");
+      zeile(fuellen("AMTLICHER STAND 1989", 30, 30) + tausend(AMTLICH)); zeile(fuellen("PERSONEN IN DER LISTE", 30, 30) + tausend(r.gesamt)); zeile(fuellen("davon nur SV DYNAMO", 30, 30) + tausend(r.dynamo)); zeile(fuellen("BLEIBEN", 30, 30) + tausend(ohne));
+      if (ohne < AMTLICH) schluss("Rechnerisch fehlen rund " + tausend(Math.round((AMTLICH - ohne) / 100) * 100) + " Mitarbeiter. Ihre Namen sind nicht bekannt, nur ihre Zahl.", "Personalstand vom 31. Oktober 1989, verglichen mit den Personen der Liste ohne SV Dynamo, jede Person einmal.");
+      zeile("");
+      if (r.fehlt.length) {
+        zeile("LEITER VON 1989, DIE NICHT IN DER LISTE STEHEN, " + NACH_NAMEN, "dim");
+        wahl(r.fehlt.map(f => Object.keys(leute).find(n => leute[n][0] === f[0] && leute[n][1] === f[1])).filter(Boolean).sort(nachNachname).map(n => [n + ", " + leute[n][3], (w.biografien.some(b => b.name === n) ? "BIOGRAFIE " : "PERSON SUCHEN ") + n]));
+        zeile("Geprüft: " + Object.keys(leute).length + " Leiter aus Handbüchern und Lebensläufen. Abweichende Schreibweisen sind möglich.", "dim");
+      }
+      if (paare.length) {
+        zeile(""); zeile("DIENSTEINHEITEN, GRÖSSTE LÜCKE ZUERST", "dim");
+        wahl(paare.map(x => [einheitName(x.nr).split(" (")[0] + ": " + tausend(x.soll - x.ist) + " fehlen (" + tausend(x.ist) + " von " + tausend(x.soll) + ")", "EINHEIT " + punkte(x.nr)]));
+      }
+      schluss("Die Liste ist eine Gehaltsdatei vom Jahresende 1989. Wer davor ausgeschieden war, kann fehlen, auch aus der Zeit der Entlassungen im November und Dezember 1989. Wer vor 1989 in Rente ging, starb oder die Seite wechselte, steht grundsätzlich nicht darin.", "Art der Quelle; für die einzelnen Personen nicht belegt.");
+      wieWeiter([["HERKUNFT DER LISTE", "LISTE"], ["GESAMTZAHL ALLER PERSONEN", "ANZAHL PERSONEN"], ["DRUCKEN", "DRUCKEN"]]);
+    });
+  });
+}
 /** Die SED und das MfS: ohne Wort die Übersicht, sonst ein Abschnitt. */
 function partei(wort) {
   mitWissen("PARTEI", wort || "", w => {
@@ -3046,6 +3109,8 @@ function hilfe() {
     ["MERKLISTE", "alle gemerkten Personen"],
     ["NOTIZEN", "alle Personen mit Notiz"],
     ["ANZAHL PERSONEN", "Gesamtzahl aller erfassten Personen"],
+    ["LISTE", "Herkunft der Mitarbeiterliste: wie sie 1990/91 öffentlich wurde"],
+    ["LÜCKEN", "Was in der Mitarbeiterliste fehlt: Einheiten und Leiter"],
     ["MEHRFACH", "Personen, die in mehreren Listen stehen"],
     ["FÜHRUNG <BEZIRK>", "SED, Rat und MfS an der Spitze eines Bezirkes"],
     ["STICHTAG <JAHR>", "wer in einem Jahr was leitete und was geschah"],
@@ -3155,6 +3220,8 @@ const befehle = [
   [/^(?:objekte?)(?:\s+(.+))?$/i, m => objekte(m[1])],
   [/^grenzschleusen?$/i, () => objekte("grenzschleusen")],
   [/^(bunker|ferienheime?)(?:\s+(.+))?$/i, m => objekte(m[2] || m[1])],
+  [/^(?:die\s+|herkunft(?:\s+der)?\s+)?(?:mitarbeiter|gehalts)?liste(?:\s+(.+))?$/i, m => liste(m[1])],
+  [/^(?:lücken?|luecken?|fehlende?(?:\s+namen)?|wer\s+fehlt)$/i, () => luecken()],
   [/^(?:was\s+)?danach(?:\s+geschah)?(?:\s+(.+))?$/i, m => danach(m[1])],
   [/^(?:partei|sed|sed-kreisleitung(?:en)?|kreisleitung(?:en)?)(?:\s+(.+))?$/i, m => partei(m[1])],
   [/^mediathek(?:\s+(.+))?$/i, m => mediathek(m[1])],
@@ -3211,7 +3278,7 @@ addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet 
 // Bei Tippfehlern im ersten Wort nachfragen (vertauschte, fehlende, falsche Buchstaben).
 const WOERTER = ["organisation", "verfolgte", "staat", "führung", "stichtag", "anzahl", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
-  "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "fälle", "objekte", "bunker", "ferienheime", "grenzschleusen", "danach", "partei", "mediathek", "sed", "kreisleitung", "haft", "gefängnisse", "haftanstalten", "akteneinsicht",
+  "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "fälle", "objekte", "bunker", "ferienheime", "grenzschleusen", "danach", "partei", "liste", "lücken", "mediathek", "sed", "kreisleitung", "haft", "gefängnisse", "haftanstalten", "akteneinsicht",
   "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "mehrfach", "dienstgrade", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
   "merkmale", "namensliste", "abgleich", "umfeld", "ortsprofil", "auffällig", "verknüpfungen", "archive", "laufbahn", "geschichte", "quellen", "lebensdaten", "funde", "sterbedaten", "mappe", "mappen", "ablegen"];
 function abstand(a, b) {
@@ -3358,7 +3425,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 01.01.27, 15:55", "dim");
+  zeile("STAND 01.01.27, 17:54", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
