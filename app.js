@@ -88,6 +88,7 @@ function wahl(liste) {
     b.className = "treffer wahl";
     auswahl.push(b);
     b.textContent = String(auswahl.length).padStart(4) + "  " + text;
+    b.ziel = ziel; // die Prüfung vergleicht jede Auswahl mit den Befehlen
     b.onclick = () => { if (!wartet) typeof ziel === "function" ? ziel() : befehl(ziel); };
     schirm.appendChild(b);
   });
@@ -1509,7 +1510,7 @@ function stationenZeigen(s, block) {
 }
 function auskunft(nr) {
   const s = nimmTreffer(nr);
-  if (!s) return zeile("KEIN TREFFER MIT DIESER NUMMER.");
+  if (!s) return zeile(nr ? "KEIN TREFFER MIT DIESER NUMMER." : "ERST EINE PERSON SUCHEN, DANN Z. B.  AUSKUNFT 1");
   vermerken("AUSKUNFT", titel(s));
   const kurz = lebensweg(s).length > 0 && !istIm();
   const block = blatt([
@@ -3629,7 +3630,7 @@ const befehle = [
   [/^dienstgrade?$/i, dienstgrade],
   [/^ger(?:ä|ae)t\s+merken$/i, geraetMerken],
   [/^ger(?:ä|ae)t\s+vergessen$/i, geraetVergessen],
-  [/^auskunft\s+(\d+)$/i, m => auskunft(Number(m[1]))],
+  [/^auskunft(?:\s+(\d+))?$/i, m => auskunft(Number(m[1] || letzte))],
   [/^drucken(?:\s+(\d+))?$/i, m => drucken(m[1])],
   [/^web-?suche(?:\s+zu)?(?:\s+auskunft)?(?:\s+(\d+))?(?:\s+(.+))?$/i, m => websuche(m[1], m[2])],
   [/^akte(?:\s+(\d+))?$/i, m => akte(m[1])],
@@ -3856,7 +3857,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 01.01.27, 20:30", "dim");
+  zeile("STAND 01.01.27, 20:38", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
