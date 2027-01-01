@@ -98,7 +98,7 @@ function menue() {
   const w = [["PERSONEN", [["PERSON SUCHEN", "PERSON SUCHEN"], ["VERFOLGTE UND OPFER", "VERFOLGTE"], ["PARTEI UND STAAT", "STAAT"], ["MERKLISTE", "MERKLISTE"], ["ALLE NOTIZEN", "NOTIZEN"]]],
     ["RECHERCHE", [["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN MEHREREN LISTEN?", "MEHRFACH"], ["ORTSPROFIL", "ORTSPROFIL"], ["AUFFÄLLIGE EINTRÄGE", "AUFFÄLLIG"], ["VERKNÜPFUNGEN ZWISCHEN PERSONEN", "VERKNÜPFUNGEN"], ["RECHERCHE-MAPPEN", "MAPPEN"], ["UNBESTÄTIGTE FUNDE", "FUNDE"], ["QUELLEN", "QUELLEN"]]],
     ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["GESCHICHTE DER EINHEITEN", "GESCHICHTE ALLE"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"], ["ANZAHL PERSONEN", "ANZAHL PERSONEN"]]],
-    ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["WAS DANACH GESCHAH", "DANACH"], ["DIE SED UND DAS MFS", "PARTEI"], ["FÜHRUNG DER BEZIRKE", "FÜHRUNG"], ["CHRONIK DES MFS", "CHRONIK"], ["MEDIATHEK: FILME, FOTOS, DOKUMENTE", "MEDIATHEK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["OBJEKTE: ANSCHRIFTEN UND LEITER", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"]]],
+    ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["WAS DANACH GESCHAH", "DANACH"], ["DIE SED UND DAS MFS", "PARTEI"], ["FÜHRUNG DER BEZIRKE", "FÜHRUNG"], ["STICHTAG: EIN JAHR IM QUERSCHNITT", "STICHTAG"], ["CHRONIK DES MFS", "CHRONIK"], ["MEDIATHEK: FILME, FOTOS, DOKUMENTE", "MEDIATHEK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["OBJEKTE: ANSCHRIFTEN UND LEITER", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"]]],
     ["BEDIENUNG", [["ALLE BEFEHLE", "HILFE"]]]];
   w.forEach(([kopfzeile, liste]) => { zeile(""); zeile(kopfzeile, "dim"); wahl(liste); });
   zeile("");
@@ -663,18 +663,87 @@ function personenblatt(wort, art, titel, ruf, hinweis, weiter) {
 const orteIm = b => [...new Set([].concat(b === "Karl-Marx-Stadt" ? ["Chemnitz"] : [], ...(KREISSTELLEN[bezirkNr(b)] || "").split("|").map(x => x.replace(/^OD .*/, "").replace(/^Lutherstadt /, "")), b.replace("/", " ")))].filter(Boolean);
 const bezirkNr = b => (EINTRAEGE.find(e => e[1] === "BV" && e[2] === b) || [""])[0];
 const bezirkFinden = text => EINTRAEGE.filter(e => e[1] === "BV").map(e => e[2]).find(b => glatt(b) === glatt(text) || (/^frankfurt/.test(glatt(text)) && /^Frankfurt/.test(b)) || (glatt(text) === "chemnitz" && b === "Karl-Marx-Stadt"));
-function verfolgteOrt(text) {
-  const b = /^bezirk\s+/i.test(text) && bezirkFinden(text.replace(/^bezirk\s+/i, "")), orte = b ? orteIm(b) : [text], hole = ab => [sitzung, text, { ab: ab, orte: orte }, "ORT"];
+function verfolgteOrt(eingabeText) {
+  const zeit = eingabeText.match(/^(.+?)\s+(\d{4})(?:\s*-\s*(\d{4}))?$/), text = zeit ? zeit[1] : eingabeText, von = zeit ? +zeit[2] : 0, bis = zeit ? +(zeit[3] || zeit[2]) : 0;
+  const b = /^bezirk\s+/i.test(text) && bezirkFinden(text.replace(/^bezirk\s+/i, "")), orte = b ? orteIm(b) : [text], hole = ab => [sitzung, text, { ab: ab, orte: orte, von: von, bis: bis }, "ORT"];
   server("webWeitere", hole(0), r => {
     if (!klappt(r)) return;
     linie();
-    zeile("VERFOLGTE MIT BEZUG ZU: " + (b ? "BEZIRK " + b : text).toUpperCase() + "  -  " + r.gesamt.toLocaleString("de-DE"), "invers");
-    zeile("Ort des Geschehens, der Haft oder der Festnahme, soweit die Quelle ihn nennt." + (b ? " Erfasst sind die Kreisstädte, kleinere Orte fehlen." : ""), "dim");
+    zeile("VERFOLGTE MIT BEZUG ZU: " + (b ? "BEZIRK " + b : text).toUpperCase() + (von ? ", " + von + (bis > von ? " BIS " + bis : "") : "") + "  -  " + r.gesamt.toLocaleString("de-DE"), "invers");
+    zeile((von ? "Jahr und Ort der Festnahme, des Verfahrens oder des Todes an der Grenze, soweit die Quelle beides nennt." : "Ort des Geschehens, der Haft, der Festnahme oder des Gerichts, soweit die Quelle ihn nennt.") + (b ? " Erfasst sind die Kreisstädte, kleinere Orte fehlen." : ""), "dim");
     if (r.durch) zeile("FESTNAHME DURCH DAS MFS LAUT QUELLE: " + r.durch);
     if (!r.gesamt) { zeile("KEIN EINTRAG."); return wieWeiter([["VERFOLGTE UND OPFER", "VERFOLGTE"]]); }
     personenZeigen(r, [], ab => aufruf("webWeitere", hole(ab)));
   });
 }
+/** Bezirk zu einer Ortsangabe; leer, wenn keiner oder mehrere passen. */
+function bezirkZuOrt(ort) {
+  if (/West/.test(ort)) return "";
+  const t = " " + glatt(ort) + " ", b = EINTRAEGE.filter(e => e[1] === "BV").map(e => e[2]).filter(x => orteIm(x).some(o => t.includes(" " + glatt(o) + " ") || (o === "Frankfurt Oder" && t.trim() === "frankfurt")));
+  return b.length === 1 ? b[0] : "";
+}
+const amtlich = a => ({ bezirk: a[0], art: a[1], nach: a[2], vor: a[3], name: a[3] + " " + a[2], geb: a[4], von: a[5], bis: a[6], komm: a[7] });
+const imAmt = jahr => a => a.von <= jahr && a.bis >= jahr;
+/** Auskunft zu einer verfolgten Person: Wer stand zur genannten Zeit an der Spitze des Bezirkes? Nur wenn Ort und Jahr belegt sind. */
+function zustaendigkeit(s, block) {
+  const angaben = ["Gestorben", "Schicksal", "Ort", "Angaben"].map(k => feld(s, k));
+  (wissen ? Promise.resolve({}) : aufruf("webWissen", [sitzung])).then(x => { if (x.ok) wissen = wissen || x.wissen; return aufruf("webFuehrung", [sitzung, "", angaben]); }).then(r => {
+    if (!r.ok || !r.fall || !wissen || !block.isConnected) return;
+    const f = r.fall, b = bezirkZuOrt(f.ort);
+    if (!b || f.jahr > 1990) return;
+    const neu = (satz, klasse) => { const d = document.createElement("div"); d.textContent = satz; klasse ? d.className = klasse : einzug(d, satz); return d; };
+    const sed = r.aemter.map(amtlich).filter(a => a.bezirk === b && a.art === "SED").filter(imAmt(f.jahr)), mfs = alleLeiter(wissen).filter(l => l.nr === bezirkNr(b)).filter(imAmt(f.jahr));
+    const saetze = [neu(" "), neu("  ZUR SELBEN ZEIT IM AMT (SCHLUSS, KEIN BELEG)"), neu("  " + fuellen(f.art.toUpperCase(), 14, 14) + f.ort + ", " + f.jahr), neu("  " + fuellen("BEZIRK", 14, 14) + b + (b === "Berlin" && /Umland/.test(f.ort) ? " (Umland: Bezirke Potsdam und Frankfurt/Oder)" : "")),
+      ...(mfs.length ? [neu("  " + fuellen("LEITUNG MFS", 14, 14) + mfs.map(l => l.name + " (" + l.zeit + ")").join(", "))] : []), ...(sed.length ? [neu("  " + fuellen("LEITUNG SED", 14, 14) + sed.map(a => a.name + " (" + amtZeit(a) + ")").join(", "))] : []),
+      ...(!mfs.length && f.jahr < 1952 ? [neu("  Die Bezirke und ihre Verwaltungen entstanden erst 1952. Die Leitung davor ist nicht erfasst.")] : []),
+      neu("  Grundlage: Ort und Jahr laut Quelle, verglichen mit den Amtszeiten. Eine Beteiligung der Genannten ist damit nicht belegt.", "dim")];
+    block.lastChild.before(...saetze);
+    lebenslaufKnopf(String(f.jahr), "WER LEITETE WAS IM JAHR " + f.jahr + "?", block, "STICHTAG ");
+    lebenslaufKnopf(b, "FÜHRUNG IM BEZIRK " + b.toUpperCase(), block, "FÜHRUNG ");
+    leiste();
+  }, () => {});
+}
+/** Ein Jahr im Querschnitt: Leitung des MfS, Spitze der Bezirke, zentrale Diensteinheiten, Ereignisse. */
+function stichtag(text) {
+  const jahr = Number((String(text || "").match(/(\d{4})$/) || [0, 0])[1]);
+  if (!jahr) {
+    zeile("STICHTAG: WER LEITETE WAS IN EINEM JAHR?", "invers");
+    wahl([1950, 1953, 1957, 1961, 1968, 1971, 1976, 1981, 1989].map(j => ["JAHR " + j, "STICHTAG " + j]));
+    return zeile("JEDES JAHR VON 1950 BIS 1989:  STICHTAG <JAHR>", "dim");
+  }
+  if (jahr < 1950 || jahr > 1989) { zeile("DAS MFS BESTAND VON 1950 BIS 1989. BITTE EIN JAHR AUS DIESER ZEIT WÄHLEN."); return wieWeiter([["JAHR AUSWÄHLEN", "STICHTAG"]]); }
+  mitWissen("", "", w => server("webFuehrung", [sitzung, "STICHTAG " + jahr], r => {
+    if (!klappt(r)) return;
+    const da = imAmt(jahr), aemter = r.aemter.map(amtlich), leiter = alleLeiter(w), bezirke = Object.keys(w.bv).map(bezirkName).sort((a, b) => a.localeCompare(b, "de"));
+    const bios = w.biografien.map(b => { const j = (b.amt || "").match(/(\d{4})(?: bis (\d{4}))?/); return j && { b: b, name: b.name, was: b.amt.slice(0, j.index).replace(/[ ,]+$/, ""), von: +j[1], bis: +(j[2] || j[1]) }; }).filter(x => x && da(x));
+    const spitze = bios.filter(x => /^(Minister|Staatssekretär|(Erster )?Stellvertreter des Min|Leiter des Amtes|Leiter der Auslands)/.test(x.was)), nach = n => glatt(n).split(" ").pop();
+    linie(); zeile("STICHTAG " + jahr + ": WER LEITETE WAS?", "invers");
+    zeile("Stand nach Jahren. Bei einem Wechsel stehen beide Namen, der frühere zuerst.", "dim");
+    const ereignisse = w.chronik.filter(c => c[0].slice(-4) === String(jahr)), faelle = w.faelle.filter(f => String(f.jahr) === String(jahr));
+    if (ereignisse.length) { zeile(""); zeile("EREIGNISSE, NACH DATUM", "dim"); ereignisse.slice().sort((a, b) => zeitpunkt(a[0]) - zeitpunkt(b[0])).forEach(c => zeile(fuellen(c[0], 13, 13) + c[1])); }
+    const rang = x => (/^(Minister|Staatssek|Leiter des Amtes)/.test(x.was) ? 0 : /^Erster/.test(x.was) ? 1 : /^Stell/.test(x.was) ? 2 : 3);
+    zeile(""); zeile("LEITUNG DES MFS, NACH RANG (SOWEIT ERFASST)", "dim"); wahl(spitze.sort((a, b) => rang(a) - rang(b) || a.von - b.von || nachNachname(a.name, b.name)).map(x => [x.name + ", " + x.was.replace(/ für Staatssicherheit/, ""), "BIOGRAFIE " + x.name]));
+    const wer = l => l.slice().sort((a, b) => a.von - b.von).map(x => x.nach || mitNachname(x.name).split(",")[0]).join(" / ") || "nicht erfasst", im = (b, art) => aemter.filter(a => a.bezirk === b && a.art === art && da(a)), mfs = b => leiter.filter(l => l.nr === bezirkNr(b) && da(l));
+    if (jahr >= 1952) { zeile(""); zeile("BEZIRKE: MFS, SED UND RAT, A BIS Z", "dim"); wahl(bezirke.map(b => [b + ": MfS " + wer(mfs(b)) + ", SED " + wer(im(b, "SED")) + ", Rat " + wer(im(b, "RAT")), "FÜHRUNG " + b])); }
+    else { zeile(""); zeile("BEZIRKE: erst 1952 gebildet, davor Länderverwaltungen. Deren Leiter sind nicht erfasst.", "dim"); }
+    const zentral = leiter.filter(l => !w.bv[l.nr] && da(l)).map(l => [l.wo + ": " + l.name + ", " + l.zeit, leiterWahl(w, l)[1]]);
+    bios.filter(x => /^Leiter de[rs] (Haupta|Zentralen|Abteilung|Sekretariats|Bereichs)/.test(x.was) && !leiter.some(l => nach(l.name) === nach(x.name) && !w.bv[l.nr])).forEach(x => zentral.push([x.b.kurz.replace(/ \d{4}.*$/, "") + ": " + x.name + ", " + x.von + "-" + x.bis, "BIOGRAFIE " + x.name]));
+    if (zentral.length) { zeile(""); zeile("ZENTRALE DIENSTEINHEITEN, A BIS Z (SOWEIT ERFASST)", "dim"); wahl(abc(zentral)); }
+    const rat = r.rat.filter(x => x[3] <= jahr && x[4] >= jahr).sort((a, b) => (a[0] + " " + a[1]).localeCompare(b[0] + " " + b[1], "de"));
+    if (rat.length) { zeile(""); zeile("NATIONALER VERTEIDIGUNGSRAT, " + NACH_NAMEN, "dim"); wahl(rat.map(x => [x[0] + ", " + x[1], "PERSON SUCHEN " + [x[0] + ",", x[1], x[2]].filter(Boolean).join(" ")])); }
+    if (faelle.length) { zeile(""); zeile("BEKANNTE FÄLLE AUS DIESEM JAHR, A BIS Z", "dim"); wahl(abc(faelle.map(f => [f.name + ", " + f.kurz, "FÄLLE " + f.name]))); }
+    const bvDa = leiter.filter(l => w.bv[l.nr] && da(l) && !/komm/.test(l.zeit)), neuMfs = bvDa.filter(l => l.von === jahr).sort((a, b) => bezirkName(a.nr).localeCompare(bezirkName(b.nr), "de")), neuSed = aemter.filter(a => a.art === "SED" && a.von === jahr).sort((a, b) => a.bezirk.localeCompare(b.bezirk, "de"));
+    zeile(""); zeile("ERKENNTNISSE (SCHLÜSSE, KEINE BELEGE)", "dim");
+    if (jahr > 1952 && (neuMfs.length || neuSed.length)) schluss("Neu im Amt: " + [neuMfs.length ? "beim MfS " + neuMfs.map(l => bezirkName(l.nr) + " (" + wer([l]) + ")").join(", ") : "", neuSed.length ? "bei der SED " + neuSed.map(a => a.bezirk + " (" + a.nach + ")").join(", ") : ""].filter(Boolean).join("; ") + ".", "Jahr des Amtsantritts in den Bezirken.");
+    if (jahr > 1952 && !neuMfs.length && !neuSed.length) schluss("In keinem Bezirk wechselte die Spitze von MfS oder SED.", "Jahr des Amtsantritts in den Bezirken.");
+    const lang = bvDa.slice().sort((a, b) => a.von - b.von)[0];
+    if (jahr > 1955 && lang) schluss("Dienstältester Leiter einer Bezirksverwaltung war " + lang.name + " (" + bezirkName(lang.nr) + "), im Amt seit " + lang.von + ".", "Amtszeiten von " + bvDa.length + " erfassten Leitern.");
+    zeile(""); quelle("Regionalbände und MfS-Handbuch (Bundesarchiv); Wikipedia, Artikel zu den Bezirken und zum Nationalen Verteidigungsrat; MfS-Lexikon.");
+    wieWeiter([...(jahr > 1950 ? [["JAHR DAVOR: " + (jahr - 1), "STICHTAG " + (jahr - 1)]] : []), ...(jahr < 1989 ? [["JAHR DANACH: " + (jahr + 1), "STICHTAG " + (jahr + 1)]] : []), ["ANDERES JAHR", "STICHTAG"], ["DRUCKEN", "DRUCKEN"]]);
+  }));
+}
+/** Datum der Chronik als Zahl zum Sortieren; nur ein Jahr steht vor allen Tagen. */
+const zeitpunkt = d => Number(d.split(".").reverse().join("").padEnd(8, "0"));
 const amtZeit = a => a.von + (a.bis > a.von ? "-" + a.bis : "") + (a.komm ? ", kommissarisch" : "");
 const staatWahl = (a, vorn) => [(vorn || "") + a.name + ", " + amtZeit(a), "PERSON SUCHEN " + [a.nach + ",", a.vor, a.geb].filter(Boolean).join(" ")];
 const gemeinsam = (a, b) => Math.min(a.bis, b.bis) - Math.max(a.von, b.von);
@@ -684,24 +753,30 @@ function paareIm(partei, mfs) {
 function fuehrung(text) {
   const b = text ? bezirkFinden(String(text).replace(/^bezirk\s+/i, "")) : "";
   if (text && !b) { zeile("DIESER BEZIRK IST NICHT BEKANNT: " + text.toUpperCase()); return wieWeiter([["ALLE BEZIRKE", "FÜHRUNG"]]); }
-  mitWissen("", "", w => server("webFuehrung", [sitzung, b], r => {
+  mitWissen("", "", w => server("webFuehrung", [sitzung, b, null, b ? orteIm(b) : null], r => {
     if (!klappt(r)) return;
-    const aemter = r.aemter.map(a => ({ bezirk: a[0], art: a[1], nach: a[2], vor: a[3], name: a[3] + " " + a[2], geb: a[4], von: a[5], bis: a[6], komm: a[7] })).sort((x, y) => x.von - y.von || x.bis - y.bis);
+    const aemter = r.aemter.map(amtlich).sort((x, y) => x.von - y.von || x.bis - y.bis);
     const im = (bez, art) => aemter.filter(a => a.bezirk === bez && a.art === art), mfs = bez => alleLeiter(w).filter(l => l.nr === bezirkNr(bez)).sort((x, y) => x.von - y.von);
     const imRat = a => r.rat.find(x => x[0] === a.nach && x[1] === a.vor && x[2] === a.geb), quellen = () => { zeile(""); quelle("Wikipedia, Artikel zu den Bezirken und zum Nationalen Verteidigungsrat; Regionalbände des Bundesarchivs (Leiter des MfS). Amtszeiten nach Jahren."); };
     linie();
     if (!aemter.length) return zeile("NOCH KEINE ANGABEN ZU ÄMTERN ERFASST.");
-    b ? fuehrungBezirk(w, b, aemter, im(b, "SED"), im(b, "RAT"), mfs(b), imRat) : fuehrungAlle(w, aemter, r.rat, im, mfs);
+    b ? fuehrungBezirk(w, b, aemter, im(b, "SED"), im(b, "RAT"), mfs(b), imRat, r.jahre || {}) : fuehrungAlle(w, aemter, r.rat, im, mfs);
     quellen();
     wieWeiter(b ? [["VERFOLGTE MIT BEZUG ZUM BEZIRK", "VERFOLGTE ORT BEZIRK " + b], ["OBJEKTE IM BEZIRK", "OBJEKTE BEZIRK " + b], ["VERGLEICH ALLER BEZIRKE", "FÜHRUNG"]] : [["DIE SED UND DAS MFS", "PARTEI"], ["ERKENNTNISSE AUS ALLEN OBJEKTEN", "OBJEKTE ERKENNTNISSE"]]);
   }));
 }
-function fuehrungBezirk(w, b, aemter, sed, rat, mfs, imRat) {
+function fuehrungBezirk(w, b, aemter, sed, rat, mfs, imRat, jahre) {
   zeile("FÜHRUNG IM BEZIRK " + b.toUpperCase(), "invers");
   sortiert("NACH AMTSZEIT, JE AMT");
   zeile(""); zeile("1. SEKRETÄR DER SED-BEZIRKSLEITUNG", "dim"); wahl(sed.map(a => staatWahl(a)));
   zeile(""); zeile("LEITUNG DER BEZIRKSVERWALTUNG DES MFS", "dim"); wahl(mfs.map(l => leiterWahl(w, l)));
   zeile(""); zeile(b === "Berlin" ? "OBERBÜRGERMEISTER VON BERLIN (OST)" : "VORSITZ IM RAT DES BEZIRKES", "dim"); wahl(rat.map(a => staatWahl(a)));
+  const faelle = mfs.map(l => [l, Object.keys(jahre).filter(j => j >= l.von && j <= l.bis).reduce((n, j) => n + jahre[j], 0)]).filter(x => x[1]);
+  if (faelle.length) {
+    zeile(""); zeile("ERFASSTE FÄLLE IM BEZIRK JE AMTSZEIT DER LEITER DES MFS", "dim");
+    wahl(faelle.map(([l, n]) => [l.name + ", " + l.zeit + ": " + n, "VERFOLGTE ORT BEZIRK " + b + " " + l.von + "-" + l.bis]));
+    zeile("Gezählt ist, wo die Quelle Ort und Jahr nennt. Übergangsjahre zählen bei beiden. Eine Beteiligung ist damit nicht belegt.", "dim");
+  }
   zeile(""); zeile("ERKENNTNISSE (SCHLÜSSE, KEINE BELEGE)", "dim");
   const paar = paareIm(sed, mfs)[0], wechsel = mfs.filter(l => l.von > 1952 && !/komm/.test(l.zeit)), nah = wechsel.filter(l => sed.some(a => a.von > 1952 && Math.abs(a.von - l.von) <= 1));
   if (paar) schluss(paar.p.name + " (SED) und " + paar.l.name + " (MfS) standen am längsten gemeinsam an der Spitze: " + paar.von + " bis " + paar.bis + ", rund " + paar.jahre + (paar.jahre === 1 ? " Jahr." : " Jahre."), "Überschneidung der Amtszeiten.");
@@ -1167,6 +1242,7 @@ function auskunft(nr) {
     stationen.then(antwort => { r = antwort || Object.assign(r, { ohne: true }); if (r.biografie) lebenslaufKnopf(r.biografie, "LEBENSLAUF: " + r.biografie, block); (r.weitere || []).forEach(x => lebenslaufKnopf(["Name", "Vorname", "Geburtsdatum"].map(k => s[spalten.indexOf(k)]).join(" "), x[0].toUpperCase() + (x[3] ? ", GESTORBEN " + x[3] : ": AUCH DORT ERFASST"), block, x[0] === "Verfolgte" ? "VERFOLGTE " : "STAAT ")); const chef = leitetHier(r, String(s[spalten.indexOf("Diensteinheit-Nr.")] || "").replace(/\D/g, "") || (r.vergleich || {}).einheit || ""); if (chef) lebenslaufKnopf(chef.stelle, "DIENSTSTELLE: " + chef.stelle, block, "KREIS "); zeigen(); });
     notizen.then(antwort => { n = antwort; if (n.some(z => /als Führungsoffizier bei/.test(z[1]))) lebenslaufKnopf(feld(s, "Name") || String(s[spalten.indexOf("Name")]), "VORGÄNGE DIESES FÜHRUNGSOFFIZIERS", block, "PERSON SUCHEN IM "); if (n.spur) lebenslaufKnopf(String(nr), "VERKNÜPFUNGEN ZU ANDEREN PERSONEN", block, "VERKNÜPFUNGEN "); if (n.length) zeigen(); });
   }
+  if (istVerfolgt()) zustaendigkeit(s, block);
   letzte = nr;
   naechste(s, nr, "AKTE");
 }
@@ -2010,7 +2086,7 @@ function biografie(name) {
     kommtVor(w, ganzerText, b);
     mediathekZu(b.name);
     const stellen = Object.keys(LEBEN_ZU).filter(k => LEBEN_ZU[k].includes(b.name));
-    wieWeiter([...stellen.map(k => (bezirkZu(k) ? ["SEIN BEZIRK: " + bezirkZu(k).toUpperCase(), "KREIS BEZIRK " + bezirkZu(k)] : ["SEINE DIENSTSTELLE: " + einheitName(k).split(" (")[0], "ORGANISATION " + punkte(k)])),
+    wieWeiter([...stellen.filter(bezirkZu).map(k => ["FÜHRUNG IM BEZIRK UND FÄLLE JE AMTSZEIT", "FÜHRUNG " + bezirkZu(k)]), ...stellen.map(k => (bezirkZu(k) ? ["SEIN BEZIRK: " + bezirkZu(k).toUpperCase(), "KREIS BEZIRK " + bezirkZu(k)] : ["SEINE DIENSTSTELLE: " + einheitName(k).split(" (")[0], "ORGANISATION " + punkte(k)])),
       ["IN DER MITARBEITERLISTE SUCHEN", "PERSON SUCHEN " + b.name], ...danachZu(w, b.name), ["ALLE LEBENSLÄUFE", "BIOGRAFIE"], ["DRUCKEN", "DRUCKEN"]]);
   });
 }
@@ -2405,6 +2481,7 @@ function chronik(jahr) {
     funde.forEach(c => zeile(fuellen(c[0], 13, 13) + c[1]));
     quelle("MfS-Lexikon (Bundesarchiv), Wikipedia. Auswahl, nicht vollständig.");
     kommtVor(w, funde.map(c => c[1]).join(" "));
+    if (jahr >= 1950 && jahr <= 1989) wieWeiter([["WER LEITETE WAS IM JAHR " + jahr + "?", "STICHTAG " + jahr]]);
   });
 }
 function akteneinsicht() {
@@ -2971,6 +3048,7 @@ function hilfe() {
     ["ANZAHL PERSONEN", "Gesamtzahl aller erfassten Personen"],
     ["MEHRFACH", "Personen, die in mehreren Listen stehen"],
     ["FÜHRUNG <BEZIRK>", "SED, Rat und MfS an der Spitze eines Bezirkes"],
+    ["STICHTAG <JAHR>", "wer in einem Jahr was leitete und was geschah"],
     ["VERFOLGTE ORT <ORT>", "Verfolgte mit Bezug zu einem Ort"],
     ["STATISTIK", "Namen, Alter und Beträge im ganzen Bestand"],
     ["NOTIZ <NUMMER> <TEXT>", "eigene Notiz zur Person speichern (ohne Text: Notizen zeigen, ändern, löschen)"],
@@ -3015,6 +3093,7 @@ const befehle = [
   [/^(?:gesamt)?(?:an)?zahl(?:\s+(?:der\s+|aller\s+)?personen)?$/i, anzahl],
   [/^(?:mehrfach|in mehreren listen)(?:\s+(.+))?$/i, m => mehrfach(m[1])],
   [/^(?:verfolgte|opfer)\s+ort\s+(.+)$/i, m => verfolgteOrt(m[1])],
+  [/^stichtag(?:\s+(.+))?$/i, m => stichtag(m[1])],
   [/^(?:führung|fuehrung)(?:\s+(.+))?$/i, m => fuehrung(m[1])],
   [/^(?:verfolgte|opfer)(?:\s+(.+))?$/i, m => verfolgte(m[1])],
   [/^(?:partei und staat|staat)(?:\s+(.+))?$/i, m => staat(m[1])],
@@ -3130,7 +3209,7 @@ $("mehr").onclick = blaettern;
 addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet && seiten.length) zurueck(); });
 
 // Bei Tippfehlern im ersten Wort nachfragen (vertauschte, fehlende, falsche Buchstaben).
-const WOERTER = ["organisation", "verfolgte", "staat", "führung", "anzahl", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
+const WOERTER = ["organisation", "verfolgte", "staat", "führung", "stichtag", "anzahl", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
   "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "fälle", "objekte", "bunker", "ferienheime", "grenzschleusen", "danach", "partei", "mediathek", "sed", "kreisleitung", "haft", "gefängnisse", "haftanstalten", "akteneinsicht",
   "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "mehrfach", "dienstgrade", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
@@ -3279,7 +3358,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 01.01.27, 13:47", "dim");
+  zeile("STAND 01.01.27, 15:55", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
