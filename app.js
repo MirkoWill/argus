@@ -97,7 +97,7 @@ const wieWeiter = liste => { zeile(""); zeile("WIE WEITER?  ZAHL EINGEBEN ODER A
 function menue() {
   const w = [["PERSONEN", [["PERSON SUCHEN", "PERSON SUCHEN"], ["VERFOLGTE UND OPFER", "VERFOLGTE"], ["MERKLISTE", "MERKLISTE"], ["ALLE NOTIZEN", "NOTIZEN"]]],
     ["RECHERCHE", [["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN BEIDEN LISTEN?", "ABGLEICH"], ["ORTSPROFIL", "ORTSPROFIL"], ["AUFFÄLLIGE EINTRÄGE", "AUFFÄLLIG"], ["VERKNÜPFUNGEN ZWISCHEN PERSONEN", "VERKNÜPFUNGEN"], ["RECHERCHE-MAPPEN", "MAPPEN"], ["UNBESTÄTIGTE FUNDE", "FUNDE"], ["QUELLEN", "QUELLEN"]]],
-    ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["GESCHICHTE DER EINHEITEN", "GESCHICHTE ALLE"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"]]],
+    ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["GESCHICHTE DER EINHEITEN", "GESCHICHTE ALLE"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"], ["ANZAHL PERSONEN", "ANZAHL PERSONEN"]]],
     ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["WAS DANACH GESCHAH", "DANACH"], ["DIE SED UND DAS MFS", "PARTEI"], ["CHRONIK DES MFS", "CHRONIK"], ["MEDIATHEK: FILME, FOTOS, DOKUMENTE", "MEDIATHEK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["OBJEKTE: ANSCHRIFTEN UND LEITER", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"]]],
     ["BEDIENUNG", [["ALLE BEFEHLE", "HILFE"]]]];
   w.forEach(([kopfzeile, liste]) => { zeile(""); zeile(kopfzeile, "dim"); wahl(liste); });
@@ -1768,6 +1768,21 @@ function statistik() {
   });
 }
 
+/** Eine Zahl: wie viele Personen ARGUS insgesamt kennt. */
+function anzahl() {
+  server("webStatistik", [sitzung, "PERSONEN"], r => {
+    if (!klappt(r)) return;
+    const z = n => n.toLocaleString("de-DE"), breite = Math.max(...r.teile.map(t => z(t[1]).length));
+    linie();
+    zeile("PERSONEN INSGESAMT: " + z(r.gesamt), "invers");
+    zeile("");
+    r.teile.forEach(([text, n]) => zeile("  " + fuellen(text, 34, 30) + z(n).padStart(breite), n ? "" : "dim"));
+    zeile("");
+    zeile("Jede Person zählt einmal. " + z(r.doppelt) + " doppelte Einträge der Mitarbeiterliste sind abgezogen, ebenso Personen, die in mehreren Listen stehen.", "dim");
+    wieWeiter([["PERSON SUCHEN", "PERSON SUCHEN"], ["STATISTIK DER MITARBEITERLISTE", "STATISTIK"], ["VERFOLGTE UND OPFER", "VERFOLGTE"]]);
+  });
+}
+
 /* ---------- Dienstgrade ---------- */
 // Quelle: Wikipedia, "Ministerium für Staatssicherheit" (Dienstgrade) und "Dienstgrade der Nationalen Volksarmee".
 const GRADE = [["GENERALE", [["Armeegeneral", ""], ["Generaloberst", ""], ["Generalleutnant", "Generalinspekteur"], ["Generalmajor", "Chefinspekteur"]]],
@@ -2840,6 +2855,7 @@ function hilfe() {
     ["MERKEN <NUMMER>", "Person auf die Merkliste setzen (streichen: VERGESSEN)"],
     ["MERKLISTE", "alle gemerkten Personen"],
     ["NOTIZEN", "alle Personen mit Notiz"],
+    ["ANZAHL PERSONEN", "Gesamtzahl aller erfassten Personen"],
     ["STATISTIK", "Namen, Alter und Beträge im ganzen Bestand"],
     ["NOTIZ <NUMMER> <TEXT>", "eigene Notiz zur Person speichern (ohne Text: Notizen zeigen, ändern, löschen)"],
     ["PKZ <NUMMER>", "Personenkennzahl eines Treffers erklären und prüfen"],
@@ -2880,6 +2896,7 @@ function drucken(nr) {
 // Jeder Befehl: Muster und Aktion. Ohne Befehl tut der Computer nichts.
 const befehle = [
   [/^(?:person|name)\s+suchen\s+im(?:\s+(.+))?$/i, m => imSuchen(m[1])],
+  [/^(?:gesamt)?(?:an)?zahl(?:\s+(?:der\s+|aller\s+)?personen)?$/i, anzahl],
   [/^(?:verfolgte|opfer)(?:\s+(.+))?$/i, m => verfolgte(m[1])],
   [/^im(?:\s+suchen)?(?:\s+(.+))?$/i, m => imSuchen(m[1])],
   [/^(?:person|name)\s+suchen(?:\s+(.+))?$/i, m => suchen(m[1])],
@@ -2993,7 +3010,7 @@ $("mehr").onclick = blaettern;
 addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet && seiten.length) zurueck(); });
 
 // Bei Tippfehlern im ersten Wort nachfragen (vertauschte, fehlende, falsche Buchstaben).
-const WOERTER = ["organisation", "verfolgte", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
+const WOERTER = ["organisation", "verfolgte", "anzahl", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
   "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "fälle", "objekte", "bunker", "ferienheime", "grenzschleusen", "danach", "partei", "mediathek", "sed", "kreisleitung", "haft", "gefängnisse", "haftanstalten", "akteneinsicht",
   "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "dienstgrade", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
@@ -3142,7 +3159,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 01.01.27, 10:17", "dim");
+  zeile("STAND 01.01.27, 10:27", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
