@@ -64,3 +64,23 @@
   @media (hover:hover) { button:hover, a.treffer:hover, .netz:hover { background:var(--fg); color:var(--bg); text-shadow:none; } }
   @media print { .netz { display:none; } }
   @media screen and (max-width:600px) { #schirm { font-size:min(13px, calc((100vw - 32px) / 29.3)); } header, footer { gap:0 16px; font-size:15px; } #leiste { font-size:15px; } #leiste button { padding:5px 10px; } .treffer { padding-top:3px; padding-bottom:3px; } }
+  /* Zeitstrahl: eine Farbe in zwei Helligkeiten, feine Linien */
+  .zeitbild { margin:8px 0; white-space:normal; max-width:900px; }
+  .zeitbild svg { display:block; width:100%; height:auto; margin-top:10px; font-family:inherit; }
+  .zeitbild text { fill:var(--fg); }
+  .zeitbild .bahn, .zeitbild .jahr { fill:var(--dim); }
+  .zeitbild .raster { stroke:var(--dim); stroke-width:1; opacity:.35; }
+  .zeitbild .marke { stroke:var(--dim); stroke-width:1; stroke-dasharray:2 4; }
+  .zeitbild .offen { stroke:var(--fg); stroke-width:2; stroke-dasharray:2 4; }
+  .zeitbild .zeiger { fill:var(--fg); opacity:.22; }
+  .zeitbild .flaeche { fill:transparent; }
+  .zeitbild .stueck, .zeitbild .saeule { fill:var(--dim); }
+  .zeitbild .jetzt { fill:var(--fg); }
+  .zeitbild .aus text { fill:var(--dim); }
+  .zeitbild .reihe { cursor:pointer; outline:0; }
+  .zeitbild .reihe:focus-visible .flaeche { stroke:var(--fg); }
+  .zeitbild .griff { position:sticky; z-index:1; display:flex; align-items:center; gap:12px; background:var(--bg); white-space:nowrap; }
+  .zeitbild .griff span { font-size:1.3em; }
+  .zeitbild input { flex:1; min-width:0; height:32px; margin:0; accent-color:var(--fg); }
+  .zeitbild .jahrstand { min-height:8em; }
+  @media (hover:hover) { .zeitbild .reihe:hover .flaeche { fill:var(--fg); opacity:.15; } }

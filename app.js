@@ -98,7 +98,7 @@ function menue() {
   const w = [["PERSONEN", [["PERSON SUCHEN", "PERSON SUCHEN"], ["VERFOLGTE UND OPFER", "VERFOLGTE"], ["PARTEI UND STAAT", "STAAT"], ["MERKLISTE", "MERKLISTE"], ["ALLE NOTIZEN", "NOTIZEN"]]],
     ["RECHERCHE", [["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN MEHREREN LISTEN?", "MEHRFACH"], ["ORTSPROFIL", "ORTSPROFIL"], ["AUFFÄLLIGE EINTRÄGE", "AUFFÄLLIG"], ["VERKNÜPFUNGEN ZWISCHEN PERSONEN", "VERKNÜPFUNGEN"], ["RECHERCHE-MAPPEN", "MAPPEN"], ["UNBESTÄTIGTE FUNDE", "FUNDE"], ["QUELLEN", "QUELLEN"]]],
     ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["GESCHICHTE DER EINHEITEN", "GESCHICHTE ALLE"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"], ["ANZAHL PERSONEN", "ANZAHL PERSONEN"], ["HERKUNFT DER MITARBEITERLISTE", "LISTE"], ["WER IN DER LISTE FEHLT", "LÜCKEN"]]],
-    ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["WAS DANACH GESCHAH", "DANACH"], ["DIE SED UND DAS MFS", "PARTEI"], ["FÜHRUNG DER BEZIRKE", "FÜHRUNG"], ["STICHTAG: EIN JAHR IM QUERSCHNITT", "STICHTAG"], ["CHRONIK DES MFS", "CHRONIK"], ["MEDIATHEK: FILME, FOTOS, DOKUMENTE", "MEDIATHEK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["OBJEKTE: ANSCHRIFTEN UND LEITER", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"]]],
+    ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["WAS DANACH GESCHAH", "DANACH"], ["DIE SED UND DAS MFS", "PARTEI"], ["FÜHRUNG DER BEZIRKE", "FÜHRUNG"], ["ZEITSTRAHL DER AMTSZEITEN", "ZEITSTRAHL"], ["STICHTAG: EIN JAHR IM QUERSCHNITT", "STICHTAG"], ["CHRONIK DES MFS", "CHRONIK"], ["MEDIATHEK: FILME, FOTOS, DOKUMENTE", "MEDIATHEK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["OBJEKTE: ANSCHRIFTEN UND LEITER", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"]]],
     ["BEDIENUNG", [["ALLE BEFEHLE", "HILFE"]]]];
   w.forEach(([kopfzeile, liste]) => { zeile(""); zeile(kopfzeile, "dim"); wahl(liste); });
   zeile("");
@@ -788,7 +788,7 @@ function stichtag(text) {
     const lang = bvDa.slice().sort((a, b) => a.von - b.von)[0];
     if (jahr > 1955 && lang) schluss("Dienstältester Leiter einer Bezirksverwaltung war " + lang.name + " (" + bezirkName(lang.nr) + "), im Amt seit " + lang.von + ".", "Amtszeiten von " + bvDa.length + " erfassten Leitern.");
     zeile(""); quelle("Regionalbände und MfS-Handbuch (Bundesarchiv); Wikipedia, Artikel zu den Bezirken und zum Nationalen Verteidigungsrat; MfS-Lexikon.");
-    wieWeiter([...(jahr > 1950 ? [["JAHR DAVOR: " + (jahr - 1), "STICHTAG " + (jahr - 1)]] : []), ...(jahr < 1989 ? [["JAHR DANACH: " + (jahr + 1), "STICHTAG " + (jahr + 1)]] : []), ["ANDERES JAHR", "STICHTAG"], ["DRUCKEN", "DRUCKEN"]]);
+    wieWeiter([...(jahr > 1950 ? [["JAHR DAVOR: " + (jahr - 1), "STICHTAG " + (jahr - 1)]] : []), ...(jahr < 1989 ? [["JAHR DANACH: " + (jahr + 1), "STICHTAG " + (jahr + 1)]] : []), ["ANDERES JAHR", "STICHTAG"], ["ALLE BEZIRKE IM ZEITSTRAHL", "ZEITSTRAHL"], ["DRUCKEN", "DRUCKEN"]]);
   }));
 }
 /** Datum der Chronik als Zahl zum Sortieren; nur ein Jahr steht vor allen Tagen. */
@@ -816,7 +816,7 @@ function fuehrung(text) {
 }
 function fuehrungBezirk(w, b, aemter, sed, rat, mfs, imRat, jahre, kreise) {
   zeile("FÜHRUNG IM BEZIRK " + b.toUpperCase(), "invers");
-  sortiert("NACH AMTSZEIT, JE AMT");
+  sortiert("NACH AMTSZEIT, JE AMT"); wahl([["ALS ZEITSTRAHL ZEIGEN", "ZEITSTRAHL " + b]]);
   zeile(""); zeile("1. SEKRETÄR DER SED-BEZIRKSLEITUNG", "dim"); wahl(sed.map(a => staatWahl(a)));
   zeile(""); zeile("LEITUNG DER BEZIRKSVERWALTUNG DES MFS", "dim"); wahl(mfs.map(l => leiterWahl(w, l)));
   const land = b !== "Berlin" && landZu(b, "");
@@ -856,6 +856,123 @@ function fuehrungAlle(w, aemter, rat, im, mfs) {
   zeile(""); zeile("NATIONALER VERTEIDIGUNGSRAT, " + NACH_NAMEN, "dim");
   wahl(rat.slice().sort((a, b) => (a[0] + " " + a[1]).localeCompare(b[0] + " " + b[1], "de")).map(x => [x[0] + ", " + x[1] + ", " + x[3] + (x[4] > x[3] ? "-" + x[4] : ""), "PERSON SUCHEN " + [x[0] + ",", x[1], x[2]].filter(Boolean).join(" ")]));
   schluss(rat.filter(x => aemter.some(a => a.art === "SED" && a.nach === x[0] && a.vor === x[1] && a.geb === x[2])).length + " von " + rat.length + " erfassten Mitgliedern des Verteidigungsrates führten zeitweise eine Bezirksleitung der SED.", "Abgleich nach Name und Geburtsdatum.");
+}
+
+/* ---------- Zeitstrahl: Amtszeiten als Balken, gezeichnet mit SVG ohne fremde Bibliothek ---------- */
+const SVG_NS = "http://www.w3.org/2000/svg";
+function svg(art, eigenschaften, text) {
+  const e = document.createElementNS(SVG_NS, art);
+  Object.keys(eigenschaften || {}).forEach(k => e.setAttribute(k, eigenschaften[k]));
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+const ZEIT_MARKEN = [[1953, "17. Juni"], [1961, "Mauerbau"], [1989, "Umbruch"]];
+/** Zeichnet Bahnen mit Balken, darüber einen Regler für das Jahr. bahnen: [{ name, kurz, reihen: [{ text, offen, stuecke: [[von, bis, Name]], ziel }] }], saeulen: { Jahr: Zahl }.
+ *  offen: bis, ab oder belegt, wenn die Quelle nur ein Jahr nennt. auskunft(jahr) liefert die Zeilen unter dem Regler. */
+function zeitbild(titel, von, bis, bahnen, saeulen, start, auskunft) {
+  const rahmen = document.createElement("div"); rahmen.className = "zeitbild";
+  const klein = schmal(), breite = Math.max(260, Math.min(900, schirm.clientWidth - 32)), jahrBreite = breite / (bis - von + 1), x = j => (j - von) * jahrBreite, schrift = klein ? 13 : 16, hoch = klein ? 38 : 40;
+  const teile = [], je = [], grund = svg("g", {});
+  let y = 34;
+  const text = (inhalt, px, py, klasse, anker) => svg("text", { x: px, y: py, "class": klasse || "", "text-anchor": anker || "start" }, inhalt);
+  bahnen.forEach(b => {
+    teile.push(text(b.name, 0, y + schrift, "bahn")); y += schrift + 10;
+    b.reihen.forEach(r => {
+      const g = svg("g", { "class": "reihe", role: "button", tabindex: "0", "aria-label": r.text }), ende = Math.max(...r.stuecke.map(s => s[1])), anfang = Math.min(...r.stuecke.map(s => s[0]));
+      g.appendChild(svg("rect", { "class": "flaeche", x: 0, y: y, width: breite, height: hoch }));
+      // Die Beschriftung beginnt am Balken; reicht der Platz nach rechts nicht, endet sie dort.
+      const lang = r.text.length * schrift * .62, rechts = x(anfang) + lang > breite;
+      g.appendChild(text(r.text, rechts ? Math.min(breite, Math.max(lang, x(ende + 1))) : Math.max(0, x(anfang)), y + schrift, "name", rechts ? "end" : "start"));
+      r.stuecke.forEach((s, i) => {
+        const a = Math.max(von, s[0]), e = Math.min(bis, s[1]), danach = r.stuecke[i + 1], rechtsEnde = danach && danach[0] > s[0] && danach[1] > s[1] ? Math.min(x(e + 1), x(danach[0])) : x(e + 1);
+        g.appendChild(svg("rect", { "class": "stueck", x: x(a) + 1, y: y + schrift + 6, width: Math.max(2, rechtsEnde - x(a) - 2), height: 10, "data-von": a, "data-bis": e }));
+        if (r.offen === "bis" || r.offen === "ab") g.appendChild(svg("line", { "class": "offen", x1: r.offen === "bis" ? Math.max(0, x(a) - 26) : x(e + 1), x2: r.offen === "bis" ? x(a) : Math.min(breite, x(e + 1) + 26), y1: y + schrift + 11, y2: y + schrift + 11 }));
+      });
+      const auf = () => { if (!wartet) befehl(r.ziel); };
+      g.addEventListener("click", auf); g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); auf(); } });
+      je.push(g); teile.push(g); y += hoch;
+    });
+    y += 8;
+  });
+  const meist = Math.max(0, ...Object.keys(saeulen).filter(j => j >= von && j <= bis).map(j => saeulen[j]));
+  if (meist) {
+    teile.push(text("ERFASSTE FÄLLE JE JAHR, HÖCHSTENS " + meist.toLocaleString("de-DE"), 0, y + schrift, "bahn")); y += schrift + 8;
+    for (let j = von; j <= bis; j++) if (saeulen[j]) { const h = Math.max(2, saeulen[j] / meist * 56); teile.push(svg("rect", { "class": "saeule", x: x(j) + .5, y: y + 56 - h, width: Math.max(2, jahrBreite - 1), height: h, "data-von": j, "data-bis": j })); }
+    y += 62;
+  }
+  for (let j = Math.ceil(von / 10) * 10; j <= bis; j += 10) { grund.append(svg("line", { "class": "raster", x1: x(j), x2: x(j), y1: 20, y2: y }), text(j, Math.min(x(j), breite), y + schrift, "jahr", x(j) < 20 ? "start" : x(j) > breite - 20 ? "end" : "middle")); }
+  ZEIT_MARKEN.filter(m => m[0] >= von && m[0] <= bis).forEach(m => { const mitte = x(m[0]) + jahrBreite / 2; grund.append(svg("line", { "class": "marke", x1: mitte, x2: mitte, y1: 20, y2: y }), text(m[1], mitte > breite - 30 ? breite : mitte, 13, "jahr", mitte > breite - 30 ? "end" : "middle")); });
+  const zeiger = svg("rect", { "class": "zeiger", y: 20, width: Math.max(2, jahrBreite), height: y - 20 });
+  const bild = svg("svg", { viewBox: "0 0 " + breite + " " + (y + schrift + 6), "font-size": schrift, "aria-label": titel, role: "group" });
+  bild.append(grund, zeiger, ...teile);
+  const griff = document.createElement("div"), zahl = document.createElement("span"), regler = document.createElement("input"), stand = document.createElement("div"), knopf = document.createElement("button");
+  regler.type = "range"; regler.min = von; regler.max = bis; regler.value = start; regler.setAttribute("aria-label", "Jahr wählen");
+  stand.className = "jahrstand"; knopf.type = "button"; griff.className = "griff"; griff.style.top = document.querySelector("header").offsetHeight + "px"; griff.append(zahl, regler);
+  const stelle = () => {
+    const jahr = Number(regler.value), drin = e => e.getAttribute("data-von") <= jahr && e.getAttribute("data-bis") >= jahr;
+    zeiger.setAttribute("x", x(jahr));
+    je.forEach(g => g.classList.toggle("aus", ![...g.querySelectorAll(".stueck")].some(drin)));
+    bild.querySelectorAll(".saeule, .stueck").forEach(e => e.classList.toggle("jetzt", drin(e)));
+    zahl.textContent = "JAHR " + jahr;
+    stand.replaceChildren(...auskunft(jahr).map(t => { const d = document.createElement("div"); d.textContent = t; return d; }));
+    regler.setAttribute("aria-valuetext", "Jahr " + jahr);
+    knopf.textContent = "STICHTAG " + jahr + " ÖFFNEN"; knopf.hidden = jahr < 1950 || jahr > 1989;
+  };
+  regler.addEventListener("input", stelle); knopf.addEventListener("click", () => { if (!wartet) befehl("STICHTAG " + regler.value); });
+  rahmen.append(griff, stand, knopf, bild); schirm.appendChild(rahmen); stelle(); zumEnde();
+  return rahmen;
+}
+const nurNach = name => mitNachname(name.replace(/ (?:junior|senior)$/, "")).split(",")[0];
+/** ZEITSTRAHL: ohne Wort alle Bezirke, sonst ein Bezirk oder ein Kreis. */
+function zeitstrahl(text) {
+  const wort = String(text || "").trim(), alsKreis = /^kreis\s+/i.test(wort), ort = wort.replace(/^(?:bezirk|kreis)\s+/i, ""), b = ort && !alsKreis ? bezirkFinden(ort) : "";
+  mitWissen("", "", w => {
+    const gefunden = !ort || b ? null : [].concat(...Object.keys(w.kreise).map(z => w.kreise[z].filter(k => /^KD/.test(k[0])).map(k => [k[0].slice(3), z]))).find(k => glatt(k[0]) === glatt(ort) || glatt("Berlin-" + k[0]) === glatt(ort));
+    if (ort && !b && !gefunden) { zeile("KEIN BEZIRK ODER KREIS MIT DIESEM NAMEN: " + ort.toUpperCase()); return wieWeiter([["ALLE BEZIRKE IM ZEITSTRAHL", "ZEITSTRAHL"]]); }
+    const bezirk = b || (gefunden ? gefunden[1] : ""), kreis = gefunden ? gefunden[0] : "";
+    server("webFuehrung", [sitzung, ("ZEITSTRAHL " + (kreis || bezirk)).trim(), null, kreis ? [kreis] : bezirk ? orteIm(bezirk) : null], r => {
+      if (!klappt(r)) return;
+      const aemter = r.aemter.map(amtlich).sort((p, q) => p.von - q.von || p.bis - q.bis), leiter = alleLeiter(w).filter(l => l.von).sort((p, q) => p.von - q.von || p.bis - q.bis), da = imAmt;
+      const mfs = z => leiter.filter(l => l.nr === bezirkNr(z)), im = (z, art) => aemter.filter(a => a.bezirk === z && a.art === art), ereignisse = jahr => w.chronik.filter(c => c[0].slice(-4) === String(jahr)).slice(0, 2).map(c => c[0] + ": " + c[1]);
+      const wer = (liste, jahr) => liste.filter(da(jahr)).map(a => nurNach(a.name)).join(" / ") || "nicht erfasst", faelle = r.jahre || {};
+      linie(); zeile("ZEITSTRAHL: " + (kreis ? "KREIS " + kreis : bezirk ? "BEZIRK " + bezirk : "ALLE BEZIRKE").toUpperCase(), "invers");
+      const hilfe = "Regler schieben: Hell ist, wer in diesem Jahr im Amt war. ";
+      if (!bezirk) {
+        const namen = Object.keys(w.bv).map(bezirkName).sort((p, q) => p.localeCompare(q, "de"));
+        zeile(hilfe + "Jede Lücke im Balken ist ein Wechsel an der Spitze. Zeile antippen öffnet den Bezirk.", "dim");
+        const bahn = (titel, holen) => ({ name: titel, reihen: namen.map(n => ({ text: n, stuecke: holen(n).filter((a, i, l) => !l.some(x => x !== a && x.von < a.von && x.bis > a.bis)).map(a => [a.von, a.bis, a.name]), ziel: "ZEITSTRAHL " + n })).filter(z => z.stuecke.length) });
+        zeitbild("Zeitstrahl aller Bezirke", 1950, 1990, [bahn("LEITUNG DES MFS, BEZIRKE A BIS Z", mfs), bahn("1. SEKRETÄR DER SED, BEZIRKE A BIS Z", n => im(n, "SED"))], {}, 1961, jahr => {
+          const neu = (holen, art) => { const l = namen.filter(n => holen(n).some(a => a.von === jahr && !/komm/.test(a.zeit || a.komm || ""))); return art + ": " + (l.length ? l.join(", ") : "kein Wechsel"); };
+          return [neu(mfs, "NEU BEIM MFS"), neu(n => im(n, "SED"), "NEU BEI DER SED")].concat(ereignisse(jahr));
+        });
+        const wechsel = {}; namen.forEach(n => mfs(n).concat(im(n, "SED")).forEach(a => { if (a.von > 1952 && a.von < 1989) wechsel[a.von] = (wechsel[a.von] || 0) + 1; }));
+        const oft = Object.keys(wechsel).sort((p, q) => wechsel[q] - wechsel[p] || p - q)[0];
+        zeile(""); zeile("ERKENNTNISSE (SCHLÜSSE, KEINE BELEGE)", "dim");
+        if (oft) schluss("Zwischen 1953 und 1988 begannen die meisten Amtszeiten an der Spitze von MfS und SED im Jahr " + oft + ": " + wechsel[oft] + ".", "Jahr des Amtsantritts in den Bezirken, kommissarische Leitungen eingeschlossen.");
+        zeile(""); quelle("Regionalbände des Bundesarchivs (Leiter des MfS); Wikipedia, Artikel zu den Bezirken. Amtszeiten nach Jahren.");
+        zeile(""); zeile("BEZIRK AUSWÄHLEN, A BIS Z", "dim"); wahl(namen.map(n => [n, "ZEITSTRAHL " + n]));
+        return wieWeiter([["DIESELBEN ANGABEN ALS LISTE", "FÜHRUNG"]]);
+      }
+      const reihe = a => ({ text: a.name + ", " + (a.zusatz !== undefined ? kreisZeit(a) : amtZeit(a)), offen: a.zusatz, stuecke: [[a.von, a.bis, a.name]], ziel: staatWahl(a)[1] }), reiheMfs = l => ({ text: l.name + ", " + l.zeit, stuecke: [[l.von, l.bis, l.name]], ziel: leiterWahl(w, l)[1] });
+      const kreisAlle = kreis ? kreisAemter(r, kreis).sort((p, q) => p.von - q.von || p.bis - q.bis) : [], sed = kreis ? kreisAlle.filter(a => a.art === "SED") : im(bezirk, "SED"), rat = kreis ? kreisAlle.filter(a => a.art === "RAT") : im(bezirk, "RAT"), land = bezirk !== "Berlin" && landZu(bezirk, kreis);
+      const bahnen = [
+        { name: "MFS: " + (kreis ? "BEZIRKSVERWALTUNG " + bezirk.toUpperCase() : "LEITUNG DER BEZIRKSVERWALTUNG"), reihen: (land ? land[2].map(l => ({ text: l[0] + " (Land), " + l[1] + "-" + l[2], stuecke: [[l[1], l[2], l[0]]], ziel: landLeiter(w, l)[1] })) : []).concat(mfs(bezirk).map(reiheMfs)) },
+        { name: "SED: 1. SEKRETÄR DER " + (kreis ? "KREISLEITUNG" : "BEZIRKSLEITUNG"), reihen: sed.map(reihe) },
+        { name: kreis ? "RAT DES KREISES: VORSITZ" : bezirk === "Berlin" ? "OBERBÜRGERMEISTER" : "RAT DES BEZIRKES: VORSITZ", reihen: rat.filter(a => a.von <= 1990).map(reihe) }].filter(z => z.reihen.length);
+      zeile(hilfe + "Namen antippen öffnet die Person." + (kreisAlle.some(a => a.zusatz) ? " Gepunktet: Die Quelle nennt nur ein Jahr." : ""), "dim");
+      if (kreis && !kreisAlle.length) zeile("Zu Partei und Rat in diesem Kreis sind noch keine Ämter erfasst.");
+      zeitbild("Zeitstrahl " + (kreis || bezirk), 1945, 1990, bahnen, faelle, 1961, jahr => [
+        "MFS: " + (jahr < 1950 ? "noch nicht gegründet" : ((land ? land[2].filter(l => l[1] <= jahr && l[2] >= jahr).map(l => nurNach(l[0]) + " (Land)") : []).concat(mfs(bezirk).filter(da(jahr)).map(l => nurNach(l.name))).join(" / ") || "nicht erfasst")),
+        "SED: " + wer(sed, jahr), "RAT: " + wer(rat, jahr)].concat(Object.keys(faelle).length ? ["ERFASSTE FÄLLE: " + (faelle[jahr] || 0).toLocaleString("de-DE")] : [], ereignisse(jahr)));
+      if (Object.keys(faelle).length) zeile("Fälle: gezählt ist, wo die Quelle Ort und Jahr nennt, darunter Urteile sowjetischer Gerichte am Gerichtsort. Eine Beteiligung der Genannten ist damit nicht belegt.", "dim");
+      const fest = l => l.filter(a => !a.zusatz), paare = [["SED und MfS", paareIm(fest(sed), mfs(bezirk))[0]], ["SED und Rat", paareIm(fest(sed), fest(rat))[0]]].filter(p => p[1]);
+      if (paare.length) { zeile(""); zeile("ERKENNTNISSE (SCHLÜSSE, KEINE BELEGE)", "dim"); paare.forEach(([was, p]) => schluss("Längste gemeinsame Zeit von " + was + ": " + p.p.name + " und " + p.l.name + ", " + p.von + " bis " + p.bis + ".", "Überschneidung der Amtszeiten.")); }
+      zeile(""); quelle("Regionalbände des Bundesarchivs (Leiter des MfS); Wikipedia, Artikel zu Bezirken, Kreisen und Personen. Amtszeiten nach Jahren, die Aufstellung ist lückenhaft.");
+      const stellen = kreis ? [] : (w.kreise[bezirk] || []).filter(k => /^KD/.test(k[0])).map(k => k[0].slice(3)).filter(k => kreisAemter(r, k).length);
+      if (stellen.length) { zeile(""); zeile("KREISE MIT ERFASSTEN ÄMTERN, A BIS Z", "dim"); wahl(abc(stellen.map(k => [k, "ZEITSTRAHL KREIS " + k]))); }
+      wieWeiter([["DIESELBEN ANGABEN ALS LISTE", kreis ? "KREIS " + kreis : "FÜHRUNG " + bezirk], ...(kreis ? [["ZEITSTRAHL DES BEZIRKES " + bezirk.toUpperCase(), "ZEITSTRAHL " + bezirk]] : []), ["VERFOLGTE MIT BEZUG ZUM ORT", "VERFOLGTE ORT " + (kreis || "BEZIRK " + bezirk)], ["ALLE BEZIRKE IM ZEITSTRAHL", "ZEITSTRAHL"]]);
+    });
+  });
 }
 
 const vermerken = (aktion, text) => aufruf("webVermerk", [sitzung, aktion, text])
@@ -2233,7 +2350,7 @@ function kreis(ort) {
     quellen();
     const eine = funde.length === 1 ? funde[0] : null, eineNr = eine ? kreisNummer(eine[0], eine[4]) : "";
     const weiter = () => funde.length && wieWeiter([...funde.filter(k => w.kreisleiter[k[0]]).map(k => kreisleiterWahl(w, k)), ...(eineNr ? [["WER HIER ARBEITETE (NAMEN)", "MITGLIEDER " + punkte(eineNr)], ["ZAHLEN ZU DIESER DIENSTSTELLE", "EINHEIT " + punkte(eineNr)]] : []),
-      ...(eine && /^KD/.test(eine[0]) ? [["WER HIER WOHNTE (ORTSPROFIL)", "ORTSPROFIL " + eine[0].slice(3)], ["ROLLE DER SED-KREISLEITUNG", "PARTEI KREISLEITUNGEN IN DEN KREISEN"], ["VERFOLGTE MIT BEZUG ZUM ORT", "VERFOLGTE ORT " + eine[0].slice(3)], ["FÜHRUNG DES BEZIRKES", "FÜHRUNG " + eine[4]]] : []), ...(eine ? dienteIn(w, eine[0]).map(b => ["HIER ZEITWEISE TÄTIG: " + b.name, "BIOGRAFIE " + b.name]) : []), ...(eineNr ? querZu(eineNr).slice(1) : [])].concat([...new Set(funde.map(k => k[4]))].map(b => ["ALLE OBJEKTE IM BEZIRK " + b.toUpperCase(), "OBJEKTE BEZIRK " + b])));
+      ...(eine && /^KD/.test(eine[0]) ? [["WER HIER WOHNTE (ORTSPROFIL)", "ORTSPROFIL " + eine[0].slice(3)], ["ROLLE DER SED-KREISLEITUNG", "PARTEI KREISLEITUNGEN IN DEN KREISEN"], ["VERFOLGTE MIT BEZUG ZUM ORT", "VERFOLGTE ORT " + eine[0].slice(3)], ["ZEITSTRAHL DES KREISES", "ZEITSTRAHL KREIS " + eine[0].slice(3)], ["FÜHRUNG DES BEZIRKES", "FÜHRUNG " + eine[4]]] : []), ...(eine ? dienteIn(w, eine[0]).map(b => ["HIER ZEITWEISE TÄTIG: " + b.name, "BIOGRAFIE " + b.name]) : []), ...(eineNr ? querZu(eineNr).slice(1) : [])].concat([...new Set(funde.map(k => k[4]))].map(b => ["ALLE OBJEKTE IM BEZIRK " + b.toUpperCase(), "OBJEKTE BEZIRK " + b])));
     if (!eine || !/^KD/.test(eine[0])) return weiter();
     server("webFuehrung", [sitzung, "KREIS " + eine[0].slice(3)], r => { if (!klappt(r)) return; kreisSpitze(r, eine[0].slice(3), w.kreisleiter[eine[0]] && kreisleiterName(w, eine)); weiter(); });
   });
@@ -3187,6 +3304,7 @@ function hilfe() {
     ["LÜCKEN", "Was in der Mitarbeiterliste fehlt: Einheiten und Leiter"],
     ["MEHRFACH", "Personen, die in mehreren Listen stehen"],
     ["FÜHRUNG <BEZIRK>", "SED, Rat und MfS an der Spitze eines Bezirkes"],
+    ["ZEITSTRAHL <ORT>", "Amtszeiten eines Bezirkes oder Kreises als Bild"],
     ["STICHTAG <JAHR>", "wer in einem Jahr was leitete und was geschah"],
     ["VERFOLGTE ORT <ORT>", "Verfolgte mit Bezug zu einem Ort"],
     ["VERFOLGTE TAG <DATUM>", "Urteile und Hinrichtungen eines Tages"],
@@ -3234,6 +3352,7 @@ const befehle = [
   [/^(?:mehrfach|in mehreren listen)(?:\s+(.+))?$/i, m => mehrfach(m[1])],
   [/^(?:verfolgte|opfer)\s+ort\s+(.+)$/i, m => verfolgteOrt(m[1])],
   [/^(?:verfolgte|opfer)\s+tag\s+(\d\d\.\d\d\.\d{4})$/i, m => verfolgteTag(m[1])],
+  [/^zeitstrahl(?:\s+(.+))?$/i, m => zeitstrahl(m[1])],
   [/^stichtag(?:\s+(.+))?$/i, m => stichtag(m[1])],
   [/^(?:führung|fuehrung)(?:\s+(.+))?$/i, m => fuehrung(m[1])],
   [/^(?:verfolgte|opfer)(?:\s+(.+))?$/i, m => verfolgte(m[1])],
@@ -3352,7 +3471,7 @@ $("mehr").onclick = blaettern;
 addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet && seiten.length) zurueck(); });
 
 // Bei Tippfehlern im ersten Wort nachfragen (vertauschte, fehlende, falsche Buchstaben).
-const WOERTER = ["organisation", "verfolgte", "staat", "führung", "stichtag", "anzahl", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
+const WOERTER = ["organisation", "verfolgte", "staat", "führung", "stichtag", "zeitstrahl", "anzahl", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
   "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "fälle", "objekte", "bunker", "ferienheime", "grenzschleusen", "danach", "partei", "liste", "lücken", "mediathek", "sed", "kreisleitung", "haft", "gefängnisse", "haftanstalten", "akteneinsicht",
   "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "mehrfach", "dienstgrade", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
@@ -3501,7 +3620,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 01.01.27, 19:39", "dim");
+  zeile("STAND 01.01.27, 20:11", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); }, () => {});
 }
 
