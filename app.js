@@ -99,7 +99,7 @@ function menue() {
   const w = [["PERSONEN", [["PERSON SUCHEN", "PERSON SUCHEN"], ["VERFOLGTE UND OPFER", "VERFOLGTE"], ["VERFAHREN GEGEN GRUPPEN", "VERFAHREN"], ["PARTEI UND STAAT", "STAAT"], ["MERKLISTE", "MERKLISTE"], ["ALLE NOTIZEN", "NOTIZEN"]]],
     ["RECHERCHE", [["BEZIEHUNGSNETZ EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; netz(); }], ["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN MEHREREN LISTEN?", "MEHRFACH"], ["ORTSPROFIL", "ORTSPROFIL"], ["AUFFÄLLIGE EINTRÄGE", "AUFFÄLLIG"], ["VERKNÜPFUNGEN ZWISCHEN PERSONEN", "VERKNÜPFUNGEN"], ["RECHERCHE-MAPPEN", "MAPPEN"], ["UNBESTÄTIGTE FUNDE", "FUNDE"], ["QUELLEN", "QUELLEN"]]],
     ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["GESCHICHTE DER EINHEITEN", "GESCHICHTE ALLE"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["PROFIL: EINHEITEN IM VERGLEICH", "PROFIL"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"], ["ANZAHL PERSONEN", "ANZAHL PERSONEN"], ["HERKUNFT DER MITARBEITERLISTE", "LISTE"], ["WER IN DER LISTE FEHLT", "LÜCKEN"]]],
-    ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["WAS DANACH GESCHAH", "DANACH"], ["DIE SED UND DAS MFS", "PARTEI"], ["DIE ERSTEN LEITER 1950 BIS 1951", "ANFANGSJAHRE"], ["DAS MFS IM AUSLAND", "AUSLAND"], ["DAS MFS IN BERICHTEN DER CIA", "CIA"], ["KARTE DER BEZIRKE UND KREISE", "KARTE"], ["FÜHRUNG DER BEZIRKE", "FÜHRUNG"], ["ZEITSTRAHL DER AMTSZEITEN", "ZEITSTRAHL"], ["JUSTIZ: GERICHTE UND STAATSANWÄLTE", "JUSTIZ"], ["STICHTAG: EIN JAHR IM QUERSCHNITT", "STICHTAG"], ["CHRONIK DES MFS", "CHRONIK"], ["BEFEHLE UND WEISUNGEN 1950 BIS 1971", "WEISUNGEN"], ["MEDIATHEK: FILME, FOTOS, DOKUMENTE", "MEDIATHEK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["OBJEKTE: ANSCHRIFTEN UND LEITER", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"]]],
+    ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["WAS DANACH GESCHAH", "DANACH"], ["DIE SED UND DAS MFS", "PARTEI"], ["DIE ERSTEN LEITER 1950 BIS 1951", "ANFANGSJAHRE"], ["DAS MFS IM AUSLAND", "AUSLAND"], ["DAS MFS IN BERICHTEN DER CIA", "CIA"], ["DAS MFS IN AKTEN DES WESTENS", "WESTAKTEN"], ["KARTE DER BEZIRKE UND KREISE", "KARTE"], ["FÜHRUNG DER BEZIRKE", "FÜHRUNG"], ["ZEITSTRAHL DER AMTSZEITEN", "ZEITSTRAHL"], ["JUSTIZ: GERICHTE UND STAATSANWÄLTE", "JUSTIZ"], ["STICHTAG: EIN JAHR IM QUERSCHNITT", "STICHTAG"], ["CHRONIK DES MFS", "CHRONIK"], ["BEFEHLE UND WEISUNGEN 1950 BIS 1971", "WEISUNGEN"], ["MEDIATHEK: FILME, FOTOS, DOKUMENTE", "MEDIATHEK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["OBJEKTE: ANSCHRIFTEN UND LEITER", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"]]],
     ["BEDIENUNG", [["ALLE BEFEHLE", "HILFE"]]]];
   w.forEach(([kopfzeile, liste]) => { zeile(""); zeile(kopfzeile, "dim"); wahl(liste); });
   zeile("");
@@ -1367,6 +1367,9 @@ const abteilung = nr => (nr.length !== 6 ? "" : SCHLUESSEL[nr] ? SCHLUESSEL[nr].
 const LEBEN_ZU = {"9902":["Günther Kratsch"],"9909":["Rolf Fister","Walter Heinitz"],"9914":["Siegfried Rataizick"],"9940":["Günter Möller"],"9953":["Werner Irmler"],"999911":["Hans Carlsohn"],"17":["Willi Opitz"],"9818":["Alfred Kleine"],"9820":["Paul Kienberg"],"9701":["Karl Kleinjung"],"9706":["Heinz Fiedler"],"9708":["Karli Coburger"],"9722":["Harry Dahl"],"9729":["Gerhard Niebling"],"9403":["Horst Männchen"],"9615":["Markus Wolf","Werner Großmann","Horst Jänicke","Heinz Geyer","Hans Fruck"],"9827":["Alexander Schalck-Golodkowski"],"01":["Rudolf Mittag","Alfred Kraus"],"02":["Werner Korth"],"03":["Peter Koch","Gustav Szinda"],"04":["Helmut Schickart","Siegfried Leibholz","Rudi Mittig"],"05":["Heinz Engelhardt","Herbert Stöß","Gerhard Neiber"],"06":["Horst Fitzner"],"07":["Wilfried Müller"],"08":["Heinz Schmidt"],"10":["Dieter Dangrieß","Dieter Lehmann"],"14":["Siegfried Gehlert"],"09":["Josef Schwarz","Martin Weikert"],"11":["Gerhard Lange"],"12":["Horst Böhm","Rolf Markert"],"13":["Manfred Hummitzsch"],"15":["Siegfried Hähnel","Wolfgang Schwanitz","Erich Wichert"]};
 /* Vorgänge aus FAELLE, die zu einer Diensteinheit gehören. Knöpfe in beide Richtungen. */
 const FALL_ZU = {"9951":["Postkontrolle"],"9926":["Telefonüberwachung"],"9827":["Kommerzielle Koordinierung","Waffenhandel über Johannisthal"],"9615":["Rosenholz-Dateien","Aktion Vulkan","RJaN","Einsätze in Afrika","Jeffrey Carney","Theresa Squillacote und Kurt Stand","Alfred Zehe"],"9403":["Jeffrey Carney","James Hall"],"9729":["Bekämpfung der Fluchthilfe","Häftlingsfreikauf"],"9818":["Tschernobyl","Kernkraftwerk Greifswald"],"010050":["Kernkraftwerk Greifswald","Manfred Haferburg"],"9909":["NS-Archiv des MfS","Agenten mit spezieller Auftragsstruktur"],"9910":["Einsätze in Afrika"],"9820":["Umwelt-Bibliothek"],"9708":["Robert Havemann"],"1009":["Matthias Domaschk"],"1014":["Matthias Domaschk"],"9464":["Waffenhandel über Johannisthal"]};
+/* Findbücher des Westens (WESTAKTEN) zu Bezirken und Diensteinheiten: Suchworte für die Knöpfe. */
+const WEST_BEZIRKE = ["Erfurt", "Gera", "Halle", "Magdeburg", "Rostock", "Suhl"];
+const WEST_ZU = { "9615": "HV A", "9902": "Hauptabteilung II", "9706": "Hauptabteilung VI", "9827": "Kommerzielle Koordinierung" };
 const LINIE = {"02":"9902","03":"9403","06":"9706","07":"9707","08":"9708","09":"9909","11":"9411","12":"9912","14":"9914","15":"9615","18":"9818","19":"9819","20":"9820","22":"9722","26":"9926","29":"9729","30":"9430","40":"9940","43":"9943","51":"9951","53":"9953","54":"9854","55":"9955","64":"9464","65":"9465","77":"9977","78":"9978","80":"9880"};
 const bezirkZu = nr => (/^(0[1-9]|1[0-5])/.test(nr) ? einheitName(nr.slice(0, 2)).slice(3) : "");
 /** Nächste Schritte zu einer Einheit: Kreisdienststelle oder Bezirk, Fachgebiet in Berlin, Lebensläufe der Leiter. */
@@ -1379,7 +1382,9 @@ function querZu(nr) {
     ...(bezirk && (nr.length === 2 || nr.slice(2, 4) === "14") ? [["HAFTANSTALT IM BEZIRK " + bezirk.toUpperCase(), "HAFT " + bezirk]] : nr.startsWith("9914") ? [["HAFTANSTALTEN DES MFS", "HAFT"]] : []),
     ...unterZu(nr),
     ...leiter.map(n => ["LEITUNG " + (bezirk ? "DES BEZIRKS" : "DER EINHEIT") + ": " + n, "BIOGRAFIE " + n]),
-    ...[].concat(...Object.keys(FALL_ZU).filter(k => nr.startsWith(k)).map(k => FALL_ZU[k])).map(n => ["VORGANG: " + n, "FÄLLE " + n])];
+    ...[].concat(...Object.keys(FALL_ZU).filter(k => nr.startsWith(k)).map(k => FALL_ZU[k])).map(n => ["VORGANG: " + n, "FÄLLE " + n]),
+    ...(nr.length === 2 && WEST_BEZIRKE.includes(bezirk) ? [["AKTEN DES WESTENS ZUM BEZIRK " + bezirk.toUpperCase(), "WESTAKTEN " + bezirk]] : []),
+    ...Object.keys(WEST_ZU).filter(k => nr === k || nr === k + "00").map(k => ["AKTEN DES WESTENS: " + WEST_ZU[k], "WESTAKTEN " + WEST_ZU[k]])];
 }
 /** Schlüsselnummer einer Kreisdienststelle; leer, wenn sie fehlt oder nicht eindeutig ist. */
 /* Dienststellen, die im Schlüssel anders heißen als in der Liste der Kreise. */
@@ -2902,6 +2907,49 @@ function kapitel(wort, befehl, feld, titel, danach) {
     wieWeiter([...g[2], ...leben.map(n => ["LEBENSLAUF: " + n, "BIOGRAFIE " + n]), ...(naechste ? [["NÄCHSTER ABSCHNITT: " + naechste[0], befehl + " " + naechste[0]]] : []), ["ÜBERSICHT", befehl], ["DRUCKEN", "DRUCKEN"]]);
   });
 }
+/* ---------- Das MfS in Akten westlicher Stellen: nur Titel aus Findbüchern ---------- */
+const WEST_STELLEN = { N: ["Bundesnachrichtendienst: Ausarbeitungen", "BND"], F: ["Bundesnachrichtendienst: Vorgänge mit Decknamen", "BND"], V: ["Bundesamt für Verfassungsschutz", "Verfassungsschutz"], J: ["Ausschuss Freiheitlicher Juristen", "Juristenausschuss"], G: ["Gesamtdeutsches Ministerium und Institut", "Gesamtdeutsches Ministerium"] };
+function westakten(wort) {
+  const frage = String(wort || "").trim(), q = glatt(frage), stelle = (frage.toUpperCase().match(/^STELLE ([A-Z])$/) || [])[1];
+  mitWissen("", "", w => {
+    if (q && w.west.gruppen.some(g => glatt(g[0]) === q)) return kapitel(frage, "WESTAKTEN", "west", "DAS MFS IN AKTEN DES WESTENS");
+    vermerken("WESTAKTEN", frage);
+    linie();
+    const alle = w.west.akten.split("\n").map(z => { const [jahr, art, akte, titel] = z.split("|"); return { jahr, art, akte, titel, von: Number(jahr.slice(0, 4)), bis: Number(jahr.slice(-4)) }; });
+    const hinweis = () => { zeile(""); zeile("Erfasst sind nur Titel, nicht der Inhalt. Namen von Agenten und Quellen sind weggelassen. Was westliche Stellen über das MfS festhielten, ist deren Kenntnisstand und kein Beleg.", "dim"); quelle("Findbücher des Bundesarchivs: B 137, B 206, B 209, B 285 und B 443."); };
+    if (!q) {
+      const arbeiten = alle.filter(a => a.art === "N"), datiert = arbeiten.filter(a => a.von && a.von === a.bis), jahre = {};
+      datiert.forEach(a => { jahre[a.von] = (jahre[a.von] || 0) + 1; });
+      zeile("DAS MFS IN AKTEN DES WESTENS  -  " + alle.length, "invers");
+      absaetze(blatt([w.west.vorspann]), [w.west.vorspann]);
+      zeile("KAPITEL", "dim"); wahl(w.west.gruppen.map(g => [g[0], "WESTAKTEN " + g[0]]));
+      zeitbild("Ausarbeitungen des BND je Jahr", 1950, 1991, [{ name: "STELLEN, VON DER ERSTEN BIS ZUR LETZTEN AKTE", reihen: Object.keys(WEST_STELLEN).map(k => { const d = alle.filter(a => a.art === k && a.von); return { text: WEST_STELLEN[k][0], stuecke: [[Math.min(...d.map(a => a.von)), Math.max(...d.map(a => a.bis))]], ziel: "WESTAKTEN STELLE " + k }; }) }], jahre, 1979,
+        jahr => ["AUSARBEITUNGEN DES BND: " + (jahre[jahr] || "KEINE VERZEICHNET")], "AUSARBEITUNGEN", "WESTAKTEN");
+      zeile(""); zeile("NACH STELLE", "dim"); wahl(Object.keys(WEST_STELLEN).map(k => [WEST_STELLEN[k][0] + " (" + alle.filter(a => a.art === k).length + ")", "WESTAKTEN STELLE " + k]));
+      zeile(""); zeile("NACH BEZIRK, A BIS Z", "dim"); wahl(WEST_BEZIRKE.map(b => [b + " (" + westFinden(alle, b).length + ")", "WESTAKTEN " + b]));
+      zeile(""); zeile("ERKENNTNISSE (SCHLÜSSE, KEINE BELEGE)", "dim");
+      const zahl = (von, bis) => datiert.filter(a => a.von >= von && a.von <= bis).length, hva = (von, bis) => datiert.filter(a => a.von >= von && a.von <= bis && /HV A|Hauptverwaltung Aufklärung/.test(a.titel)).length;
+      schluss(zahl(1979, 1980) + " von " + datiert.length + " datierten Ausarbeitungen des BND stammen aus den Jahren 1979 und 1980, aus den fünf Jahren davor nur " + zahl(1974, 1978) + ". Am 18. Januar 1979 war Oberleutnant Werner Stiller übergetreten.", "Zählung der Titel nach Jahr. Das Findbuch nennt Stiller bei diesen Akten nicht.");
+      schluss(hva(1979, 1980) + " dieser " + zahl(1979, 1980) + " Arbeiten nennen im Titel die HV A, Stillers Diensteinheit. In allen Jahren davor waren es zusammen " + hva(1950, 1978) + ".", "Vergleich der Titel nach Diensteinheit und Jahr.");
+      hinweis(); zeile("SUCHE:  WESTAKTEN <WORT>,  Z. B. WESTAKTEN FUNK", "dim");
+      return wieWeiter([["LEBENSLAUF: Werner Stiller", "BIOGRAFIE Werner Stiller"], ["DAS MFS IN BERICHTEN DER CIA", "CIA"], ["BEKANNTE FÄLLE", "FÄLLE"]]);
+    }
+    const jahr = /^\d{4}$/.test(frage) ? Number(frage) : 0, liste = jahr ? alle.filter(a => a.von && a.von <= jahr && a.bis >= jahr) : stelle ? alle.filter(a => a.art === stelle) : westFinden(alle, frage);
+    zeile("AKTEN DES WESTENS: " + (WEST_STELLEN[stelle] ? WEST_STELLEN[stelle][0] : frage).toUpperCase() + "  -  " + liste.length, "invers");
+    if (!liste.length) { zeile("KEIN TITEL GEFUNDEN."); return wieWeiter([["AKTEN DES WESTENS: ÜBERSICHT", "WESTAKTEN"]]); }
+    sortiert("JAHR, AKTEN OHNE JAHR AM ENDE");
+    liste.forEach(a => {
+      const d = zeile((a.jahr || "ohne Jahr").padEnd(9) + "  " + a.titel + " (" + (stelle ? "" : WEST_STELLEN[a.art][1] + ", ") + a.akte + ")");
+      d.style.paddingLeft = "11ch"; d.style.textIndent = "-11ch";
+    });
+    hinweis();
+    const bezirk = WEST_BEZIRKE.find(b => glatt(b) === q), nr = bezirk && (EINTRAEGE.find(e => e[1] === "BV" && e[2] === bezirk) || [])[0];
+    wieWeiter([...(nr ? [["BEZIRKSVERWALTUNG " + bezirk.toUpperCase(), "ORGANISATION " + nr], ["FÜHRUNG DES BEZIRKS", "FÜHRUNG " + bezirk]] : []),
+      ...(jahr >= 1950 && jahr <= 1989 ? [["CHRONIK " + jahr, "CHRONIK " + jahr], ["WER LEITETE WAS IM JAHR " + jahr + "?", "STICHTAG " + jahr]] : []), ["AKTEN DES WESTENS: ÜBERSICHT", "WESTAKTEN"], ["DRUCKEN", "DRUCKEN"]]);
+  });
+}
+/** Titel, in denen alle Wörter vorkommen (Wortanfang); Bezirke nur als ganzes Wort, sonst fände Gera auch Geräte. */
+const westFinden = (alle, frage) => { const q = glatt(frage), worte = q.split(" ").filter(Boolean); if (WEST_BEZIRKE.some(b => glatt(b) === q)) return alle.filter(a => glatt(a.titel).split(" ").includes(q)); return worte.length ? alle.filter(a => enthaelt(a.titel, glatt(frage)) || (worte.length > 1 && worte.every(x => x.length > 2 && enthaelt(a.titel, x)))) : []; };
 /* ---------- Die ersten Leiter 1950 bis 1951 nach der Liste der CIA ---------- */
 const ERSTE_LAENDER = [["M", "Ministerium"], ["E", "Verwaltung Berlin"], ["B", "Brandenburg"], ["K", "Mecklenburg"], ["S", "Sachsen"], ["A", "Sachsen-Anhalt"], ["T", "Thüringen"]];
 const ersteLeiter = w => w.anfang.split("\n").map(z => { const [land, ort, nach, vor, grad, zeit, hinweis] = z.split("|"); return { land, amt: ort[0] === "*", ort: ort.replace("*", ""), nach, vor, name: (vor + " " + nach).trim(), grad, zeit, hinweis }; });
@@ -3975,6 +4023,7 @@ function hilfe() {
     ["DANACH", "Was danach geschah: der weitere Lebensweg der Führung"],
     ["MEDIATHEK <WORT>", "Dokumente, Fotos, Filme und Tonaufnahmen beim Bundesarchiv suchen"],
     ["ANFANGSJAHRE <ORT|NAME>", "Die ersten Leiter in Ländern und Kreisen, 1950 bis 1951"],
+    ["WESTAKTEN <JAHR|WORT>", "Das MfS in Akten von BND und anderen"],
     ["AUSLAND <LAND>", "Das MfS im Ausland, z. B. AUSLAND POLEN"],
     ["CIA", "Das MfS in freigegebenen Berichten der CIA"],
     ["PARTEI", "Die SED und das MfS: Kreisleitung im Ministerium, Kreisleitungen in den Kreisen, Parteisekretäre (auch: SED)"],
@@ -4086,6 +4135,7 @@ const befehle = [
   [/^(?:anfangsjahre?|erste leiter|anfang)(?:\s+(.+))?$/i, m => anfangsjahre(m[1])],
   [/^cia(?:\s+(.+))?$/i, m => cia(m[1])],
   [/^ausland(?:\s+(.+))?$/i, m => ausland(m[1])],
+  [/^westakten?(?:\s+(.+))?$/i, m => westakten(m[1])],
   [/^(?:partei|sed|sed-kreisleitung(?:en)?|kreisleitung(?:en)?)(?:\s+(.+))?$/i, m => partei(m[1])],
   [/^mediathek(?:\s+(.+))?$/i, m => mediathek(m[1])],
   [/^akteneinsicht$/i, akteneinsicht],
@@ -4141,7 +4191,7 @@ addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet 
 // Bei Tippfehlern im ersten Wort nachfragen (vertauschte, fehlende, falsche Buchstaben).
 const WOERTER = ["organisation", "verfolgte", "staat", "führung", "stichtag", "zeitstrahl", "kommandeure", "justiz", "weisungen", "karte", "netz", "verfahren", "profil", "anzahl", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
-  "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "fälle", "objekte", "bunker", "ferienheime", "grenzschleusen", "danach", "partei", "anfangsjahre", "ausland", "liste", "lücken", "mediathek", "sed", "kreisleitung", "haft", "gefängnisse", "haftanstalten", "akteneinsicht",
+  "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "fälle", "objekte", "bunker", "ferienheime", "grenzschleusen", "danach", "partei", "anfangsjahre", "ausland", "westakten", "liste", "lücken", "mediathek", "sed", "kreisleitung", "haft", "gefängnisse", "haftanstalten", "akteneinsicht",
   "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "mehrfach", "dienstgrade", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
   "merkmale", "namensliste", "abgleich", "umfeld", "ortsprofil", "auffällig", "verknüpfungen", "archive", "laufbahn", "geschichte", "quellen", "lebensdaten", "funde", "sterbedaten", "mappe", "mappen", "ablegen"];
 function abstand(a, b) {
@@ -4289,7 +4339,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 02.01.27, 11:40", "dim");
+  zeile("STAND 02.01.27, 11:53", "dim");
   aufruf("webStatus", [schluessel()]).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); else if (r.geraete && !sitzung && !geraet()) geraetHinweis(r.anfrage); }, () => {});
 }
 
