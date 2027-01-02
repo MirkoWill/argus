@@ -99,7 +99,7 @@ function menue() {
   const w = [["PERSONEN", [["PERSON SUCHEN", "PERSON SUCHEN"], ["VERFOLGTE UND OPFER", "VERFOLGTE"], ["VERFAHREN GEGEN GRUPPEN", "VERFAHREN"], ["PARTEI UND STAAT", "STAAT"], ["MERKLISTE", "MERKLISTE"], ["ALLE NOTIZEN", "NOTIZEN"]]],
     ["RECHERCHE", [["BEZIEHUNGSNETZ EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; netz(); }], ["UMFELD EINER PERSON", () => { neueSeite(); treffer = []; letzte = 0; umfeld(); }], ["SUCHE OHNE NAMEN", "MERKMALE"], ["NAMENSLISTE PRÜFEN", "NAMENSLISTE"], ["WER STEHT IN MEHREREN LISTEN?", "MEHRFACH"], ["ORTSPROFIL", "ORTSPROFIL"], ["AUFFÄLLIGE EINTRÄGE", "AUFFÄLLIG"], ["VERKNÜPFUNGEN ZWISCHEN PERSONEN", "VERKNÜPFUNGEN"], ["RECHERCHE-MAPPEN", "MAPPEN"], ["UNBESTÄTIGTE FUNDE", "FUNDE"], ["QUELLEN", "QUELLEN"]]],
     ["DIENSTSTELLEN", [["AUFBAU DES MFS", "ORGANISATION"], ["GESCHICHTE DER EINHEITEN", "GESCHICHTE ALLE"], ["EINHEITEN ALS GRAFIK", "EINHEITEN"], ["PROFIL: EINHEITEN IM VERGLEICH", "PROFIL"], ["KREISE UND BEZIRKE", "KREIS"], ["STATISTIK", "STATISTIK"], ["ANZAHL PERSONEN", "ANZAHL PERSONEN"], ["HERKUNFT DER MITARBEITERLISTE", "LISTE"], ["WER IN DER LISTE FEHLT", "LÜCKEN"]]],
-    ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["DIE AUFLÖSUNG 1989 UND 1990", "AUFLÖSUNG"], ["WAS DANACH GESCHAH", "DANACH"], ["DIE SED UND DAS MFS", "PARTEI"], ["BESCHLÜSSE DER SED UND DER REGIERUNG", "BESCHLÜSSE"], ["DIE ERSTEN LEITER 1950 BIS 1951", "ANFANGSJAHRE"], ["DAS MFS IM AUSLAND", "AUSLAND"], ["DAS MFS IN BERICHTEN DER CIA", "CIA"], ["DAS MFS IN AKTEN DES WESTENS", "WESTAKTEN"], ["KARTE DER BEZIRKE UND KREISE", "KARTE"], ["FÜHRUNG DER BEZIRKE", "FÜHRUNG"], ["ZEITSTRAHL DER AMTSZEITEN", "ZEITSTRAHL"], ["JUSTIZ: GERICHTE UND STAATSANWÄLTE", "JUSTIZ"], ["STICHTAG: EIN JAHR IM QUERSCHNITT", "STICHTAG"], ["CHRONIK DES MFS", "CHRONIK"], ["BEFEHLE UND WEISUNGEN 1950 BIS 1971", "WEISUNGEN"], ["MEDIATHEK: FILME, FOTOS, DOKUMENTE", "MEDIATHEK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["OBJEKTE: ANSCHRIFTEN UND LEITER", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"]]],
+    ["NACHSCHLAGEN", [["LEXIKON DER BEGRIFFE", "LEXIKON"], ["LEBENSLÄUFE DER FÜHRUNG", "BIOGRAFIE"], ["DIE AUFLÖSUNG 1989 UND 1990", "AUFLÖSUNG"], ["WAS DANACH GESCHAH", "DANACH"], ["DIE SED UND DAS MFS", "PARTEI"], ["BESCHLÜSSE DER SED UND DER REGIERUNG", "BESCHLÜSSE"], ["DIE ERSTEN LEITER 1950 BIS 1951", "ANFANGSJAHRE"], ["DAS MFS IM AUSLAND", "AUSLAND"], ["DAS MFS IN BERICHTEN DER CIA", "CIA"], ["DAS MFS IN AKTEN DES WESTENS", "WESTAKTEN"], ["KARTE DER BEZIRKE UND KREISE", "KARTE"], ["FÜHRUNG DER BEZIRKE", "FÜHRUNG"], ["ZEITSTRAHL DER AMTSZEITEN", "ZEITSTRAHL"], ["DIE VOLKSKAMMER UND IHRE MITGLIEDER", "VOLKSKAMMER"], ["JUSTIZ: GERICHTE UND STAATSANWÄLTE", "JUSTIZ"], ["STICHTAG: EIN JAHR IM QUERSCHNITT", "STICHTAG"], ["CHRONIK DES MFS", "CHRONIK"], ["BEFEHLE UND WEISUNGEN 1950 BIS 1971", "WEISUNGEN"], ["MEDIATHEK: FILME, FOTOS, DOKUMENTE", "MEDIATHEK"], ["BEKANNTE FÄLLE", "FÄLLE"], ["HAFTANSTALTEN DES MFS", "HAFT"], ["OBJEKTE: ANSCHRIFTEN UND LEITER", "OBJEKTE"], ["DIENSTGRADE", "DIENSTGRADE"], ["AKTENEINSICHT BEANTRAGEN", "AKTENEINSICHT"]]],
     ["BEDIENUNG", [["ALLE BEFEHLE", "HILFE"]]]];
   w.forEach(([kopfzeile, liste]) => { zeile(""); zeile(kopfzeile, "dim"); wahl(liste); });
   zeile("");
@@ -689,7 +689,7 @@ function weitereZeigen(name, r, w) {
 }
 /** Blatt Verfolgte oder Partei und Staat: ohne Wort die Übersicht, sonst alle dieser Gruppe oder dieses Namens; lange Gruppen laden nach. */
 const verfolgte = wort => personenblatt(wort, "VERFOLGTE", "VERFOLGTE UND OPFER", "VERFOLGTE", "Aus veröffentlichten Listen. Die Aufstellung ist nicht vollständig.", [["VERFAHREN GEGEN GRUPPEN", "VERFAHREN"], ["BEKANNTE FÄLLE", "FÄLLE"]]);
-const staat = wort => personenblatt(wort, "STAAT", "PARTEI UND STAAT", "STAAT", "Mitglieder der Parteien, Abgeordnete, Amtsträger und Opposition der DDR nach Wikidata, Wikipedia und Findbüchern des Bundesarchivs. Nicht vollständig. Ein Eintrag belegt keine Verbindung zum Ministerium für Staatssicherheit, sofern dieses nicht selbst genannt ist.", [["FÜHRUNG DER BEZIRKE", "FÜHRUNG"], ["KOMMANDEURE DER GRENZTRUPPEN UND DER VOLKSARMEE", "KOMMANDEURE"], ["DIE SED UND DAS MFS", "PARTEI"], ["WER STEHT IN MEHREREN LISTEN?", "MEHRFACH"]]);
+const staat = wort => personenblatt(wort, "STAAT", "PARTEI UND STAAT", "STAAT", "Mitglieder der Parteien, Abgeordnete, Amtsträger und Opposition der DDR nach Wikidata, Wikipedia und Findbüchern des Bundesarchivs. Nicht vollständig. Ein Eintrag belegt keine Verbindung zum Ministerium für Staatssicherheit, sofern dieses nicht selbst genannt ist.", [["VOLKSKAMMER: WAHLPERIODEN UND FRAKTIONEN", "VOLKSKAMMER"], ["FÜHRUNG DER BEZIRKE", "FÜHRUNG"], ["KOMMANDEURE DER GRENZTRUPPEN UND DER VOLKSARMEE", "KOMMANDEURE"], ["DIE SED UND DAS MFS", "PARTEI"], ["WER STEHT IN MEHREREN LISTEN?", "MEHRFACH"]]);
 function personenblatt(wort, art, titel, ruf, hinweis, weiter) {
   const hole = ab => [sitzung, wort || "", { ab: ab }, art];
   server("webWeitere", hole(0), r => {
@@ -793,6 +793,48 @@ function justiz(text) {
     });
     ende(); wieWeiter([["FÜHRUNG DER BEZIRKE", "FÜHRUNG"], ["VERFAHREN: WER STAND GEMEINSAM VOR GERICHT?", "VERFAHREN"]]);
   });
+}
+/* VOLKSKAMMER: Mitglieder nach Wahlperiode, Fraktion und Merkmal. Die Zahlen rechnet der Rechner aus dem Blatt Partei und Staat. */
+const KAMMER_JAHRE = ["1949 bis 1950", "1950 bis 1954", "1954 bis 1958", "1958 bis 1963", "1963 bis 1967", "1967 bis 1971", "1971 bis 1976", "1976 bis 1981", "1981 bis 1986", "1986 bis 1990", "1990"];
+const KAMMER_ARTEN = { MFS: ["AUCH IN DER MITARBEITERLISTE", "Name und Geburtsdatum stehen ebenso in der Mitarbeiterliste des MfS."], DIENST: ["DIENST BEI POLIZEI, ARMEE ODER MFS LAUT HANDBUCH", "Die Angabe stammt aus dem amtlichen Lebenslauf im Handbuch der Volkskammer. Wehrdienst ist mitgezählt."], LANGE: ["SIEBEN UND MEHR WAHLPERIODEN", "Die Provisorische Volkskammer zählt als eine Wahlperiode."], WECHSEL: ["IN MEHREREN FRAKTIONEN", "Ein Wechsel der Fraktion bedeutet nicht immer einen Wechsel der Partei: Massenorganisationen stellten eigene Fraktionen, ihre Abgeordneten gehörten oft zugleich der SED an."], "FREIE WAHL": ["VOR UND NACH DER WAHL VOM 18.03.1990", "Mitglieder der 10. Wahlperiode, die der Volkskammer schon früher angehörten."], "LÄNDERKAMMER": ["DIE LÄNDERKAMMER", "Zweite Kammer neben der Volkskammer, 1949 bis 1958. Ihre Mitglieder wählten zuerst die Landtage, nach Auflösung der Länder die Bezirkstage."] };
+const KAMMER_HINWEIS = "Eine Mitgliedschaft belegt keine Verbindung zum MfS.";
+const kammerName = n => (n ? n + ". WAHLPERIODE" : "PROVISORISCHE VOLKSKAMMER") + " (" + KAMMER_JAHRE[n].toUpperCase() + ")";
+const kammerWort = n => "VOLKSKAMMER " + (n || "PROVISORISCH");
+const kammerAnteil = (a, b) => (b ? (100 * a / b).toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " %" : "-");
+function volkskammer(text) {
+  const t = (text || "").trim(), hole = ab => [sitzung, t, { ab: ab }, "VOLKSKAMMER"];
+  server("webWeitere", hole(0), r => {
+    if (!klappt(r)) return;
+    linie();
+    const ende = () => { zeile(""); zeile(KAMMER_HINWEIS, "dim"); quelle("Handbücher der Volkskammer, 2. bis 9. Wahlperiode; Wikipedia, Mitgliederlisten; Bundesarchiv, DA 1."); };
+    if (!t) {
+      zeile("DIE VOLKSKAMMER UND IHRE MITGLIEDER  -  " + r.gesamt.toLocaleString("de-DE"), "invers");
+      if (!r.gesamt) { zeile("NOCH KEINE MITGLIEDER ERFASST."); return wieWeiter([["PARTEI UND STAAT", "STAAT"]]); }
+      zeile("Parlament der DDR. Bis 1989 entschied die Einheitsliste der Nationalen Front über die Sitze, erst am 18. März 1990 wurde frei gewählt. Gezählt sind auch Nachrücker.", "dim");
+      zeile(""); zeile("NACH WAHLPERIODE", "dim"); wahl(r.perioden.map((n, i) => [kammerName(i) + ": " + n, kammerWort(i)]));
+      zeile(""); zeile("NACH MERKMAL", "dim"); wahl(r.arten.concat(r.laender ? [["LÄNDERKAMMER", r.laender]] : []).map(a => [KAMMER_ARTEN[a[0]][0] + ": " + a[1], "VOLKSKAMMER " + a[0]]));
+      zeile(""); zeile("NACH FRAKTION, A BIS Z", "dim"); wahl(r.fraktionen.map(f => [f[0] + ": " + f[1], "VOLKSKAMMER " + f[0].toUpperCase()]));
+      const zahl = k => (r.arten.find(a => a[0] === k) || [0, 0])[1];
+      zeile(""); zeile("ERKENNTNISSE (SCHLÜSSE, KEINE BELEGE)", "dim");
+      schluss(zahl("MFS") + " von " + r.mitTag.toLocaleString("de-DE") + " Mitgliedern mit vollem Geburtsdatum stehen auch in der Mitarbeiterliste des MfS (" + kammerAnteil(zahl("MFS"), r.mitTag) + ").", "Abgleich über Name und Geburtsdatum. Bei " + (r.gesamt - r.mitTag).toLocaleString("de-DE") + " Mitgliedern fehlt das volle Geburtsdatum, sie sind nicht verglichen.");
+      if (r.perioden[10]) schluss("Von " + r.perioden[10] + " Mitgliedern der 10. Wahlperiode gehörten " + zahl("FREIE WAHL") + " der Volkskammer schon vorher an (" + kammerAnteil(zahl("FREIE WAHL"), r.perioden[10]) + ")." + (zahl("FREIE WAHL") * 10 < r.perioden[10] ? " Die freie Wahl ersetzte das Parlament fast vollständig." : ""), "Wahlperioden laut Mitgliederlisten.");
+      zeile(""); zeile("SUCHE:  VOLKSKAMMER <NAME>  ODER  VOLKSKAMMER 5 CDU", "dim");
+      ende(); return wieWeiter([["FÜHRUNG DER BEZIRKE", "FÜHRUNG"], ["DIE SED UND DAS MFS", "PARTEI"], ["WER STEHT IN MEHREREN LISTEN?", "MEHRFACH"]]);
+    }
+    const art = KAMMER_ARTEN[t.toUpperCase()], i = r.periode;
+    zeile("VOLKSKAMMER: " + (art ? art[0] : [i >= 0 && i <= 10 ? kammerName(i) : "", r.fraktion ? "FRAKTION " + r.fraktion : ""].filter(Boolean).join(", ") || t.toUpperCase()) + "  -  " + r.gesamt.toLocaleString("de-DE"), "invers");
+    if (art) zeile(art[1], "dim");
+    const mit = a => { a.gruppen.forEach(g => g.forEach(s => { s.zusatz = kammerZusatz(s[6], t.toUpperCase()); })); return a; };
+    if (r.gesamt) personenZeigen(mit(r), [], ab => aufruf("webWeitere", hole(ab)).then(a => (a.ok ? mit(a) : a)), t.toUpperCase() === "LANGE" ? "ZAHL DER WAHLPERIODEN, MEISTE ZUERST" : "");
+    else zeile("KEIN EINTRAG.");
+    ende();
+    wieWeiter([...(i > 0 && i <= 10 ? [["WAHLPERIODE DAVOR", kammerWort(i - 1)]] : []), ...(i >= 0 && i < 10 ? [["WAHLPERIODE DANACH", kammerWort(i + 1)]] : []), ["VOLKSKAMMER: ÜBERSICHT", "VOLKSKAMMER"]]);
+  });
+}
+/** Zweite Zeile in der Liste: Fraktion und Wahlperioden, bei DIENST die Angabe des Handbuchs. */
+function kammerZusatz(text, art) {
+  const dienst = text.match(/Bewaffneter Dienst laut Handbuch: (.*?)\.(?: [A-ZÄÖÜ]|$)/), m = text.match(/Volkskammer: (.*?Wahlperiode) \([^)]*\)(?:, (Fraktion [^;]+?)\.(?= |$))?/), frueher = text.match(/Provisorische Volkskammer 1949\/50, (Fraktion [^.]+)\./);
+  return art === "DIENST" && dienst ? dienst[1] : [(m && m[2]) || (frueher && frueher[1]), /Provisorische Volkskammer/.test(text) ? "Provisorische Volkskammer" : "", m && m[1], art === "LÄNDERKAMMER" ? (text.match(/Provisorische Länderkammer|Länderkammer, \d\. Wahlperiode/g) || []).join(", ") : ""].filter(Boolean).join(", ");
 }
 /** Kommandeure nach Übergabeprotokollen: erst die Teilstreitkräfte, dann die Dienststellungen, dann die Folge der Inhaber. */
 const KOMMANDO_TEILE = ["GRENZTRUPPEN", "LANDSTREITKRÄFTE", "LUFTSTREITKRÄFTE"];
@@ -4139,6 +4181,7 @@ function hilfe() {
     ["VERFOLGTE ORT <ORT>", "Verfolgte mit Bezug zu einem Ort"],
     ["VERFOLGTE TAG <DATUM>", "Urteile und Hinrichtungen eines Tages"],
     ["KOMMANDEURE <EINHEIT>", "Kommandeure der Grenztruppen und der Volksarmee in ihrer Folge"],
+    ["VOLKSKAMMER <WORT>", "Mitglieder nach Wahlperiode, Fraktion, Name"],
     ["JUSTIZ", "Oberstes Gericht, Staatsanwälte und Gerichte der Bezirke"],
     ["VERFAHREN <JAHR>", "Verfolgte, die mutmaßlich gemeinsam vor Gericht standen (auch mit Datum)"],
     ["PROFIL <NUMMER>", "Alter, Frauenanteil und Vergütung einer Einheit im Vergleich, z. B. PROFIL 99 02"],
@@ -4195,6 +4238,7 @@ const befehle = [
   [/^(?:verfolgte|opfer)\s+tag\s+(\d\d\.\d\d\.\d{4})$/i, m => verfolgteTag(m[1])],
   [/^verfahren(?:\s+(.+))?$/i, m => verfahren(m[1])],
   [/^kommandeure?(?:\s+(.+))?$/i, m => kommandeure(m[1])],
+  [/^(?:volkskammer|abgeordnete)(?:\s+(.+))?$/i, m => volkskammer(m[1])],
   [/^justiz(?:\s+(.+))?$/i, m => justiz(m[1])],
   [/^weisung(?:en)?(?:\s+(.+))?$/i, m => weisungen(m[1])],
   [/^profile?(?:\s+(.+))?$/i, m => profil(m[1])],
@@ -4325,7 +4369,7 @@ $("mehr").onclick = blaettern;
 addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet && seiten.length) zurueck(); });
 
 // Bei Tippfehlern im ersten Wort nachfragen (vertauschte, fehlende, falsche Buchstaben).
-const WOERTER = ["organisation", "verfolgte", "staat", "führung", "stichtag", "zeitstrahl", "kommandeure", "justiz", "weisungen", "karte", "netz", "verfahren", "profil", "anzahl", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
+const WOERTER = ["organisation", "verfolgte", "staat", "führung", "stichtag", "zeitstrahl", "kommandeure", "justiz", "volkskammer", "weisungen", "karte", "netz", "verfahren", "profil", "anzahl", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
   "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "fälle", "objekte", "bunker", "ferienheime", "grenzschleusen", "danach", "partei", "anfangsjahre", "ausland", "westakten", "beschlüsse", "auflösung", "liste", "lücken", "mediathek", "sed", "kreisleitung", "haft", "gefängnisse", "haftanstalten", "akteneinsicht",
   "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "mehrfach", "dienstgrade", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
@@ -4475,7 +4519,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 02.01.27, 12:27", "dim");
+  zeile("STAND 02.01.27, 13:27", "dim");
   aufruf("webStatus", [schluessel()]).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); else if (r.geraete && !sitzung && !geraet()) geraetHinweis(r.anfrage); }, () => {});
 }
 
