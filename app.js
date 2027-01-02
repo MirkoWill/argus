@@ -201,6 +201,9 @@ function aufruf(funktion, args) {
 /* ---------- Fingerabdruck: das Gerät beweist, dass es seinen Schlüssel hat ---------- */
 // Gemerkt wird nur die Kennung, nie ein Passwort. "nein" heißt: nicht wieder fragen.
 const lager = wert => { try { if (wert === undefined) return localStorage.getItem("argus_geraet") || ""; wert ? localStorage.setItem("argus_geraet", wert) : localStorage.removeItem("argus_geraet"); } catch (e) { /* Speicher gesperrt */ } return ""; };
+// Der Schlüssel der Zulassung und das Kennzeichen zum Vergleich mit der Tabelle. Ohne Passwort und Code öffnet er nichts.
+const zulassung = wert => { try { if (wert === undefined) return localStorage.getItem("argus_zulassung") || ""; wert ? localStorage.setItem("argus_zulassung", wert) : localStorage.removeItem("argus_zulassung"); } catch (e) { /* Speicher gesperrt */ } return ""; };
+const schluessel = () => zulassung().split(" ")[0];
 const geraet = () => (/^[\w-]{20,300}$/.test(lager()) ? lager() : "");
 const aus64 = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), z => z.charCodeAt(0));
 const in64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -231,14 +234,49 @@ async function geraetMerken() {
   });
 }
 function geraetVergessen() {
-  const war = geraet();
+  const war = geraet() || zulassung();
   lager("nein");
+  zulassung("");
   zeile(war ? "VERGESSEN. VOR DER NÄCHSTEN ANMELDUNG HIER IST DAS GERÄT NEU ZUZULASSEN." : "DIESES GERÄT WAR NICHT GEMERKT.", "invers");
 }
-function geraetHinweis() {
-  zeile("ZUTRITT NUR MIT EINEM GEMERKTEN GERÄT.", "invers");
-  zeile("Ein neues Gerät lässt nur der Besitzer zu: In der Tabelle Steuerung, Blatt Geräte, oben rechts das Häkchen „Neues Gerät zulassen“ setzen. Danach 15 Minuten lang hier mit Benutzername, Passwort und Code anmelden und das Gerät merken.", "dim");
+let warteUhr = null;
+/** Ein nicht zugelassenes Gerät: Anfrage stellen oder auf das Häkchen in der Tabelle warten. */
+function geraetHinweis(laeuft) {
+  clearInterval(warteUhr);
+  zeile("DIESES GERÄT IST NOCH NICHT ZUGELASSEN.", "invers");
+  if (laeuft) return geraetWarten();
+  zeile("Die Anfrage erscheint in der Tabelle Steuerung, Blatt Geräte. Dort genehmigt sie der Besitzer mit einem Häkchen.", "dim");
+  wahl([["ZULASSUNG ANFRAGEN", geraetAnfragen]]);
 }
+function geraetAnfragen() {
+  server("webAnfrage", [geraetName()], r => {
+    if (r.gesperrt) return sperren(r.gesperrt);
+    if (!r.ok) return zeile(r.grund.toUpperCase(), "invers");
+    zulassung(r.zulassung + " " + r.zeichen);
+    schirm.textContent = "";
+    anmeldung();
+    zeile("ANFRAGE GESTELLT.", "invers");
+    geraetWarten();
+  });
+}
+function geraetWarten() {
+  zeile("KENNZEICHEN: " + zulassung().split(" ").slice(1).join(" "));
+  zeile("In der Tabelle Steuerung, Blatt Geräte, steht eine Zeile mit diesem Kennzeichen. Dort das Häkchen „Aktiv“ setzen. Die Anzeige hier ändert sich dann von selbst.");
+  zeile("WARTE AUF GENEHMIGUNG ...", "dim");
+  clearInterval(warteUhr);
+  warteUhr = setInterval(() => {
+    if (sitzung || vorgang) return clearInterval(warteUhr);
+    if (document.hidden || wartet) return;
+    aufruf("webStatus", [schluessel()]).then(r => {
+      if (sitzung || vorgang || !r.ok || (r.geraete && r.anfrage)) return;
+      clearInterval(warteUhr);
+      if (r.geraete) { zulassung(""); return geraetHinweis(); }
+      zeile("GENEHMIGT. BITTE JETZT MIT BENUTZERNAME, PASSWORT UND CODE ANMELDEN.", "invers");
+      fokus();
+    }, () => {});
+  }, WARTE_TAKT);
+}
+const WARTE_TAKT = 8000;
 let fingerLaeuft = false;
 function fingerAnmelden() {
   if (fingerLaeuft || wartet || sitzung || eingabe.disabled || !geraet()) return;
@@ -267,6 +305,7 @@ function angemeldet(r) {
   codeMerken("");
   sitzung = r.sitzung;
   benutzer = r.name;
+  if (r.zulassung) zulassung(r.zulassung);
   merken(sitzung);
   uhrStarten(r.rest);
   eingabe.type = "text";
@@ -4010,15 +4049,15 @@ $("eingabezeile").addEventListener("submit", e => {
   }
   if (!sitzung) {
     if (!benutzer) {
-      if (t === "1" && auswahl[0]) return auswahl[0].click();
+      if (/^[12]$/.test(t) && auswahl[t - 1]) return auswahl[t - 1].click();
       benutzer = t;
       zeile("BENUTZERNAME: " + t, "dim");
       eingabe.type = "password";
       return frage("PASSWORT:");
     }
-    return server("webAnmelden", [benutzer, roh], r => {
+    return server("webAnmelden", [benutzer, roh, schluessel()], r => {
       if (r.gesperrt) return sperren(r.gesperrt);
-      if (r.geraete) { geraetHinweis(); return anmeldung(); }
+      if (r.geraete) { anmeldung(); return aufruf("webStatus", [schluessel()]).then(x => geraetHinweis(x.anfrage), () => geraetHinweis()); }
       if (!r.ok) { zeile(r.grund.toUpperCase(), "invers"); return anmeldung(); }
       codeMerken(r.vorgang);
       zeile("PASSWORT RICHTIG. EIN CODE WURDE AN IHR POSTFACH GESENDET.");
@@ -4074,8 +4113,8 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 02.01.27, 08:54", "dim");
-  aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); else if (r.geraete && !sitzung && !geraet()) geraetHinweis(); }, () => {});
+  zeile("STAND 02.01.27, 09:29", "dim");
+  aufruf("webStatus", [schluessel()]).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); else if (r.geraete && !sitzung && !geraet()) geraetHinweis(r.anfrage); }, () => {});
 }
 
 // Liegt eine neue Fassung bereit? Vor der Anmeldung lädt sie sich selbst, danach erscheint ein Knopf; die Sitzung bleibt dabei bestehen.
