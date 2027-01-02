@@ -648,7 +648,7 @@ function weitereZeigen(name, r, w) {
 }
 /** Blatt Verfolgte oder Partei und Staat: ohne Wort die Übersicht, sonst alle dieser Gruppe oder dieses Namens; lange Gruppen laden nach. */
 const verfolgte = wort => personenblatt(wort, "VERFOLGTE", "VERFOLGTE UND OPFER", "VERFOLGTE", "Aus veröffentlichten Listen. Die Aufstellung ist nicht vollständig.", [["VERFAHREN GEGEN GRUPPEN", "VERFAHREN"], ["BEKANNTE FÄLLE", "FÄLLE"]]);
-const staat = wort => personenblatt(wort, "STAAT", "PARTEI UND STAAT", "STAAT", "Mitglieder der Parteien, Abgeordnete, Amtsträger und Opposition der DDR nach Wikidata, Wikipedia und Findbüchern des Bundesarchivs. Nicht vollständig. Ein Eintrag belegt keine Verbindung zum Ministerium für Staatssicherheit, sofern dieses nicht selbst genannt ist.", [["FÜHRUNG DER BEZIRKE", "FÜHRUNG"], ["DIE SED UND DAS MFS", "PARTEI"], ["WER STEHT IN MEHREREN LISTEN?", "MEHRFACH"]]);
+const staat = wort => personenblatt(wort, "STAAT", "PARTEI UND STAAT", "STAAT", "Mitglieder der Parteien, Abgeordnete, Amtsträger und Opposition der DDR nach Wikidata, Wikipedia und Findbüchern des Bundesarchivs. Nicht vollständig. Ein Eintrag belegt keine Verbindung zum Ministerium für Staatssicherheit, sofern dieses nicht selbst genannt ist.", [["FÜHRUNG DER BEZIRKE", "FÜHRUNG"], ["KOMMANDEURE DER GRENZTRUPPEN UND DER VOLKSARMEE", "KOMMANDEURE"], ["DIE SED UND DAS MFS", "PARTEI"], ["WER STEHT IN MEHREREN LISTEN?", "MEHRFACH"]]);
 function personenblatt(wort, art, titel, ruf, hinweis, weiter) {
   const hole = ab => [sitzung, wort || "", { ab: ab }, art];
   server("webWeitere", hole(0), r => {
@@ -713,6 +713,63 @@ function verfahren(text) {
     r.gruppen.forEach((g, i) => g.forEach((s, k) => { s.zusatz = r.gruende[i][k]; }));
     personenZeigen(r, r.titel.map((x, i) => (r.titel.length > 1 ? "GRUPPE " + (i + 1) + ": " : "") + verfahrenTitel(x[0], x[1])), () => Promise.resolve({ ok: true, personen: [] }));
     wieWeiter([["ALLE VERFOLGTEN DIESES TAGES", "VERFOLGTE TAG " + t], ["VERFAHREN IM JAHR " + t.slice(-4), "VERFAHREN " + t.slice(-4)], ["ALLE VERFAHREN", "VERFAHREN"]]);
+  });
+}
+/** Kommandeure nach Übergabeprotokollen: erst die Teilstreitkräfte, dann die Dienststellungen, dann die Folge der Inhaber. */
+const KOMMANDO_TEILE = ["GRENZTRUPPEN", "LANDSTREITKRÄFTE", "LUFTSTREITKRÄFTE"];
+function kommandeure(text) {
+  const t = glatt(text || "");
+  server("webFuehrung", [sitzung, "KOMMANDEURE"], r => {
+    if (!klappt(r)) return;
+    const alle = r.kommando.map(a => Object.assign(amtlich([a[0], "", a[1], a[2], a[3], a[4], a[5]]), { amt: a[0], zusatz: a[6], vorher: a[7], danach: a[8], teil: KOMMANDO_TEILE[/Grenz/.test(a[0]) ? 0 : a[9] ? 2 : 1] }));
+    const ende = () => { zeile(""); quelle("Bundesarchiv, Militärarchiv, Findbücher der Grenztruppen und der Nationalen Volksarmee (DVH, DVL), Protokolle über die Übergabe der Dienstgeschäfte. Nur erhaltene Protokolle, deshalb mit Lücken; oft ohne Vornamen."); };
+    const zeit = a => (a.von ? kreisZeit(a) : "ohne Jahr"), person = (a, vorn) => [(vorn || "") + a.name + ", " + zeit(a), staatWahl(a)[1]];
+    linie();
+    if (!alle.length) { zeile("NOCH KEINE ANGABEN ZU KOMMANDEUREN ERFASST."); return wieWeiter([["PARTEI UND STAAT", "STAAT"]]); }
+    const mehrere = Object.values(alle.reduce((g, a) => { const k = a.nach + "|" + a.vor + "|" + a.geb; (g[k] = g[k] || []).push(a); return g; }, {})).filter(g => new Set(g.map(a => a.amt)).size > 1);
+    if (!t) {
+      zeile("KOMMANDEURE DER GRENZTRUPPEN UND DER VOLKSARMEE", "invers");
+      zeile(alle.length + " AMTSZEITEN IN " + new Set(alle.map(a => a.amt)).size + " DIENSTSTELLUNGEN");
+      zeile("");
+      wahl(KOMMANDO_TEILE.filter(x => alle.some(a => a.teil === x)).map(x => [x + " (" + new Set(alle.filter(a => a.teil === x).map(a => a.amt)).size + ")", "KOMMANDEURE " + x]).concat(mehrere.length ? [["MEHRERE KOMMANDOS NACHEINANDER (" + mehrere.length + ")", "KOMMANDEURE LAUFBAHNEN"]] : []));
+      ende();
+      return wieWeiter([["PARTEI UND STAAT", "STAAT"], ["VERFOLGTE UND OPFER", "VERFOLGTE"]]);
+    }
+    if (t === "laufbahnen") {
+      zeile("MEHRERE KOMMANDOS NACHEINANDER", "invers");
+      zeile("Aus den einzelnen Protokollen zusammengeführt. Nennt die Quelle nur den Nachnamen, ist die Zuordnung wahrscheinlich, nicht bestätigt.", "dim");
+      sortiert("NACHNAME");
+      mehrere.sort((x, y) => (x[0].nach + " " + x[0].vor).localeCompare(y[0].nach + " " + y[0].vor, "de")).forEach(g => {
+        zeile("");
+        wahl([[g[0].name + " (" + g.length + ")", staatWahl(g[0])[1]]]);
+        g.sort((x, y) => x.von - y.von || (y.zusatz === "bis") - (x.zusatz === "bis") || x.bis - y.bis).forEach(a => zeile("  " + zeit(a) + ": " + a.amt));
+      });
+      ende();
+      return wieWeiter([["ALLE KOMMANDEURE", "KOMMANDEURE"]]);
+    }
+    const teil = KOMMANDO_TEILE.find(x => glatt(x) === t);
+    // „Grenzregiment 3“ meint nicht „Grenzregiments-38“: Zahlen müssen ganz übereinstimmen.
+    const worte = t.split(" ").filter(Boolean), passt = amt => { const w = glatt(amt).split(" "); return worte.every(x => w.some(y => (/^\d+$/.test(x) ? y === x : y.startsWith(x)))); };
+    const aemter = [...new Set(alle.filter(a => (teil ? a.teil === teil : passt(a.amt))).map(a => a.amt))].sort((x, y) => x.replace(/^.*? (?:des|der) /, "").localeCompare(y.replace(/^.*? (?:des|der) /, ""), "de", { numeric: true }));
+    if (!aemter.length) { zeile("KEINE DIENSTSTELLUNG GEFUNDEN: " + String(text).toUpperCase()); return wieWeiter([["ALLE KOMMANDEURE", "KOMMANDEURE"]]); }
+    const genau = aemter.find(x => glatt(x) === t);
+    if (aemter.length > 1 && !genau) {
+      zeile("KOMMANDEURE: " + String(text).toUpperCase(), "invers");
+      sortiert("EINHEIT");
+      wahl(aemter.map(x => { const n = alle.filter(a => a.amt === x).length; return [x + " (" + n + ")", "KOMMANDEURE " + x]; }));
+      ende();
+      return wieWeiter([["ALLE KOMMANDEURE", "KOMMANDEURE"]]);
+    }
+    const amt = genau || aemter[0], folge = alle.filter(a => a.amt === amt && a.von).sort((x, y) => x.von + x.bis - y.von - y.bis);
+    // Ohne Jahr gilt die Folge aus „Übernahme von“: hinter den Vorgänger.
+    let rest = alle.filter(a => a.amt === amt && !a.von);
+    for (let i = 0; rest.length && i < 20; i++) rest = rest.filter(a => { const vor = folge.map(x => x.name).lastIndexOf(a.vorher); if (vor < 0 && i < 19) return true; folge.splice(vor < 0 ? folge.length : vor + 1, 0, a); return false; });
+    zeile(amt.toUpperCase(), "invers");
+    sortiert("AMTSZEIT");
+    wahl(folge.map(a => person(a)));
+    if (folge.some(a => a.zusatz)) zeile("„bis“ und „ab“: Die Quelle belegt nur Beginn oder Ende der Amtszeit.", "dim");
+    ende();
+    wieWeiter([["ALLE DIENSTSTELLUNGEN: " + folge[0].teil, "KOMMANDEURE " + folge[0].teil], ["ALLE KOMMANDEURE", "KOMMANDEURE"]].concat(folge.some(a => a.von && a.von < 1990) ? [["WER LEITETE WAS IM JAHR " + folge.find(a => a.von).von + "?", "STICHTAG " + folge.find(a => a.von).von]] : []));
   });
 }
 /** Ergänzt die Auskunft zu einer verfolgten Person um die Gruppe, in der sie mutmaßlich vor Gericht stand. */
@@ -3696,6 +3753,7 @@ function hilfe() {
     ["STICHTAG <JAHR>", "wer in einem Jahr was leitete und was geschah"],
     ["VERFOLGTE ORT <ORT>", "Verfolgte mit Bezug zu einem Ort"],
     ["VERFOLGTE TAG <DATUM>", "Urteile und Hinrichtungen eines Tages"],
+    ["KOMMANDEURE <EINHEIT>", "Kommandeure der Grenztruppen und der Volksarmee in ihrer Folge"],
     ["VERFAHREN <JAHR>", "Verfolgte, die mutmaßlich gemeinsam vor Gericht standen (auch mit Datum)"],
     ["PROFIL <NUMMER>", "Alter, Frauenanteil und Vergütung einer Einheit im Vergleich, z. B. PROFIL 99 02"],
     ["STATISTIK", "Namen, Alter und Beträge im ganzen Bestand"],
@@ -3743,6 +3801,7 @@ const befehle = [
   [/^(?:verfolgte|opfer)\s+ort\s+(.+)$/i, m => verfolgteOrt(m[1])],
   [/^(?:verfolgte|opfer)\s+tag\s+(\d\d\.\d\d\.\d{4})$/i, m => verfolgteTag(m[1])],
   [/^verfahren(?:\s+(.+))?$/i, m => verfahren(m[1])],
+  [/^kommandeure?(?:\s+(.+))?$/i, m => kommandeure(m[1])],
   [/^profile?(?:\s+(.+))?$/i, m => profil(m[1])],
   [/^(?:beziehungs)?netz(?:\s+(?:von\s+)?(.+))?$/i, m => netz(m[1])],
   [/^(?:land)?karte(?:\s+(.+))?$/i, m => karte(m[1])],
@@ -3865,7 +3924,7 @@ $("mehr").onclick = blaettern;
 addEventListener("keydown", e => { if (e.key === "Escape" && sitzung && !wartet && seiten.length) zurueck(); });
 
 // Bei Tippfehlern im ersten Wort nachfragen (vertauschte, fehlende, falsche Buchstaben).
-const WOERTER = ["organisation", "verfolgte", "staat", "führung", "stichtag", "zeitstrahl", "karte", "netz", "verfahren", "profil", "anzahl", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
+const WOERTER = ["organisation", "verfolgte", "staat", "führung", "stichtag", "zeitstrahl", "kommandeure", "karte", "netz", "verfahren", "profil", "anzahl", "diensteinheit", "einheiten", "einheit", "auskunft", "mitglieder",
   "drucken", "name", "person", "websuche", "web-suche", "hilfe", "befehle", "akte", "farbe", "abmelden",
   "notiz", "notizen", "pkz", "lexikon", "biografie", "biographie", "kreis", "kreise", "chronik", "fälle", "objekte", "bunker", "ferienheime", "grenzschleusen", "danach", "partei", "liste", "lücken", "mediathek", "sed", "kreisleitung", "haft", "gefängnisse", "haftanstalten", "akteneinsicht",
   "menü", "zurück", "weiter", "merken", "vergessen", "merkliste", "vergleich", "statistik", "mehrfach", "dienstgrade", "gerät", "eingrenzen", "jahrgang", "stadt", "filter", "alter",
@@ -4015,7 +4074,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 02.01.27, 08:17", "dim");
+  zeile("STAND 02.01.27, 08:51", "dim");
   aufruf("webStatus", []).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); else if (r.geraete && !sitzung && !geraet()) geraetHinweis(); }, () => {});
 }
 
