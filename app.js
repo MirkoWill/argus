@@ -806,7 +806,7 @@ function volkskammer(text) {
   server("webWeitere", hole(0), r => {
     if (!klappt(r)) return;
     linie();
-    const ende = () => { zeile(""); zeile(KAMMER_HINWEIS, "dim"); quelle("Handbücher der Volkskammer, 2. bis 9. Wahlperiode; Wikipedia, Mitgliederlisten; Bundesarchiv, DA 1."); };
+    const ende = () => { zeile(""); zeile(KAMMER_HINWEIS, "dim"); quelle("Handbücher der Volkskammer, 2., 3. und 5. bis 9. Wahlperiode; Wikipedia, Mitgliederlisten; Bundesarchiv, DA 1."); };
     if (!t) {
       zeile("DIE VOLKSKAMMER UND IHRE MITGLIEDER  -  " + r.gesamt.toLocaleString("de-DE"), "invers");
       if (!r.gesamt) { zeile("NOCH KEINE MITGLIEDER ERFASST."); return wieWeiter([["PARTEI UND STAAT", "STAAT"]]); }
@@ -817,6 +817,7 @@ function volkskammer(text) {
       const zahl = k => (r.arten.find(a => a[0] === k) || [0, 0])[1];
       zeile(""); zeile("ERKENNTNISSE (SCHLÜSSE, KEINE BELEGE)", "dim");
       schluss(zahl("MFS") + " von " + r.mitTag.toLocaleString("de-DE") + " Mitgliedern mit vollem Geburtsdatum stehen auch in der Mitarbeiterliste des MfS (" + kammerAnteil(zahl("MFS"), r.mitTag) + ").", "Abgleich über Name und Geburtsdatum. Bei " + (r.gesamt - r.mitTag).toLocaleString("de-DE") + " Mitgliedern fehlt das volle Geburtsdatum, sie sind nicht verglichen.");
+      if (r.buch) schluss("Von " + r.buch.toLocaleString("de-DE") + " ausgewerteten Lebensläufen der amtlichen Handbücher " + (r.buchMfs.length ? r.buchMfs.length === 1 ? "nennt einer das MfS (" + r.buchMfs[0] + ")" : "nennen " + r.buchMfs.length + " das MfS (" + r.buchMfs.join(", ") + ")" : "nennt keiner das MfS") + ". Eine andere Tätigkeit für das MfS legten die Handbücher demnach nicht offen.", "Angaben der Handbücher im Blatt Partei und Staat.");
       if (r.perioden[10]) schluss("Von " + r.perioden[10] + " Mitgliedern der 10. Wahlperiode gehörten " + zahl("FREIE WAHL") + " der Volkskammer schon vorher an (" + kammerAnteil(zahl("FREIE WAHL"), r.perioden[10]) + ")." + (zahl("FREIE WAHL") * 10 < r.perioden[10] ? " Die freie Wahl ersetzte das Parlament fast vollständig." : ""), "Wahlperioden laut Mitgliederlisten.");
       zeile(""); zeile("SUCHE:  VOLKSKAMMER <NAME>  ODER  VOLKSKAMMER 5 CDU", "dim");
       ende(); return wieWeiter([["FÜHRUNG DER BEZIRKE", "FÜHRUNG"], ["DIE SED UND DAS MFS", "PARTEI"], ["WER STEHT IN MEHREREN LISTEN?", "MEHRFACH"]]);
@@ -2059,8 +2060,8 @@ function dossier(eingegeben) {
 /* ---------- Grafik der Diensteinheiten ---------- */
 const punkte = nr => nr.replace(/(\d\d)(?=\d)/g, "$1 ");
 // Balkendiagramm aus Blockzeichen; mit "klick" wird jede Zeile anwählbar.
-function balken(werte, gesamt, name, klick) {
-  const max = Math.max(...werte.map(w => w[1]));
+function balken(werte, gesamt, name, klick, hoechster) {
+  const max = hoechster || Math.max(...werte.map(w => w[1]));
   werte.forEach(([k, n]) => {
     const lang = Math.max(1, Math.round(n / max * 30));
     const zahlen = String(n).padStart(6) + (n / gesamt * 100).toFixed(1).replace(".", ",").padStart(6) + " %";
@@ -2087,10 +2088,15 @@ function einheit(nr, dann) {
     if (r.gruppen.length) {
       zeile("");
       zeile("VERTEILUNG, GRÖSSTE ZUERST (ANKLICKEN ODER  EINHEIT <NUMMER>):");
-      const oben = r.gruppen.slice(0, 20);
-      balken(oben, r.gesamt, k => (punkte(k) + "  " + (r.nr && (abteilung(k.padEnd(6, "0")) || (einheitGanz(k).match(/(?:Kreis|Objekt)dienststelle .*/) || [""])[0]).replace("Abt. VI, P", "P").replace("Kreisdienststelle ", "KD ").replace("Objektdienststelle ", "OD ") || einheitName(k))).trim(), k => befehl("EINHEIT " + punkte(k)));
+      const oben = r.gruppen.slice(0, 20), klick = k => befehl("EINHEIT " + punkte(k)), name = k => punkte(k) + "  " + ((r.nr && (abteilung(k.padEnd(6, "0")) || (einheitGanz(k).match(/(?:Kreis|Objekt)dienststelle .*/) || [""])[0]).replace("Abt. VI, P", "P").replace("Kreisdienststelle ", "KD ").replace("Objektdienststelle ", "OD ") || einheitName(k) || LEITUNG[k.padEnd(6, "0")] || (k === "30" ? "SV Dynamo" : "") || (r.nr ? einheitName(r.nr) : "")).trim() || "Bedeutung nicht bekannt");
+      balken(oben, r.gesamt, name, klick);
       const rest = r.gruppen.slice(20);
-      if (rest.length) zeile("  ... " + rest.length + " WEITERE MIT ZUSAMMEN " + rest.reduce((a, g) => a + g[1], 0) + " EINTRÄGEN");
+      if (rest.length) {
+        const mehr = document.createElement("button"); mehr.type = "button"; mehr.className = "treffer";
+        mehr.textContent = "  ... " + rest.length + " WEITERE MIT ZUSAMMEN " + rest.reduce((a, g) => a + g[1], 0) + " ZEIGEN";
+        mehr.onclick = () => { if (wartet) return; const danach = [...schirm.children].slice([...schirm.children].indexOf(mehr) + 1); mehr.remove(); balken(rest, r.gesamt, name, klick, r.gruppen[0][1]); danach.forEach(e => schirm.appendChild(e)); };
+        schirm.appendChild(mehr);
+      }
     }
     zeile("");
     zeile("GESCHLECHT:");
@@ -2774,6 +2780,22 @@ function lebensbild(b) {
     "  QUELLEN: MfS-Lexikon (Bundesarchiv)" + (q.includes("H") ? "; Gieseke, Wer war wer im MfS (MfS-Handbuch)" : "") + (q.includes("R") ? "; Regionalbände des Bundesarchivs" : "") + (q.includes("W") || b.grab ? "; Wikipedia" : "") + ". Eigene Zusammenfassung.", strich("═")]);
   absaetze(block, texte);
 }
+// Kreise an der Grenze zur Bundesrepublik, nach derselben Liste der Wikipedia
+const GRENZKREISE = "Eisenach|Mühlhausen|Heiligenstadt|Worbis|Nordhausen|Saalfeld|Schleiz|Lobenstein|Plauen|Oelsnitz|Wernigerode|Halberstadt|Oschersleben|Haldensleben|Klötze|Salzwedel|Osterburg|Grevesmühlen|Gadebusch|Hagenow|Ludwigslust|Perleberg|Bad Salzungen|Meiningen|Hildburghausen|Sonneberg|Neuhaus".split("|");
+/** Was bedeutet die Zahl der IM? Vergleich mit allen Kreisdienststellen, dazu die Hauptamtlichen laut Mitarbeiterliste. */
+function imDeutung(w, k, haupt) {
+  const im = Number(k[3]), alle = [].concat(...Object.values(w.kreise)).filter(x => /^KD/.test(x[0]) && Number(x[3])), zahl = n => n.toLocaleString("de-DE");
+  const mitte = l => { const z = l.map(x => Number(x[3])).sort((a, b) => a - b), m = z.length >> 1; return z.length % 2 ? z[m] : Math.round((z[m - 1] + z[m]) / 2); }, anGrenze = x => GRENZKREISE.includes(x[0].slice(3));
+  if (!im && !haupt) return;
+  zeile(""); zeile("ZU DEN ZAHLEN", "dim");
+  if (im) {
+    const platz = alle.filter(x => Number(x[3]) > im).length + 1, grenze = alle.filter(anGrenze), andere = alle.filter(x => !anGrenze(x));
+    schluss(zahl(im) + " IM führte diese Kreisdienststelle 1988 oder 1989. Gemeint sind alle dort erfassten inoffiziellen Mitarbeiter, nicht die Zahl der hier namentlich bekannten.");
+    schluss("Das ist Platz " + platz + " von " + alle.length + " Kreisdienststellen mit bekannter Zahl; im Mittel (Median) waren es " + zahl(mitte(alle)) + ".", "Liste der Einrichtungen, berechnet.");
+    if (anGrenze(k)) schluss("Der Kreis grenzte an die Bundesrepublik. Kreisdienststellen an dieser Grenze führten im Mittel " + zahl(mitte(grenze)) + " IM, die übrigen " + zahl(mitte(andere)) + ".", grenze.length + " und " + andere.length + " Kreisdienststellen mit bekannter Zahl.");
+  }
+  if (haupt) schluss("In der Mitarbeiterliste stehen " + zahl(haupt) + " Hauptamtliche dieser Dienststelle" + (im ? ", rechnerisch " + Math.round(im / haupt) + " IM je Hauptamtlichem" : "") + ".", "Einträge mit ihrer Nummer. Die Liste ist nicht vollständig.");
+}
 function kreis(ort) {
   mitWissen("KREIS", ort || "", w => {
     linie();
@@ -2798,7 +2820,7 @@ function kreis(ort) {
     funde.forEach(k => {
       zeile("");
       zeile(k[0].replace(/^KD/, "KREISDIENSTSTELLE").replace(/^OD/, "OBJEKTDIENSTSTELLE").toUpperCase(), "invers");
-      [["ADRESSE", k[1]], ["BEZIRK", k[4]], ["LEITUNG", w.kreisleiter[k[0]]], ["HAUPTAMTLICHE", k[2]], ["IM", k[3]]]
+      [["ADRESSE", k[1]], ["BEZIRK", k[4]], ["LEITUNG", w.kreisleiter[k[0]]], ["HAUPTAMTLICHE", k[2]], ["IM (1988/89)", k[3]]]
         .forEach(([titelText, wert]) => zeile("  " + fuellen(titelText, 18, 16) + (wert || "nicht angegeben")));
     });
     if (nurBezirk) bezirk.forEach(b => {
@@ -2816,7 +2838,7 @@ function kreis(ort) {
     const weiter = () => funde.length && wieWeiter([...funde.filter(k => w.kreisleiter[k[0]]).map(k => kreisleiterWahl(w, k)), ...(eineNr ? [["WER HIER ARBEITETE (NAMEN)", "MITGLIEDER " + punkte(eineNr)], ["ZAHLEN ZU DIESER DIENSTSTELLE", "EINHEIT " + punkte(eineNr)]] : []),
       ...(eine && /^KD/.test(eine[0]) ? [["WER HIER WOHNTE (ORTSPROFIL)", "ORTSPROFIL " + eine[0].slice(3)], ["ROLLE DER SED-KREISLEITUNG", "PARTEI KREISLEITUNGEN IN DEN KREISEN"], ["VERFOLGTE MIT BEZUG ZUM ORT", "VERFOLGTE ORT " + eine[0].slice(3)], ...(ersteIn(w, eine[0]).length ? [["ERSTE LEITER 1950 BIS 1951", "ANFANGSJAHRE " + ersteIn(w, eine[0])[0].ort]] : []), ["KREIS AUF DER KARTE", "KARTE KREIS " + eine[0].slice(3)], ["ZEITSTRAHL DES KREISES", "ZEITSTRAHL KREIS " + eine[0].slice(3)], ["FÜHRUNG DES BEZIRKES", "FÜHRUNG " + eine[4]]] : []), ...(eine ? dienteIn(w, eine[0]).map(b => ["HIER ZEITWEISE TÄTIG: " + b.name, "BIOGRAFIE " + b.name]) : []), ...(eineNr ? querZu(eineNr).slice(1) : [])].concat([...new Set(funde.map(k => k[4]))].map(b => ["ALLE OBJEKTE IM BEZIRK " + b.toUpperCase(), "OBJEKTE BEZIRK " + b])));
     if (!eine || !/^KD/.test(eine[0])) return weiter();
-    server("webFuehrung", [sitzung, "KREIS " + eine[0].slice(3)], r => { if (!klappt(r)) return; kreisSpitze(r, eine[0].slice(3), w.kreisleiter[eine[0]] && kreisleiterName(w, eine)); weiter(); });
+    server("webFuehrung", [sitzung, "KREIS " + eine[0].slice(3), eineNr], r => { if (!klappt(r)) return; imDeutung(w, eine, r.hauptamtliche); kreisSpitze(r, eine[0].slice(3), w.kreisleiter[eine[0]] && kreisleiterName(w, eine)); weiter(); });
   });
 }
 /** Absätze eines Blatts als Fließtext zeigen, ohne hängenden Einzug. */
@@ -3864,6 +3886,7 @@ function umfeldVon(s) {
     zeile("  " + fuellen("WOHNKREIS UM 1970", 22, 20) + (r.kreis || "nicht bekannt"));
     zeile("  " + fuellen("DIENSTEINHEIT", 22, 20) + (r.einheit ? (punkte(r.einheit) + " " + einheitGanz(r.einheit)).trim() : "nicht bekannt"));
     if (r.kreis) zeile("Wohnkreis: aus der PKZ abgeleitet, eigene Zuordnung, nicht amtlich.", "dim");
+    umfeldBild(wer, weg);
     const zahl = Object.fromEntries(r.zahlen), a = r.alter, mit = a.aelter + a.gleich + a.juenger;
     if (r.einheit) zeile("  " + fuellen("KOLLEGEN DORT", 22, 20) + zahl.EINHEIT.toLocaleString("de-DE"));
     if (mit) {
@@ -3878,8 +3901,20 @@ function umfeldVon(s) {
     wahl(da.map(([k, n]) => [UMFELD_TEXT[k][0] + ": " + n.toLocaleString("de-DE"), () => { neueSeite(); umfeldKreis(wer, name, k, weg); }])
       .concat(r.im ? [["GLEICHER NACHNAME IM BLATT IM: " + r.im, "PERSON SUCHEN IM " + wer[0]]] : [])
       .concat(r.einheit ? [["DIE DIENSTEINHEIT SELBST", "EINHEIT " + r.einheit]] : [])
-      .concat([["AUSKUNFT ZU DIESER PERSON", "AUSKUNFT"], ["IN EINE MAPPE LEGEN", "ABLEGEN"]]));
+      .concat([["BEZIEHUNGSNETZ MIT NAMEN UND GRÜNDEN", "NETZ"], ["AUSKUNFT ZU DIESER PERSON", "AUSKUNFT"], ["IN EINE MAPPE LEGEN", "ABLEGEN"]]));
   });
+}
+/** Das Beziehungsnetz als Bild im Umfeld: wird nachgeladen, die Zahlen darunter stehen sofort da. */
+function umfeldBild(wer, weg) {
+  const platz = zeile("BEZIEHUNGSNETZ WIRD GEZEICHNET …", "dim");
+  platz.classList.add("netzplatz");
+  (wissen ? Promise.resolve({}) : aufruf("webWissen", [sitzung])).then(x => { if (x.ok) wissen = wissen || x.wissen; return aufruf("webNetz", [sitzung, wer]); }).then(r => {
+    if (!platz.isConnected) return;
+    if (!r.ok || !wissen) return platz.remove();
+    const n = netzKnoten(wissen, r, false, () => befehl("AUSKUNFT"), z => { neueSeite(); kopf = r.kopf; treffer = [z]; treffer.weg = weg; umfeldVon(z); });
+    if (n.knoten.length < 2) return platz.remove();
+    netzbild(n.knoten, n.quer, platz, "Antippen zeigt das Umfeld dieser Person, auf die Mitte tippen öffnet ihre Auskunft. Die Verbindungen sind Schlüsse, keine Belege.");
+  }).catch(() => platz.remove());
 }
 function umfeldKreis(wer, name, k, weg) {
   server("webUmfeld", [sitzung, wer, 0, k], r => {
@@ -3924,7 +3959,7 @@ function netzLeitung(w, r, selbst) {
   return liste.sort((a, b) => (b.bis - b.von || 0) - (a.bis - a.von || 0)).slice(0, 5).sort((a, b) => (a.von || 9999) - (b.von || 9999)).map(l => [l.name, l.was + (l.von ? (l.bis > l.von ? ", gemeinsame Zeit " + l.von + "-" + l.bis : ", " + l.von) : ""), l.ziel]);
 }
 /** knoten: [{ art, nr, name, grund, auf }], quer: [[Stelle, Stelle, Grund]]. Die Mitte ist knoten[0]. */
-function netzbild(knoten, quer) {
+function netzbild(knoten, quer, wohin, hinweis) {
   const rahmen = document.createElement("div"); rahmen.className = "netzwerk";
   const klein = schmal(), b = Math.max(280, Math.min(900, schirm.clientWidth - 32)), schrift = klein ? 11.5 : 15, rund = klein ? 12 : 15, aussen = knoten.slice(1), n = aussen.length;
   const h = Math.max(klein ? 330 : 420, Math.min(klein ? Math.max(430, innerHeight - 350) : 640, n * (klein ? 30 : 34) + 120)), mx = b / 2, my = h / 2 - 4, rx = b / 2 - (klein ? 46 : 90), ry = h / 2 - rund - schrift - 10;
@@ -3953,7 +3988,7 @@ function netzbild(knoten, quer) {
   aussen.forEach((k, i) => verbinde(0, i + 1, "art" + k.art, k.grund));
   const zeige = i => {
     linien.querySelectorAll("line").forEach(l => l.classList.toggle("an", i > 0 && (Number(l.getAttribute("data-a")) === i || Number(l.getAttribute("data-b")) === i)));
-    stand.textContent = i > 0 ? knoten[i].name + ": " + knoten[i].grund : "Antippen stellt eine Person in die Mitte, auf die Mitte tippen öffnet ihre Auskunft.";
+    stand.textContent = i > 0 ? knoten[i].name + ": " + knoten[i].grund : hinweis || "Antippen stellt eine Person in die Mitte, auf die Mitte tippen öffnet ihre Auskunft.";
   };
   knoten.forEach((k, i) => {
     const [x, y] = platz[i], g = svg("g", { "class": "knoten art" + k.art + (i ? "" : " mitte"), role: "button", tabindex: "0", "aria-label": k.name + (k.grund ? ": " + k.grund : "") }), r = i ? rund : rund + 5;
@@ -3969,23 +4004,29 @@ function netzbild(knoten, quer) {
     const s = document.createElement("span"), z = svg("svg", { width: 30, height: 12, viewBox: "0 0 30 12", "aria-hidden": "true" }); z.appendChild(svg("line", { x1: 0, y1: 6, x2: 30, y2: 6, "class": a === "quer" ? "quer" : "art" + a }));
     s.append(z, a === "quer" ? "untereinander" : NETZ_ART[a][1]); legende.appendChild(s);
   });
-  bild.append(linien, punkte2); rahmen.append(stand, legende, bild); schirm.appendChild(rahmen); zeige(0); zumEnde();
+  bild.append(linien, punkte2); rahmen.append(stand, legende, bild); zeige(0);
+  if (wohin) return wohin.replaceWith(rahmen);
+  schirm.appendChild(rahmen); zumEnde();
+}
+/** Antwort von webNetz in Knoten für das Bild übersetzen. nummern: Die Zahlen entsprechen der Namensliste darunter. */
+function netzKnoten(w, r, nummern, mitte, auf) {
+  const feldVon = (z, k) => String(z[r.kopf.indexOf(k)] || ""), rufname = z => (feldVon(z, "Vorname").split(" ")[0].slice(0, 1) + ". " + feldVon(z, "Name")).replace(/^\. /, ""), arten = ["QUELLE", "EINHEIT", "HAUS", "NAME"];
+  const leitung = netzLeitung(w, r, glatt(feldVon(r.selbst, "Vorname") + " " + feldVon(r.selbst, "Name"))), personen = [], nr = n => (nummern ? String(n) : "");
+  arten.forEach((a, g) => r.gruppen[g].forEach((z, i) => { z.zusatz = r.texte[a][i]; personen.push([a, z]); }));
+  const knoten = [{ art: "MITTE", nr: nr(1), name: rufname(r.selbst), grund: "", auf: mitte }].concat(personen.map(([a, z], i) => ({ art: a, nr: nr(i + 2), name: rufname(z), grund: z.zusatz, auf: () => auf(z) })),
+    leitung.map((l, i) => ({ art: "LEITUNG", nr: nr(personen.length + 2 + i), name: l[0], grund: l[1], auf: () => befehl(l[2]) })));
+  return { knoten, leitung, personen, arten, rufname, quer: r.quer.map(q => [q[0] + 1, q[1] + 1, q[2]]) };
 }
 function netzVon(s, bisher) {
   if (fremd() || feld(s, "Angaben aus dem Blatt IM")) return zeile(NUR_LISTE);
   const wer = person(s), name = titel(s), weg = (bisher || []).filter(x => x !== name).concat(name);
   mitWissen("", "", w => server("webNetz", [sitzung, wer], r => {
     if (!klappt(r)) return;
-    const arten = ["QUELLE", "EINHEIT", "HAUS", "NAME"], feldVon = (z, k) => String(z[r.kopf.indexOf(k)] || ""), rufname = z => (feldVon(z, "Vorname").split(" ")[0].slice(0, 1) + ". " + feldVon(z, "Name")).replace(/^\. /, "");
-    const leitung = netzLeitung(w, r, glatt(feldVon(r.selbst, "Vorname") + " " + feldVon(r.selbst, "Name"))), personen = [];
-    arten.forEach((a, g) => r.gruppen[g].forEach((z, i) => { z.zusatz = r.texte[a][i]; personen.push([a, z]); }));
+    const { knoten, leitung, personen, arten, rufname, quer } = netzKnoten(w, r, true, () => befehl("AUSKUNFT 1"), z => { const k = r.kopf; neueSeite(); kopf = k; netzVon(z, weg); });
     linie(); zeile("BEZIEHUNGSNETZ VON " + name.toUpperCase().replace(/ +\* /, " *\u00a0"), "invers");
     if (weg.length > 1) zeile("WEG: " + weg.slice(-5).map(t => t.split("   ")[0]).join(" > "), "dim");
     kopf = r.kopf; letzte = 0; treffer = []; auswahl = [];
-    const mitte = { art: "MITTE", nr: "1", name: rufname(r.selbst), grund: "", auf: () => befehl("AUSKUNFT 1") };
-    const knoten = [mitte].concat(personen.map(([a, z], i) => ({ art: a, nr: String(i + 2), name: rufname(z), grund: z.zusatz, auf: () => { const k = r.kopf; neueSeite(); kopf = k; netzVon(z, weg); } })),
-      leitung.map((l, i) => ({ art: "LEITUNG", nr: String(personen.length + 2 + i), name: l[0], grund: l[1], auf: () => befehl(l[2]) })));
-    if (knoten.length > 1) netzbild(knoten, r.quer.map(q => [q[0] + 1, q[1] + 1, q[2]]));
+    if (knoten.length > 1) netzbild(knoten, quer);
     else zeile("KEINE VERBINDUNG GEFUNDEN. ZU DIESER PERSON FEHLEN EINHEIT, WOHNKREIS UND VERÖFFENTLICHTE ANGABEN.");
     zeile("Alle Verbindungen sind Schlüsse aus der Liste und aus veröffentlichten Quellen. Persönliche Bekanntschaft ist damit nicht belegt.", "dim");
     const zahl = (a, n) => NETZ_ART[a][0] + (r.zahlen[a] > n ? ", DIE NÄCHSTEN VON " + r.zahlen[a].toLocaleString("de-DE") : "");
@@ -4519,7 +4560,7 @@ function begruessen(name) {
 
 // Auf der eigenen Seite steht die Sperre nicht im HTML und wird im Hintergrund erfragt.
 if (!(window.google && google.script)) {
-  zeile("STAND 02.01.27, 13:27", "dim");
+  zeile("STAND 02.01.27, 13:46", "dim");
   aufruf("webStatus", [schluessel()]).then(r => { if (r.gesperrt && !sitzung) sperren(r.gesperrt); else if (r.geraete && !sitzung && !geraet()) geraetHinweis(r.anfrage); }, () => {});
 }
 

@@ -106,6 +106,7 @@
   @media (hover:hover) { .karte .tippbar:hover .bezirk, .karte path.tippbar:hover { stroke:var(--fg); stroke-width:3; } }
   /* Beziehungsnetz: Art der Verbindung an Linie und Füllung erkennbar, nicht an der Farbe */
   .netzwerk { margin:8px 0; white-space:normal; }
+  .netzplatz { min-height:330px; }
   .netzwerk > svg { display:block; max-width:100%; font-family:inherit; }
   .netzwerk .stand { min-height:4.1em; color:var(--dim); }
   .netzwerk .legende { display:flex; flex-wrap:wrap; gap:2px 14px; color:var(--dim); margin-bottom:6px; }
